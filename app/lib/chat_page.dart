@@ -11301,7 +11301,11 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
             child: Builder(
               builder: (context) {
                 final displayMessages = _displayMessages;
-                return ListView.builder(
+                // TAB 不进气泡消息（老板 2026-11-27）：消息流整体退出焦点遍历
+                // （气泡内 SelectableText 等可聚焦控件会把 Tab 停住打断导航）；
+                // 指针交互（点气泡/链接/播放键）不受影响。
+                return ExcludeFocus(
+                  child: ListView.builder(
                   controller: _scrollController,
                   padding: const EdgeInsets.all(12),
                   itemCount: displayMessages.length,
@@ -11752,6 +11756,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                   ),
                 );
               },
+            ),
             );
               },
             ),
