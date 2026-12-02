@@ -1659,7 +1659,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
     }
   }
 
-  /// 顶栏 🌐：切换界面语言（跟随系统/中文/English，即时生效）。
+  /// 顶栏 🌐：切换界面语言（中文/English，即时生效）。
   Future<void> _showLocalePicker() async {
     final settings = LocaleSettings(widget.db ?? LocalDatabase.shared);
     final current = await settings.load();

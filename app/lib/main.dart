@@ -66,7 +66,7 @@ class EinzApp extends StatefulWidget {
 }
 
 class _EinzAppState extends State<EinzApp> {
-  Locale? _locale; // null = 跟随系统
+  Locale? _locale; // null = 跟随系统（仅存档读取完成前的首帧）
 
   @override
   void initState() {
@@ -91,7 +91,8 @@ class _EinzAppState extends State<EinzApp> {
     final pref = await settings.load();
     if (!mounted) return;
     setState(() {
-      _locale = pref == 'system' ? null : Locale(pref);
+      // 偏好只有 zh/en（无 system 档）；无存档时 load() 已按系统语言兜底
+      _locale = Locale(pref);
     });
   }
 
@@ -184,7 +185,7 @@ class _EinzAppState extends State<EinzApp> {
           mouseCursor: WidgetStatePropertyAll(SystemMouseCursors.click),
         ),
       ),
-      // l10n：中英文资源 + 跟随系统/手动覆盖（locale=null 时跟随系统）
+      // l10n：中英文资源 + 手动偏好（无存档时按系统语言兜底，见 locale_settings）
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       locale: _locale,

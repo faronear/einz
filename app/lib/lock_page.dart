@@ -212,7 +212,7 @@ class _LockPageState extends State<LockPage> {
     );
   }
 
-  /// 顶栏 🌐：切换界面语言（跟随系统/中文/English，即时生效——
+  /// 顶栏 🌐：切换界面语言（中文/English，即时生效——
   /// localeNotifier 通知 EinzApp 重建 MaterialApp，锁屏页语言随之刷新）。
   Future<void> _showLocalePicker() async {
     final settings = LocaleSettings(widget.db ?? LocalDatabase.shared);
