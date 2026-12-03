@@ -1,0 +1,12 @@
+{ "utc": "20261203T030054.119861Z", "time": "2026-12-03 11:00+08:00", "host": "doomship.local", "os": "Darwin", "user": "luk", "agent": "atomcode (glm5.3-flash)",
+  "notes": [
+    { "brief": "server 新增 newest_app_versions：CI 发版的 GitHub 旁车版本号自动进 /health", "detail": [
+      "背景：CI（buildMultiPlatform.yml）发版时把 einz-app-<platform>.version.txt 传到 GitHub Releases latest tag；此前 hotAppVersion 要手动改 serverConfig.json。",
+      "新模块 server/src/newestAppVersions.ts：按需惰性拉取 5 个平台的旁车文件（android/ios-appstore/macos-dist/windows/linux-x64），组装 {platform: version} map。策略=5 分钟惰性 TTL + stale-while-revalidate（/health 永不等 GitHub）+ 失败退避 30s→1m→2m→5m + stale 兜底（从未成功=空 map 不下发）。",
+      "版本号校验 yymm.ddhh.mm（与 CI 防呆同一条正则），脏数据平台缺席不下发。资产 URL：github.com/faronear/einz/releases/latest/download/<asset>（public 匿名可读）。",
+      "app.ts /health 新增下发 newest_app_versions（仅拉到过才出现该键）；hot/cold/app_download_url 手工配置闸原样保留。客户端暂不消费，留待将来按 Platform.operatingSystem 自选。",
+      "老板否决了'客户端直连 GitHub'方案（大陆可达性差+隐私面宽+自举死锁），定为 server 中转。",
+      "测试：server/test/newestAppVersions.test.ts 4 例（解析/缓存/兜底/退避），全注入 fake fetch 不碰网。期间修了真 bug：lastFetchAt=0 时 nextFetchAt() 算成 1970+TTL 挡住首拉，加 if(lastFetchAt===0) return 0。",
+      "server 全量 npm test 93/93 通过，tsc --noEmit 干净。"
+    ] }
+] }
