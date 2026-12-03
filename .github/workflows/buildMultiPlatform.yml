@@ -288,6 +288,10 @@ jobs:
     needs: [test]
     if: ${{ github.event_name == 'push' || inputs.platform == 'all' || inputs.platform == 'macos' }}
     runs-on: macos-latest
+    # 双超时保险之一：整个 job 兜底 45 分钟（GitHub 默认 6 小时，曾经卡在公证步骤
+    # 一小时不结束）。正常约 7 分钟；公证 submit 最多等 30 分钟，留 15 分钟给
+    # 构建/签名/staple/上传。
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
@@ -397,7 +401,10 @@ jobs:
           # 得到的只是不知所云的 "CloudKit query ... Record not found"——Invalid 的
           # 公证不发布 ticket，重试多久都查不到（run 39729360308/39875227075/39876828935
           # 三连败的真相）。status 非 Accepted 当场打 notarytool log 拿 Apple 的拒绝原因。
-          SUBMIT_JSON=$(xcrun notarytool submit notary-upload.zip --keychain-profile notary-ci --wait --output-format json)
+          # 双超时保险之二：--wait 最多轮询 30m（notarytool 会带着 in progress
+          # 状态返回，下面的 status 检查会当场失败并打 notary log），避免公证服务
+          # 偶发卡住时无限等；外层 job 还有 45m 的 timeout-minutes 兜底。
+          SUBMIT_JSON=$(xcrun notarytool submit notary-upload.zip --keychain-profile notary-ci --wait --timeout 30m --output-format json)
           echo "$SUBMIT_JSON"
           STATUS=$(printf '%s' "$SUBMIT_JSON" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("status",""))')
           SUB_ID=$(printf '%s' "$SUBMIT_JSON" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("id",""))')

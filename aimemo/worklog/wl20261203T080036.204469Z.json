@@ -1,0 +1,19 @@
+{
+  "utc": "20261203T080036.204469Z",
+  "time": "2026-12-03 16:00+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "macOS CI 公证步骤多次挂起，加双超时保险",
+      "detail": [
+        "run 47052096177 的 macos job 卡在 Sign (Developer ID + notarize + staple) 一步约一小时；工作流此前没有任何 timeout-minutes，GitHub 默认 6 小时才会自动结束",
+        "老板确认取消并重跑：cancel 后单独 rerun macos job（gh run rerun --job 144068043664），重跑全绿、macos 耗时 7m0s；根因无法最终确认（job 结束前拿不到实时日志），推测是 notarytool submit --wait 偶发无限轮询；Apple Developer ID Notary Service 当时状态 available",
+        "本次改动 buildMultiPlatform.yml：macos job 加 timeout-minutes: 45；notarytool submit 加 --wait --timeout 30m（notarytool 超时后返回 in progress，下面已有的 status 检查会失败并打 notary log）",
+        "YAML 用 ruby YAML.parse_file 校验通过。改动尚未 push，要 GitHub 生效必须先推"
+      ]
+    }
+  ]
+}
