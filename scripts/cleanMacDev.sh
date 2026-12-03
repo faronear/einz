@@ -13,7 +13,8 @@
 set -euo pipefail
 
 DEV_PREFIX='einz.secure.dev.'
-DATA_BASE="$HOME/Library/Containers/cc.tic.einz.dev/Data"
+DEV_BUNDLE_ID='cc.tic.einz.dev'
+DATA_BASE="$HOME/Library/Containers/$DEV_BUNDLE_ID/Data"
 
 # 运行中的 flutter debug 实例正持有 dev 库（sqlite + WAL），清理前必须先退出
 PID_FILE=/tmp/einz_flutter_macos.pid
@@ -29,7 +30,8 @@ fi
 echo "🧹 清理 macOS dev 数据（正式版数据不受影响）"
 
 # 1) 文件系统：dev 子目录（数据库 / 附件 / 媒体缓存）
-for REL in "Documents/dev" "Library/Application Support/dev" "Library/Caches/dev"; do
+# path_provider 在 macOS 上会给 Application Support / Caches 再拼一层 bundle id
+for REL in "Documents/dev" "Library/Application Support/$DEV_BUNDLE_ID/dev" "Library/Caches/$DEV_BUNDLE_ID/dev"; do
   TARGET="$DATA_BASE/$REL"
   if [ -e "$TARGET" ]; then
     rm -rf "$TARGET"

@@ -1,0 +1,18 @@
+{
+  "utc": "20261203T063308.061506Z",
+  "time": "2026-12-03 14:33+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "修复 cleanMacDev.sh 的 dev 清理路径",
+      "detail": [
+        "path_provider 在 macOS 上给 Application Support / Caches 再拼一层 bundle id；脚本原先删 Application Support/dev 与 Caches/dev，实际 dev 目录在 Application Support/<bundle id>/dev 与 Caches/<bundle id>/dev（Documents/dev 本来就对）",
+        "新增 DEV_BUNDLE_ID='cc.tic.einz.dev' 变量，容器路径与两条子目录共用；bash -n 通过，三条路径已展开核对",
+        "只清 dev 容器下的 dev/ 子目录与 einz.secure.dev. 前缀的 Keychain 条目；正式版数据与旧 cc.tic.einz 容器不动"
+      ]
+    }
+  ]
+}
