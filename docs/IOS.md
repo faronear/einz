@@ -126,7 +126,11 @@ PROVISIONING_PROFILE_SPECIFIER      = "Einz Dist Adhoc"
 ```
 
 这样**不依赖 Xcode 是否登录了该 Apple ID**（自动签名在没有该账号的环境下会失败）。
-Debug / Profile 配置仍是 Automatic（项目默认），用于模拟器开发。
+Debug / Profile 配置用独立 id `cc.tic.einz.dev`（Automatic 自动签名，团队同上），
+首次构建需 `xcodebuild -allowProvisioningUpdates` 让 Xcode 生成对应 provisioning
+profile；之后 profile 缓存在本机，`flutter run` 可直接使用。Release 仍是 `cc.tic.einz`，
+测试版与正式版是两个 app、数据容器不同（Ad Hoc 与 App Store 发布包之间才是同 id、
+同容器，见 §3）。
 
 **只想验证编译、不要 IPA**：`flutter build ios --release`。
 

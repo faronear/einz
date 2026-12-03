@@ -1,5 +1,5 @@
 #!/bin/bash
-# 清理 macOS debug 运行（npm run app-mac-run / app-mac-run-local）的 dev 数据，
+# 清理 macOS debug 运行（npm run app-mac-run）的 dev 数据，
 # 等效"测试版重置"——不会碰正式版（默认命名空间）的任何数据。
 #
 # 清理范围（与 app-mac-run 传入的两个 dart-define 一一对应）：
@@ -13,7 +13,7 @@
 set -euo pipefail
 
 DEV_PREFIX='einz.secure.dev.'
-DATA_BASE="$HOME/Library/Containers/cc.tic.einz/Data"
+DATA_BASE="$HOME/Library/Containers/cc.tic.einz.dev/Data"
 
 # 运行中的 flutter debug 实例正持有 dev 库（sqlite + WAL），清理前必须先退出
 PID_FILE=/tmp/einz_flutter_macos.pid

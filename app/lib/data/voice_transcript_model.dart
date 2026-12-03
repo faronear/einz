@@ -66,10 +66,11 @@ class VoiceTranscriptModel {
   ///
   /// 路径构成的平台差异（2026-10-12 查证）：macOS 上 path_provider_foundation
   /// 会给 ApplicationSupport **拼上 bundle id**（沙盒容器内即
-  /// `…/Application Support/cc.tic.einz/voice_transcript/…`；iOS 不拼、
-  /// Android 的 ApplicationSupport = filesDir）。这里**不套**
-  /// applyDevDataDir 是刻意的：模型是派生缓存而非用户数据，dev/生产共用一份
-  ///比分存两份好（要隔离的是 DB/附件/密钥，见 dev_data_dir.dart）。
+  /// `…/Application Support/<bundle id>/voice_transcript/…`；iOS 不拼、
+  /// Android 的 ApplicationSupport = filesDir）。测试版 bundle id 为
+  /// `cc.tic.einz.dev`、正式版为 `cc.tic.einz`，因此模型缓存也各存一份。
+  /// 这里**不套** applyDevDataDir 是刻意的：模型是派生缓存而非用户数据，
+  /// 按需下载即可（要隔离的是 DB/附件/密钥，见 dev_data_dir.dart）。
   static Future<Directory?> _rootDir() async {
     try {
       final support = await getApplicationSupportDirectory();

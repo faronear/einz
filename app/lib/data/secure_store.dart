@@ -11,10 +11,11 @@ class SecureStore {
   SecureStore._();
 
   /// key 前缀。默认 `einz.secure.`；桌面端 debug 脚本（package.json 的
-  /// `app-mac-run-local*`）会用 `--dart-define=einzSecurePrefix=…` 换成独立命名空间，
-  /// 与 `einzDevDataDir`（SQLite/附件/缓存换个目录，见 dev_data_dir.dart）配成一对：
-  /// debug 版和装机那份是同一个 app（同 bundle id、同沙盒容器），Keychain 里若不换
-  /// 前缀，两边就会读写同一批条目——正式那份被覆盖等于丢密钥。
+  /// `app-mac-run`）会用 `--dart-define=einzSecurePrefix=…` 换成独立命名空间，
+  /// 与 `einzDevDataDir`（SQLite/附件/缓存换个目录，见 dev_data_dir.dart）配成一对。
+  /// 测试版虽已是独立 app（bundle id `cc.tic.einz.dev`、独立沙盒容器），仍保留这层
+  /// 前缀隔离：macOS 的文件型 Keychain 条目是按用户而非按 app 隔离的，同前缀会
+  /// 与正式版互相覆盖——正式那份被覆盖等于丢密钥。
   /// ⚠ 发布脚本与 CI 绝不传这个 define（同 `docs/SERVER_SETTINGS.md` §6 的红线）。
   static const _prefix = String.fromEnvironment(
     'einzSecurePrefix',

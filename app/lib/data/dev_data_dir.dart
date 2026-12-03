@@ -4,22 +4,18 @@ import 'package:flutter/foundation.dart';
 
 /// dev 运行的数据目录隔离：`--dart-define=einzDevDataDir=<子目录名>`。
 ///
-/// **为什么需要它**：`flutter run -d macos` 起出来的 debug 版与装机的那份正式客户端
-/// **是同一个 app**（同一个 bundle id → 同一个沙盒容器 → 同一个 `einz.sqlite`），
-/// 直接连开发服务器就等于拿正式数据去试，所以"只敢看看、不敢动"。
-/// 想改 bundle id 把它们变成两个 app 是做得到的，但**走不通**：Debug 配置是自动签名，
-/// Xcode 对一个没注册过的新 bundle id 找不到 provisioning profile，直接构建失败
-/// （2026-09-22 实测：`No profiles for 'cc.tic.einz.dev' were found`）。要真做就得在
-/// Xcode 里新建 configuration/scheme + 让 Xcode 注册新 App ID + 把 entitlements 里的
-/// `keychain-access-groups` 参数化——那是另一件事。
-///
-/// 于是改用等效做法：**不动 bundle id，把这次运行用到的目录全部挪到基础目录下的
-/// `dev-*/` 子目录里**。用到的三处（DB 在 Documents、附件在 Application Support、
+/// 测试版（Debug/Profile）现在有独立 bundle id / applicationId `cc.tic.einz.dev`，
+/// 与正式版 `cc.tic.einz` 是两个 app、两个沙盒容器（各自 Keychain 与 TCC 权限，
+/// 可并排安装）。但**仍保留**这层 dart-define 隔离：把这次运行用到的目录挪到基础目录下的
+/// `dev/` 子目录里。用到的三处（DB 在 Documents、附件在 Application Support、
 /// 媒体缓存在 Caches）都经 [applyDevDataDir]；密钥那半边由 SecureStore 的
-/// `einzSecurePrefix` 负责（见 `secure_store.dart`）。两者合起来，debug 版有自己
-/// 的库、自己的附件、自己的缓存、自己的密钥条目，正式那份一个字节都不碰。
+/// `einzSecurePrefix` 负责（见 `secure_store.dart`）。
 ///
-/// 用法见 `package.json` 的 `app-mac-run-local` / `app-mac-run-localConfig`。
+/// 2026-09-22 曾因 `No profiles for 'cc.tic.einz.dev' were found` 放弃换 id；
+/// 2026-12-03 老板注册 App ID 后，用 `xcodebuild -allowProvisioningUpdates`
+/// 自动生成 profile 解决（见 `aimemo/worklog/` 当日条目）。
+///
+/// 用法见 `package.json` 的 `app-mac-run` / `app-apk-run`。
 ///
 /// ⚠ 发布脚本与 CI 绝不传这两个 define（同 `docs/SERVER_SETTINGS.md` §6 的红线）。
 /// 另外这里的开关**只在非 release 构建里生效**（[devDataDirIsolated] 内含

@@ -1,0 +1,40 @@
+{
+  "utc": "20261203T060744.933182Z",
+  "time": "2026-12-03 14:07+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "测试版改用独立 ID cc.tic.einz.dev（三端）",
+      "detail": [
+        "老板已在 Apple Developer 注册 cc.tic.einz.dev，拍板三端全做，并授权执行 xcodebuild -allowProvisioningUpdates 做构建验证",
+        "反转 2026-09-22 的旧结论（当时 FLUTTER_XCODE_PRODUCT_BUNDLE_IDENTIFIER 覆盖 + 自动签名无 profile → No profiles for 'cc.tic.einz.dev' were found，见 wl-old.md:8073）",
+        "iOS Debug/Profile → cc.tic.einz.dev；Release 仍 cc.tic.einz + Manual + Einz Dist Adhoc；RunnerTests 未改（无 .dev.RunnerTests App ID）",
+        "macOS Debug/Profile 在 pbxproj 里覆盖 AppInfo.xcconfig 的 ID；Release 仍从 AppInfo.xcconfig 读 cc.tic.einz",
+        "Android debug buildType 加 applicationIdSuffix = \".dev\"；namespace/base applicationId 不变",
+        "macOS DebugProfile.entitlements 的 keychain-access-groups 改为 $(AppIdentifierPrefix)$(PRODUCT_BUNDLE_IDENTIFIER)"
+      ]
+    },
+    {
+      "brief": "保留 dart-define 双隔离，并同步脚本/文档",
+      "detail": [
+        "package.json 的 app-mac-run 两个 define（einzDevDataDir=dev / einzSecurePrefix=einz.secure.dev.）原样保留，作为第二层隔离；macOS 文件型 Keychain 按用户隔离，前缀仍必须保留",
+        "app-ios-run 的 simctl uninstall 与 cleanMacDev.sh / voice-model 清理脚本的容器路径改到 cc.tic.einz.dev",
+        "同步 dev_data_dir.dart / secure_store.dart / voice_transcript_model.dart / docs/SERVER_SETTINGS.md / docs/IOS.md 的旧结论（同 app、同容器、走不通等）",
+        "旧 cc.tic.einz 的 debug 安装与数据不迁移、不删除；无旧键兼容层"
+      ]
+    },
+    {
+      "brief": "构建验证：macOS / iOS 通过，Android 本机无法验证",
+      "detail": [
+        "macOS：flutter build macos --debug BUILD SUCCEEDED；产物 Info.plist CFBundleIdentifier=cc.tic.einz.dev；codesign entitlements 内 keychain-access-groups=CQ6733CTMV.cc.tic.einz.dev",
+        "iOS：首轮 raw xcodebuild 报 \"Runner requires a provisioning profile\"，根因是 iOS Runner target 缺 ProvisioningStyle/CODE_SIGN_STYLE=Automatic（macOS 有）；补两处 Automatic 后 xcodebuild -allowProvisioningUpdates BUILD SUCCEEDED，签名身份 Apple Development，profile iOS Team Provisioning Profile: *，产物 Identifier=cc.tic.einz.dev / TeamIdentifier=CQ6733CTMV",
+        "Release 设置复核：iOS Release CODE_SIGN_STYLE=Manual / PRODUCT_BUNDLE_IDENTIFIER=cc.tic.einz / profile Einz Dist Adhoc；macOS AppInfo.xcconfig=cc.tic.einz",
+        "Android：本机无 Android SDK（~/Library/Android/sdk 不存在、ANDROID_HOME 未设），flutter build apk --debug 无法执行；待在装有 SDK 的机器上用 ANDROID_HOME 指向 SDK 构建，并以 aapt dump badging 核对 package name='cc.tic.einz.dev'",
+        "环境插曲：原始 Xcode 工程内 Flutter Generated.xcconfig 指向旧卷 /Volumes/repodisk，首次 raw xcodebuild 失败；flutter build macos/ios --debug 会重生成到本机路径后恢复。临时 derivedDataPath 约 2GB 已清理"
+      ]
+    }
+  ]
+}
