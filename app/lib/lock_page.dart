@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'widgets/about_sheet.dart';
 import 'widgets/cancel_button.dart';
 import 'widgets/dialog_keyboard.dart';
+import 'widgets/option_picker_sheet.dart';
 import 'brand_logo.dart';
 import 'chat_entry.dart';
 import 'data/app_lock.dart';
@@ -218,30 +219,25 @@ class _LockPageState extends State<LockPage> {
     final settings = LocaleSettings(widget.db ?? LocalDatabase.shared);
     final current = await settings.load();
     if (!mounted) return;
-    final picked = await showModalBottomSheet<String>(
+    final l10n = AppLocalizations.of(context)!;
+    var picked = current;
+    // 与对话页同一个弹层组件（选中项高亮 + 对勾 + 右上关闭钮）。
+    await showOptionPickerSheet<void>(
       context: context,
-      // 允许用满窗高（与「我的通道」等弹层同口径，老板 2026-10-02）
-      isScrollControlled: true,
-      builder: (ctx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Padding(
-              padding: EdgeInsets.all(12),
-              child: Text('界面语言 / Language', style: TextStyle(fontWeight: FontWeight.w600)),
-            ),
-            for (final option in kLocaleOptions)
-              ListTile(
-                title: Text(kLocaleLabels[option]!),
-                trailing: option == current ? const Icon(Icons.check) : null,
-                onTap: () => Navigator.of(ctx).pop(option),
-              ),
-          ],
-        ),
+      builder: (ctx) => OptionPickerSheet(
+        title: l10n.chatPageMenuLocaleLabel,
+        selected: current,
+        options: [
+          for (final option in kLocaleOptions)
+            OptionPickerItem(value: option, label: kLocaleLabels[option]!),
+        ],
+        onApply: (value, {bool scopeAll = false}) async {
+          picked = value;
+          await settings.save(value);
+        },
       ),
     );
-    if (picked == null) return;
-    await settings.save(picked);
+    if (picked == current) return;
     if (!mounted) return;
     showTopNotice(context, AppLocalizations.of(context)!.chatPageLocaleSwitched(kLocaleLabels[picked]!));
   }

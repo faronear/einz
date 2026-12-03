@@ -1,0 +1,19 @@
+{
+  "utc": "20261203T080957.678707Z",
+  "time": "2026-12-03 16:09+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "锁屏页/向导页语言弹层统一为单语标题与统一组件",
+      "detail": [
+        "lock_page.dart 与 setup_page.dart 的 _showLocalePicker 改用与 chat_page 相同的 OptionPickerSheet（选中高亮 + 对勾、点选即生效），不再用自建 showModalBottomSheet",
+        "标题取 AppLocalizations.chatPageMenuLocaleLabel：当前有效语言为中文显示「界面语言」，英文显示「Language」——原先硬编码的「界面语言 / Language」双语标题删除",
+        "flutter analyze 两文件无问题，test/locale_switch_test.dart 通过",
+        "提交时索引里另有对 0f009c85（CI 双超时）的已暂存反向改动与本 worklog 的同名旧文件删除记录；本次用 git commit --only 只提交语言弹层两个文件与本条 worklog，不碰那些暂存项"
+      ]
+    }
+  ]
+}
