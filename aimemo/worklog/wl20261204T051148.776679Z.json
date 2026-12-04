@@ -1,0 +1,20 @@
+{
+  "utc": "20261204T051148.776679Z",
+  "time": "2026-12-04 13:11+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "修：向导第一页切回系统语言不生效（notifier 与生效语言脱钩）",
+      "detail": [
+        "现象：老板 2026-12-04 报告 wizard 第一页主菜单切语言不生效。真实触发条件：localeNotifier 初值取**系统语言**，而界面实际显示的是**存档偏好**；新进程里两者可能不同（系统=en、存档=zh）。此时选 English → settings.save('en') 给 notifier 赋的仍是 'en' → ValueNotifier 同值不通知 → EinzApp 不重建 → 界面纹丝不动",
+        "定位过程：临时 widget 探针先排除 AnimatedSwitcher / const home 子 widget 短路（两种形状都正常），再把 notifier 初值人为设成 en、存档设成 zh 后稳定复现",
+        "根修：LocaleSettings.load() 读出实际生效偏好后同步 localeNotifier（值不同才赋值，避免启动时递归通知）；notifier 从此恒等于当前生效语言，save() 只在真变化时通知",
+        "回归测试：locale_switch_test.dart 新增「新进程 notifier 初值=系统语言、存档=另一语言，切回系统语言也生效」，用 SetupPage 入口页文案断言；临时撤掉修复后该测试确实变红，恢复后转绿",
+        "flutter analyze 通过；locale_switch_test.dart 2/2 通过"
+      ]
+    }
+  ]
+}

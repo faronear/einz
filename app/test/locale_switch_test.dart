@@ -25,11 +25,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:einz/chat_page.dart';
 import 'package:einz/data/local_database.dart';
 import 'package:einz/data/locale_settings.dart';
+import 'package:einz/data/server_config.dart';
 import 'package:einz/l10n/app_localizations.dart';
+import 'package:einz/setup_page.dart';
 import 'package:einz_shared/einz_shared.dart';
 import 'real_async_settle.dart';
 
 final AppLocalizations _zh = lookupAppLocalizations(const Locale('zh'));
+final AppLocalizations _en = lookupAppLocalizations(const Locale('en'));
 
 /// 最小 fake：只有两个成员，够页面正常渲染即可。
 class _Api extends ApiClient {
@@ -111,6 +114,7 @@ class _LocaleHostState extends State<_LocaleHost> {
 
 void main() {
   disableAnimationsInTests();
+  setUpAll(() async => await sodium()); // SetupPage 自动生成通道密钥要 libsodium
 
   testWidgets('语言切到 English：全程不报错', (WidgetTester tester) async {
     final db = LocalDatabase.forTesting(NativeDatabase.memory());
@@ -158,5 +162,39 @@ void main() {
     expect(find.text('English'), findsNothing, reason: '选项弹层应已关闭');
     expect(find.text(_zh.chatPageMenuLocaleLabel), findsNothing,
         reason: '中文菜单文案应已被英文替换');
+  });
+
+  testWidgets('新进程：notifier 初值=系统语言、存档=另一语言，切回系统语言也生效',
+      (WidgetTester tester) async {
+    final db = LocalDatabase.forTesting(NativeDatabase.memory());
+    addTearDown(db.close);
+    await LocaleSettings(db).save('zh'); // 存档偏好：中文
+    // 模拟新进程首帧：localeNotifier 初值取系统语言（测试环境为 en），
+    // 而真正生效的是存档里的中文。旧代码不同步这两者，切回英文时
+    // save() 给 notifier 赋同值 → ValueNotifier 不通知 → 界面不刷新。
+    localeNotifier.value = 'en';
+
+    await tester.pumpWidget(_LocaleHost(
+      db: db,
+      child: SetupPage(
+        db: db,
+        probeServer: (_) async => ServerHealth(
+            ok: true,
+            protocolVersion: 'v2-multiverse',
+            capabilities: const <String>[]),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text(_zh.setupEntryCreate), findsOneWidget,
+        reason: '启动后应先显示存档语言（中文）的向导第一页');
+
+    await tester.tap(find.byIcon(Icons.menu));
+    await tester.pumpAndSettle();
+    await tapDeferred(tester, find.text(_zh.chatPageMenuLocaleLabel));
+    await tester.tap(find.text(kLocaleLabels['en']!));
+    await tester.pumpAndSettle();
+
+    expect(find.text(_en.setupEntryCreate), findsOneWidget,
+        reason: '切回系统语言（English）后向导第一页文案必须跟着变');
   });
 }
