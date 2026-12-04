@@ -5723,7 +5723,32 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                       Clickable(
                         behavior: HitTestBehavior.opaque, // 方角空白也算热区
                         circle: true, // 反馈遮罩仍跟圆走，方角不染色
-                        onTap: () => avatarKey.currentState?.handleTap(),
+                        // 头像热区与名字行同款 route 交接（老板 2026-12-05）：
+                        // 点击**立刻收回弹层**，去向（全屏/选图）错峰再开。
+                        onTap: () {
+                          Navigator.of(ctx).pop();
+                          _menuAction(() {
+                            // 弹层已收、头像实例多半已销毁（currentState 变
+                            // null）——有本机头像 bytes 就直接开全屏（不再
+                            // 依赖已死的 state），否则进选图。与 handleTap
+                            // 「有图→全屏 / 没图→选图」同口径。
+                            if (_myAvatarBytes != null) {
+                              unawaited(showMyAvatarFullscreen(
+                                context,
+                                bytes: _myAvatarBytes!,
+                                onReplace: _showAvatarUpload,
+                                onApplyAllSpaces: _hasMultipleSpaces
+                                    ? (bytes) =>
+                                        _applyAvatarAllSpaces(bytes)
+                                    : null,
+                                onSave: (bytes) =>
+                                    _saveAvatarImage(_myMemberName, bytes),
+                              ));
+                            } else {
+                              _showAvatarUpload();
+                            }
+                          });
+                        },
                         // 键盘焦点可达（老板 2026-11-26）：Tab 能走到头像编辑，
                         // Enter/空格触发，聚焦显示遮罩
                         focusable: true,

@@ -1,0 +1,9 @@
+{ "utc": "20261204T235715.075214Z", "time": "2026-12-05 07:57 +08:00", "host": "doomship.local", "os": "Darwin", "user": "luk", "agent": "atomcode",
+  "notes": [
+    { "brief": "My profile 弹层点头像不立刻收回修复", "detail": [
+      "老板实测：点名字立刻收回弹层再开改名弹窗，点头像则弹层不收回（全屏压在弹层上）。",
+      "根因：头像热区直接调 avatarKey.currentState?.handleTap()，不 pop；名字行是先 pop 再 _menuAction 错峰开新 route。",
+      "修复：头像热区改为与名字行同款 route 交接——立刻 pop 收弹层，错峰 300ms 后按 _myAvatarBytes 分流（有图直接 showMyAvatarFullscreen 全屏并传更换/应用所有/保存回调，无图进 _showAvatarUpload），不再依赖已随弹层销毁的头像 state。",
+      "flutter analyze lib/chat_page.dart 通过。"
+    ] }
+  ] }
