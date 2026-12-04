@@ -1,0 +1,4 @@
+{ "utc": "20261204T151440.6NZ", "time": "2026-12-04 23:14+0800", "host": "doomship.local", "os": "Darwin", "user": "luk", "agent": "atomcode",
+  "notes": [
+    { "brief": "EditableField 只读底色加深", "detail": "老板反馈新 PIN 只读态区分度不够：onSurface 4%→8%。核实 EditableField 直接调用仅 PIN 弹窗一处；PassphraseField 组合时 filled:false 不受影响，改名弹窗并未使用该组件（注释里的'可复用'未落地）。" }
+  ] }
