@@ -12499,6 +12499,9 @@ class _SetLockDialogState extends State<_SetLockDialog> {
     );
   }
 
+  /// 合并白卡内段与段之间的间距（老板 2026-12-04 试验版：无分割线，纯留白）。
+  Widget _setLockGroupDivider() => const SizedBox(height: 20);
+
   /// 弹窗分组卡片（老板 2026-10-18：老码、新码、时长轴必须有醒目的分组区分，
   /// 不能几个框竖着堆成一坨、看不出谁管谁）。白底 + 细描边，从弹窗粉底上"浮"
   /// 出来。标题行可选：时长卡有「标题 + 右侧当前值」；老码 / 新码卡没有标题行，
@@ -12782,25 +12785,24 @@ class _SetLockDialogState extends State<_SetLockDialog> {
               ),
               const SizedBox(height: 14),
             ],
-            // 第一组：验证当前锁屏码（老码独占一张卡，含义写在输入框占位文案里；
-            // 已设锁屏码才有——没设就没什么可验证的）
-            if (_hasPin) ...[
-              _setLockGroup(
-                children: [
+            // 三段（当前锁屏码/新 PIN/自动锁屏）合并到**一张**白卡里，段间用
+            // 纯留白区隔（老板 2026-12-04，仿 dawnWallet 同款改动：分割线试验
+            // 后嫌多余，留白即够）
+            _setLockGroup(
+              children: [
+                // 第一段：验证当前锁屏码（含义写在输入框占位文案里；已设锁屏码
+                // 才有——没设就没什么可验证的）
+                if (_hasPin) ...[
                   _setLockPinRow(
                     controller: _oldCtrl,
                     fieldLabel: l10n.chatPageSetLockOldLabel,
                     autofocus: true, // 已设锁屏码时这是第一个框
                     revealable: true, // 小眼睛（老板 2026-10-19）
                   ),
+                  _setLockGroupDivider(),
                 ],
-              ),
-              const SizedBox(height: 8),
-            ],
-            // 第二组：新 PIN（确认框已删，老板 2026-10-20：PIN 只输一次，
-            // 详见 _SetLockDialogState 顶部注释与 _submit 对应说明）。
-            _setLockGroup(
-              children: [
+                // 第二段：新 PIN（确认框已删，老板 2026-10-20：PIN 只输一次，
+                // 详见 _SetLockDialogState 顶部注释与 _submit 对应说明）。
                 _setLockPinRow(
                   controller: _pinCtrl,
                   // 首设（未设 PIN）与更换两个场景的文案不同：首设要讲清位数要求，
@@ -12817,27 +12819,36 @@ class _SetLockDialogState extends State<_SetLockDialog> {
                   autofocus: !_hasPin, // 首设：打开弹窗即可输入（含桌面焦点直落）
                   revealable: !_hasPin, // 首设：小眼睛常驻（更换场景的眼睛由解锁态给）
                 ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            // 第三组：自动锁屏时长（对数轴 30 秒~30 分钟，老板 2026-10-18：仿阅后
-            // 即焚轴，档位吸附 + 轴下可点标注）。前台闲置锁与后台回来锁共用同一值；
-            // 改它不需要验当前锁屏码，与前两组互不干扰。
-            _setLockGroup(
-              // 当前档位紧跟在标签之后（老板 2026-10-19）：不要 Spacer 推到最右，
-              // 拖轴时数值就在标签旁边变化，视线不用横跨整张卡
-              title: l10n.chatPageSetLockDurationLabel,
-              trailingInline: Text(
-                _formatLockSeconds(_axisSeconds, l10n),
-                style: TextStyle(
-                  // 字号明显大于左侧描述（13）+ 更大间距（老板 2026-10-19）：
-                  // 与描述文字一眼区分开
-                  fontSize: 18,
-                  fontWeight: FontWeight.w700,
-                  color: colors.primary,
+                // 第三段：自动锁屏时长（对数轴 30 秒~30 分钟，老板 2026-10-18：
+                // 仿阅后即焚轴，档位吸附 + 轴下可点标注）。前台闲置锁与后台回来锁
+                // 共用同一值；改它不需要验当前锁屏码，与前两段互不干扰。
+                _setLockGroupDivider(),
+                Row(
+                  children: [
+                    Text(
+                      l10n.chatPageSetLockDurationLabel,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: colors.onSurface,
+                      ),
+                    ),
+                    // 当前档位紧跟在标签之后（老板 2026-10-19）：不要 Spacer 推到
+                    // 最右，拖轴时数值就在标签旁边变化，视线不用横跨整张卡
+                    const SizedBox(width: 12),
+                    Text(
+                      _formatLockSeconds(_axisSeconds, l10n),
+                      style: TextStyle(
+                        // 字号明显大于左侧描述（13）+ 更大间距（老板 2026-10-19）：
+                        // 与描述文字一眼区分开
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                        color: colors.primary,
+                      ),
+                    ),
+                  ],
                 ),
-              ),
-              children: [
+                const SizedBox(height: 8),
                 Slider(
                   value: _axisT,
                   min: 0,
