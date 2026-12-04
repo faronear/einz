@@ -1,0 +1,20 @@
+{
+  "utc": "20261204T050549.226852Z",
+  "time": "2026-12-04 13:05+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "三处菜单的 About / Quit 行抽为共享组件",
+      "detail": [
+        "聊天页「关于」行原本是 Row[Text, Spacer, BrandLogo(size:18)]，向导页与锁屏页只是裸 Text（右侧无 logo）；退出行三处虽外观相同却各写一份",
+        "新增 widgets/menu_action_rows.dart：MenuAboutRow（右侧品牌 logo）+ MenuExitRow（右侧 Icons.logout 18），内部共用 _MenuActionRow 做左标签 + Spacer + 右图标的布局",
+        "labelStyle 由各菜单传入，不擅自改字号——聊天页 13px、向导/锁屏沿用各自口径",
+        "chat_page / lock_page / setup_page 六处调用全部替换；原先未提交的 widgets/menu_about_row.dart 合并进新文件后删除",
+        "flutter analyze 通过"
+      ]
+    }
+  ]
+}

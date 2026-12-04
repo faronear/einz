@@ -68,6 +68,7 @@ import 'widgets/immersive_fullscreen.dart';
 import 'widgets/passphrase_field.dart';
 import 'widgets/editable_field.dart';
 import 'widgets/option_picker_sheet.dart';
+import 'widgets/menu_action_rows.dart';
 import 'widgets/labeled_checkbox.dart';
 import 'widgets/sheet_close_button.dart';
 import 'widgets/top_notice.dart';
@@ -11015,13 +11016,9 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                 PopupMenuItem(mouseCursor: SystemMouseCursors.click,
                   height: kMenuRowHeight,
                   value: 'about',
-                  child: Row(
-                    children: [
-                      Text(l10n.chatPageMenuAbout, style: labelStyle),
-                      const Spacer(),
-                      // 右侧品牌 logo：与 devices/沙漏图标同大小（18，老板 2026-09-28）
-                      const BrandLogo(size: 18),
-                    ],
+                  child: MenuAboutRow(
+                    label: l10n.chatPageMenuAbout,
+                    labelStyle: labelStyle,
                   ),
                 ),
                 // 空间组：紧贴「退出」上方（老板 2026-09-22：切换空间属"离开当前空间"
@@ -11045,13 +11042,9 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                 PopupMenuItem(mouseCursor: SystemMouseCursors.click,
                   height: kMenuRowHeight,
                   value: 'exit',
-                  child: Row(
-                    children: [
-                      Text(l10n.chatPageMenuExit, style: labelStyle),
-                      const Spacer(),
-                      // 右侧退出图标：比纯文字更明确的「离开」信号（老板 2026-09-18）
-                      Icon(Icons.logout, size: 18, color: labelStyle.color),
-                    ],
+                  child: MenuExitRow(
+                    label: l10n.chatPageMenuExit,
+                    labelStyle: labelStyle,
                   ),
                 ),
               ];

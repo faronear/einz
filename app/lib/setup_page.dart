@@ -13,6 +13,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import 'widgets/about_sheet.dart';
 import 'widgets/cancel_button.dart';
 import 'widgets/dialog_keyboard.dart';
+import 'widgets/menu_action_rows.dart';
 import 'widgets/option_picker_sheet.dart';
 import 'brand_logo.dart';
 import 'chat_page.dart';
@@ -440,18 +441,17 @@ class _SetupPageState extends State<SetupPage> {
                 PopupMenuItem(mouseCursor: SystemMouseCursors.click,
                   height: kMenuRowHeight,
                   value: 'about',
-                  child: Text(l10n.chatPageMenuAbout, style: labelStyle),
+                  child: MenuAboutRow(
+                    label: l10n.chatPageMenuAbout,
+                    labelStyle: labelStyle,
+                  ),
                 ),
                 PopupMenuItem(mouseCursor: SystemMouseCursors.click,
                   height: kMenuRowHeight,
                   value: 'exit',
-                  child: Row(
-                    children: [
-                      Text(l10n.chatPageMenuExit, style: labelStyle),
-                      const Spacer(),
-                      // 右侧退出图标：与聊天页一致（老板 2026-09-18）
-                      Icon(Icons.logout, size: 18, color: labelStyle.color),
-                    ],
+                  child: MenuExitRow(
+                    label: l10n.chatPageMenuExit,
+                    labelStyle: labelStyle,
                   ),
                 ),
               ];
