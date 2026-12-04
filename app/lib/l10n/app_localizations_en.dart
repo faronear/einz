@@ -34,9 +34,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsScopeAllDone => 'Applied to all spaces on this device';
 
   @override
-  String get close => 'Close';
-
-  @override
   String get setupPageNeedPassphrase => 'Enter a shared passphrase';
 
   @override
@@ -1407,7 +1404,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get resetEntrancePinLabel => 'PIN';
 
   @override
-  String get resetEntrancePinHint => 'Enter this device\'s PIN';
+  String get resetEntrancePinHint => 'Enter PIN to proceed';
 
   @override
   String get resetEntranceServerResidualHint =>
@@ -1429,11 +1426,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get spaceListSwitch => 'My Einz spaces';
 
   @override
-  String get promptLockCodeTitle => 'Enter your PIN';
+  String get promptLockCodeTitle => 'Verify PIN';
 
   @override
-  String get promptLockCodeHint =>
-      'Verify this device\'s lock screen code first';
+  String get promptLockCodeHint => 'Verify your PIN to proceed';
 
   @override
   String get leaveSpaceConfirm => 'Destroy';

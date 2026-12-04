@@ -120,7 +120,7 @@ class _AboutSheetState extends State<AboutSheet> {
                 ),
                 Positioned(
                   right: 0,
-                  child: SheetCloseButton(tooltip: l10n.close),
+                  child: SheetCloseButton(),
                 ),
               ],
             ),

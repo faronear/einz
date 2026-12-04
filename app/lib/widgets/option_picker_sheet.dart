@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../l10n/app_localizations.dart';
 import 'labeled_checkbox.dart';
 import 'sheet_close_button.dart';
 
@@ -144,7 +143,7 @@ class _OptionPickerSheetState extends State<OptionPickerSheet> {
                   ),
                   Positioned(
                     right: 0,
-                    child: SheetCloseButton(tooltip: AppLocalizations.of(ctx)!.close),
+                    child: SheetCloseButton(),
                   ),
                 ],
               ),

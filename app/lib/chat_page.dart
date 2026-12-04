@@ -1868,7 +1868,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                     ),
                     Positioned(
                       right: 0,
-                      child: SheetCloseButton(tooltip: l10n.close),
+                      child: SheetCloseButton(),
                     ),
                   ],
                 ),
@@ -2934,7 +2934,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                         ),
                         Positioned(
                           right: 0,
-                          child: SheetCloseButton(tooltip: l10n.close),
+                          child: SheetCloseButton(),
                         ),
                       ],
                     ),
@@ -3847,7 +3847,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                       ),
                       Positioned(
                         right: 0,
-                        child: SheetCloseButton(tooltip: l10n.close),
+                        child: SheetCloseButton(),
                       ),
                     ],
                   ),
@@ -4186,7 +4186,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                         ),
                         Positioned(
                           right: 0,
-                          child: SheetCloseButton(tooltip: l10n.close),
+                          child: SheetCloseButton(),
                         ),
                       ],
                     ),
@@ -4589,7 +4589,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                         // 关闭圆钮（老板 2026-10-24）：钉标题行最右
                         Positioned(
                           right: 0,
-                          child: SheetCloseButton(tooltip: l10n.close),
+                          child: SheetCloseButton(),
                         ),
                       ],
                     ),
@@ -4962,7 +4962,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                     ),
                     Positioned(
                       right: 0,
-                      child: SheetCloseButton(tooltip: l10n.close),
+                      child: SheetCloseButton(),
                     ),
                   ],
                 ),
@@ -5704,7 +5704,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                         ),
                         Positioned(
                           right: 0,
-                          child: SheetCloseButton(tooltip: l10n.close),
+                          child: SheetCloseButton(),
                         ),
                       ],
                     ),
@@ -13201,7 +13201,7 @@ class _VoiceTranscriptSheetState extends State<_VoiceTranscriptSheet> {
                 ),
                 Positioned(
                   right: 0,
-                  child: SheetCloseButton(tooltip: l10n.close),
+                  child: SheetCloseButton(),
                 ),
               ],
             ),
@@ -13567,7 +13567,7 @@ class _PreviewTranscribeSheetState extends State<_PreviewTranscribeSheet> {
                   ),
                   Positioned(
                     right: 0,
-                    child: SheetCloseButton(tooltip: l10n.close),
+                    child: SheetCloseButton(),
                   ),
                 ],
               ),

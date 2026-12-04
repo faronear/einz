@@ -34,9 +34,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsScopeAllDone => '已应用到本机所有秘境';
 
   @override
-  String get close => '关闭';
-
-  @override
   String get setupPageNeedPassphrase => '请设置共享口令';
 
   @override
@@ -1332,7 +1329,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get resetEntrancePinLabel => '锁屏码';
 
   @override
-  String get resetEntrancePinHint => '请输入本机锁屏码';
+  String get resetEntrancePinHint => '请输入锁屏码';
 
   @override
   String get resetEntranceServerResidualHint =>
@@ -1354,10 +1351,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get spaceListSwitch => '我的秘境';
 
   @override
-  String get promptLockCodeTitle => '输入锁屏码';
+  String get promptLockCodeTitle => '验证锁屏码';
 
   @override
-  String get promptLockCodeHint => '请先验证本机锁屏码';
+  String get promptLockCodeHint => '请先验证当前锁屏码';
 
   @override
   String get leaveSpaceConfirm => '销毁';

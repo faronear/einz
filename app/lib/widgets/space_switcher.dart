@@ -270,7 +270,7 @@ class _SpacePickerSheetState extends State<_SpacePickerSheet> {
                   ),
                   Positioned(
                     right: 0,
-                    child: SheetCloseButton(tooltip: l10n.close),
+                    child: SheetCloseButton(),
                   ),
                 ],
               ),

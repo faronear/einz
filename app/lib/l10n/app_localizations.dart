@@ -146,12 +146,6 @@ abstract class AppLocalizations {
   /// **'Applied to all spaces on this device'**
   String get settingsScopeAllDone;
 
-  /// No description provided for @close.
-  ///
-  /// In en, this message translates to:
-  /// **'Close'**
-  String get close;
-
   /// No description provided for @setupPageNeedPassphrase.
   ///
   /// In en, this message translates to:
@@ -2405,7 +2399,7 @@ abstract class AppLocalizations {
   /// No description provided for @resetEntrancePinHint.
   ///
   /// In en, this message translates to:
-  /// **'Enter this device\'s PIN'**
+  /// **'Enter PIN to proceed'**
   String get resetEntrancePinHint;
 
   /// No description provided for @resetEntranceServerResidualHint.
@@ -2447,13 +2441,13 @@ abstract class AppLocalizations {
   /// No description provided for @promptLockCodeTitle.
   ///
   /// In en, this message translates to:
-  /// **'Enter your PIN'**
+  /// **'Verify PIN'**
   String get promptLockCodeTitle;
 
   /// No description provided for @promptLockCodeHint.
   ///
   /// In en, this message translates to:
-  /// **'Verify this device\'s lock screen code first'**
+  /// **'Verify your PIN to proceed'**
   String get promptLockCodeHint;
 
   /// No description provided for @leaveSpaceConfirm.

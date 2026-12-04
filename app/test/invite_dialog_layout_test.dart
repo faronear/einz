@@ -151,7 +151,7 @@ void main() {
     // 下滑即关，底部不放「关闭」按钮
     expect(find.byType(AlertDialog), findsNothing);
     expect(find.byType(BottomSheet), findsOneWidget);
-    expect(find.text(_zh.close), findsNothing, reason: '弹层不该再有「关闭」按钮');
+    expect(find.text('关闭'), findsNothing, reason: '弹层不该再有「关闭」tooltip');
 
     // 只要一个「重新生成」：居中、且**不占满宽度**（可按可不按，不像附件存储
     // 的提交按钮那样满宽——那是"必须做决定"的口气）
