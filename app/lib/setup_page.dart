@@ -469,10 +469,11 @@ class _SetupPageState extends State<SetupPage> {
                 // 进度圆点：第 1 页（选新建/加入）隐藏，但由 _buildProgressDots
                 // 返回等高占位顶住白卡位置（老板 2026-12-04）；完成页不显示。
                 if (_step < _stepCount) _buildProgressDots(),
-                // 进度条与输入区之间留白约等于大标题（30 号字，行高≈36px）的两倍
-                // （顶部锚定：键盘弹出时 resizeToAvoidBottomInset 只收缩底部空白
-                // 并把底部导航顶到键盘上方——输入区不会被覆盖/压缩）
-                if (_step < _stepCount) const SizedBox(height: 72),
+                // 圆点与白卡之间只留 20（老板 2026-12-04：原来 72 太靠下，
+                // 手机上键盘弹出时白卡/输入框容易被挡）。配合 AnimatedSwitcher
+                // 顶部锚定：键盘弹出时 resizeToAvoidBottomInset 收缩底部空白，
+                // 输入区不被顶起也不被覆盖。
+                if (_step < _stepCount) const SizedBox(height: 20),
                 Expanded(
                   child: AnimatedSwitcher(
                     duration: const Duration(milliseconds: 200),

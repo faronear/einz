@@ -1,0 +1,18 @@
+{
+  "utc": "20261204T055318.441499Z",
+  "time": "2026-12-04 13:53+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "向导白卡上移：圆点下方留白 72 → 20",
+      "detail": [
+        "setup_page.dart:475：老板反馈白卡太靠下、手机上键盘弹出时输入框容易被挡，把进度圆点与白卡之间的 SizedBox 从 72 改为 20",
+        "所有 _step < _stepCount 的向导页都生效；完成页没有白卡不受影响。第一页隐藏圆点但有 8px 等高占位，同样上移",
+        "flutter analyze 通过"
+      ]
+    }
+  ]
+}
