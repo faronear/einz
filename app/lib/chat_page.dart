@@ -11231,9 +11231,37 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                                           // 否则内层 Clickable 会抢走 tap，还会多
                                           // 一层按压反馈（左侧对方胶囊那头像是用
                                           // Ink 画的，本就不是独立可点，同款思路）。
-                                          _StatusAvatar(
-                                            bytes: _myAvatarBytes,
-                                            tint: _genderTint(_myGender),
+                                          // 头像用 **Ink** 画在 Material 墨水层上
+                                          //（与左侧对方头像同款）：悬浮高亮才能
+                                          // 盖在头像上，整个胶囊（含头像）一起
+                                          // 变色。原先用 _StatusAvatar
+                                          // （ClipOval+CircleAvatar 普通不透明
+                                          // widget），ink 只能画在它下面被完全
+                                          // 遮住，悬浮时头像区域不变色。
+                                          SizedBox(
+                                            width: kStatusAvatarSize,
+                                            height: kStatusAvatarSize,
+                                            child: _myAvatarBytes != null
+                                                ? Ink(
+                                                    decoration: BoxDecoration(
+                                                      shape: BoxShape.circle,
+                                                      image: DecorationImage(
+                                                        image: MemoryImage(
+                                                            _myAvatarBytes!),
+                                                        fit: BoxFit.cover,
+                                                      ),
+                                                    ),
+                                                  )
+                                                : Ink(
+                                                    decoration: BoxDecoration(
+                                                      color: _genderTint(
+                                                          _myGender),
+                                                      shape: BoxShape.circle,
+                                                    ),
+                                                    child: const Icon(
+                                                        Icons.person,
+                                                        size: 22),
+                                                  ),
                                           ),
                                         ],
                                       ),
@@ -13932,37 +13960,6 @@ class _UnreadBadge extends StatelessWidget {
           count > 99 ? '99+' : '$count',
           style: const TextStyle(
               color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600),
-        ),
-      ),
-    );
-  }
-}
-
-/// 状态条「我的资料」大胶囊里的头像（**纯展示，不挂自己的点击**——老板
-/// 2026-10-20：头像+名字合成一个胶囊，点击归外层 InkWell 一个手势；头像
-/// 自己再挂 Clickable 会抢走 tap，还多一层按压反馈）。
-///
-/// 边长 = [kStatusAvatarSize]：三面贴住胶囊右缘（与左侧对方头像贴左缘镜像
-/// 对称，老板 2026-09-26 约定）——StadiumBorder 的右端是半径 20 的半圆，
-/// 与半径 20 的头像圆正好重合，头像像嵌在胶囊两端。
-class _StatusAvatar extends StatelessWidget {
-  const _StatusAvatar({this.bytes, required this.tint});
-
-  final Uint8List? bytes;
-
-  /// 没头像时的底色：按性别取淡粉/淡蓝（未登记回退淡灰）。
-  final Color tint;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: kStatusAvatarSize,
-      height: kStatusAvatarSize,
-      child: ClipOval(
-        child: CircleAvatar(
-          backgroundColor: tint,
-          backgroundImage: bytes != null ? MemoryImage(bytes!) : null,
-          child: bytes == null ? const Icon(Icons.person, size: 22) : null,
         ),
       ),
     );

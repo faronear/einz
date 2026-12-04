@@ -1,0 +1,9 @@
+{ "utc": "20261204T235300.203196Z", "time": "2026-12-05 07:52:56 +08:00", "host": "doomship.local", "os": "Darwin", "user": "luk", "agent": "atomcode",
+  "notes": [
+    { "brief": "状态条右侧「我的资料」胶囊悬浮头像不变色修复", "detail": [
+      "老板实测：左侧对方胶囊悬浮时整体（含头像）变色，右侧我的胶囊头像不变色。",
+      "根因：左侧头像用 Ink 画在 Material 墨水层上，InkWell 悬浮高亮能盖在其上；右侧用 _StatusAvatar（ClipOval+CircleAvatar 不透明 widget），ink 被头像完全遮住。",
+      "修复：右侧头像改为与左侧同款 Ink 画法（有照片 DecorationImage 圆形，无照片 tint 圆底+人形图标）；删除无引用的 _StatusAvatar 类及其注释。",
+      "flutter analyze lib/chat_page.dart 通过。"
+    ] }
+  ] }
