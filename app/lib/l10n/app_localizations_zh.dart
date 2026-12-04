@@ -472,7 +472,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get chatPageNameUnset => '未设置';
 
   @override
-  String get chatPageMenuExit => '退出本应用';
+  String get chatPageMenuExit => '退出应用';
 
   @override
   String get chatPageMsgMoreActions => '更多操作';
@@ -542,7 +542,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get chatPageExitTitle => '退出本应用？';
+  String get chatPageExitTitle => '退出应用？';
 
   @override
   String get chatPageExitMessage => '即将关闭本应用。';
@@ -1304,8 +1304,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get advancedClearMessages => '删除所有消息';
 
   @override
-  String get clearMessagesMessage =>
-      '删除当前设备保存的本秘境所有消息和附件。本设备仍然可用，将继续收到新消息。其他设备不受影响。';
+  String get clearMessagesMessage => '删除本设备上保存的当前秘境所有历史消息和附件。其他设备不受影响。';
 
   @override
   String get clearMessagesConfirm => '删除';
@@ -1322,7 +1321,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get leaveSpaceTitle => '解绑本设备？';
 
   @override
-  String get leaveSpaceMessage => '解绑将销毁当前秘境在本地的所有数据，本设备将无法访问本秘境。此操作无法撤销！';
+  String get leaveSpaceMessage => '解绑将销毁当前秘境在本地的所有数据，本设备将无法访问当前秘境。\n此操作无法撤销！';
 
   @override
   String resetEntranceNameLabel(String name) {

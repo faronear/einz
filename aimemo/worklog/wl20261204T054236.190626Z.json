@@ -1,0 +1,27 @@
+{
+  "utc": "20261204T054236.190626Z",
+  "time": "2026-12-04 13:42+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "退出入口用词：zh 退出应用 / en Exit Einz",
+      "detail": [
+        "老板提出英文 Quit app 改成 Exit Einz，中文曾考虑「关闭秘境」；我评估后否决后者：中文「秘境」一词两义（产品名 + 空间名），「关闭秘境」会读成关掉同伴仍在的空间，而实际只是关掉本机 App",
+        "落地 chatPageMenuExit / chatPageExitTitle：zh 退出应用 / 退出应用？，en Exit Einz / Exit Einz?；与 Enter Einz（welcomeDialogStart）、About Einz 成系列。弹窗正文「即将关闭本应用。」/「Exits Einz on this device.」描述准确未动",
+        "chat_page_menu_test / golden_render_test 中三处硬编码旧文案改成绑 _zh.chatPageMenuExit / chatPageExitTitle / chatPageExitMessage（后者此前也是裸字面串，顺手收口）"
+      ]
+    },
+    {
+      "brief": "评审老板的 leaveSpaceMessage 文案修改并重跑 gen-l10n 对齐",
+      "detail": [
+        "老板改：《解绑本设备？》正文 zh「本秘境」→「当前秘境」，并把「此操作无法撤销！」用 \\n 拆成独立一行；en 同样在不可撤销警示前换行",
+        "评估合理：①「当前秘境」避开「秘境」兼具产品名的歧义，且既有 3 条文案（chatPageEntranceScopeHint / clearMessagesMessage / spaceListHint）已用「当前秘境」；②破坏性确认里把不可逆警示独立成行更易扫读",
+        "此前两处 ARB 被并发改动、en 生成代码落后于 en ARB；重跑 flutter gen-l10n 后 zh/en 生成代码都带上 \\n，pubspec.lock 未变",
+        "flutter analyze 通过；chat_page_menu_test / golden_render_test / locale_switch_test 全过（49+ 项）"
+      ]
+    }
+  ]
+}

@@ -380,10 +380,10 @@ void main() {
     // 菜单应包含各功能项（「导出完整备份」已按老板决策移除）
     // 口令/重置收在「高级」二级弹层里，菜单里只出现「高级」
     expect(find.text(_zh.advancedMenuTitle), findsOneWidget);
-    // 我的资料（聚合原我的身份/我的头像两项，未传名 → 右侧「未设置」）+ 退出本应用
+    // 我的资料（聚合原我的身份/我的头像两项，未传名 → 右侧「未设置」）+ 退出应用
     expect(find.text(_zh.chatPageMenuMyProfile), findsOneWidget);
     expect(find.text(_zh.chatPageMenuEntranceList), findsOneWidget);
-    expect(find.text('退出本应用'), findsOneWidget);
+    expect(find.text(_zh.chatPageMenuExit), findsOneWidget);
     expect(find.text(_zh.advancedMenuTitle), findsOneWidget);
     expect(find.text(_zh.chatPagePinLabel), findsOneWidget);
     // 点"PIN: 未设置"菜单项
@@ -956,7 +956,7 @@ void main() {
     expect(find.text('新名字'), findsOneWidget);
   });
 
-  testWidgets('退出本应用：确认弹窗显示（不触发 exit）', (WidgetTester tester) async {
+  testWidgets('退出应用：确认弹窗显示（不触发 exit）', (WidgetTester tester) async {
     final db = LocalDatabase.forTesting(NativeDatabase.memory());
     addTearDown(db.close);
     final spaceKey = await generateSpaceKey();
@@ -979,19 +979,19 @@ void main() {
     ));
     await tester.pump(const Duration(milliseconds: 300)); // 等 sync 异步完成
 
-    // 菜单项较多（12 项 + 分隔线）会超出默认 800×600 测试视口，「退出本应用」落在
+    // 菜单项较多（12 项 + 分隔线）会超出默认 800×600 测试视口，「退出应用」落在
     // y≈616 点不到；真机屏高（852）能完整显示，所以这里也把测试视口调高。
     tester.view.physicalSize = const Size(800, 1000);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
 
-    // 打开菜单 → 点「退出本应用」
+    // 打开菜单 → 点「退出应用」
     await tester.tap(find.byIcon(Icons.menu));
     await tester.pumpAndSettle();
     await tapDeferred(tester, find.text(_zh.chatPageMenuExit));
     // 确认弹窗显示（不点确认——exit(0) 会终止测试进程）
     expect(find.text(_zh.chatPageExitTitle), findsOneWidget);
-    expect(find.text('即将关闭本应用。'), findsOneWidget);
+    expect(find.text(_zh.chatPageExitMessage), findsOneWidget);
     // 点取消关闭弹窗（不触发 exit）
     await tester.tap(find.text('取消'));
     await tester.pumpAndSettle();

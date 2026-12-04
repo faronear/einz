@@ -367,20 +367,20 @@ void main() {
 
   // ---- offline（密保信封导入）---- 整条线 2026-10-19 删除，对应 golden 用例一并移除
 
-  testWidgets('向导 ⋯ 菜单：退出本应用确认弹窗（不触发 exit）', (WidgetTester tester) async {
+  testWidgets('向导 ⋯ 菜单：退出应用确认弹窗（不触发 exit）', (WidgetTester tester) async {
     await pumpSetup(tester, keyPair: _goldenKeyPair); // 空名称表 → create 向导
     await tester.pumpAndSettle();
-    // 打开右上角 ⋯ 菜单（语言 / 退出本应用）
+    // 打开右上角 ⋯ 菜单（语言 / 退出应用）
     await tester.tap(find.byType(PopupMenuButton<String>));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('退出本应用'));
+    await tester.tap(find.text(_zh.chatPageMenuExit));
     await tester.pumpAndSettle();
     // 确认弹窗显示（不点确认——exit(0) 会终止测试进程）
-    expect(find.text('退出本应用？'), findsOneWidget);
-    expect(find.text('即将关闭本应用。'), findsOneWidget);
+    expect(find.text(_zh.chatPageExitTitle), findsOneWidget);
+    expect(find.text(_zh.chatPageExitMessage), findsOneWidget);
     // 点取消关闭弹窗（不触发 exit）
     await tester.tap(find.text('取消'));
     await tester.pumpAndSettle();
-    expect(find.text('退出本应用？'), findsNothing);
+    expect(find.text(_zh.chatPageExitTitle), findsNothing);
   });
 }

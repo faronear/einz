@@ -291,7 +291,7 @@
     }
   },
   "chatPageNameUnset": "Unset",
-  "chatPageMenuExit": "Quit app",
+  "chatPageMenuExit": "Exit Einz",
   "chatPageMsgMoreActions": "More actions",
   "chatPageRenameNameTitle": "My name",
   "chatPageRenameNameLabel": "Name",
@@ -339,7 +339,7 @@
       }
     }
   },
-  "chatPageExitTitle": "Quit app?",
+  "chatPageExitTitle": "Exit Einz?",
   "chatPageExitMessage": "Exits Einz on this device.",
   "chatPageEmailSubmit": "Submit",
   "chatPageRenamingSubmit": "Save",
@@ -851,7 +851,7 @@
   "advancedMenuTitle": "Advanced security",
   "advancedDestroyEntrance": "Unbind this device",
   "advancedClearMessages": "Delete all messages",
-  "clearMessagesMessage": "Deletes all messages and attachments saved in the current device. The device stays usable and will keep receiving new messages. Other devices are unaffected.",
+  "clearMessagesMessage": "Deletes all history messages and attachments saved in the current device. Other devices are unaffected.",
   "clearMessagesConfirm": "Delete",
   "clearMessagesDone": "All messages deleted.",
   "clearMessagesFailed": "Delete failed: {error}",
@@ -863,7 +863,7 @@
     }
   },
   "leaveSpaceTitle": "Unbind this device?",
-  "leaveSpaceMessage": "Unbinding erases all local data for the current space, and this device will no longer be able to access this space. This cannot be undone!",
+  "leaveSpaceMessage": "Unbinding erases all local data for the current space, and this device will no longer be able to access this space.\nThis cannot be undone!",
   "resetEntranceNameLabel": "{name}",
   "@resetEntranceNameLabel": {
     "placeholders": {

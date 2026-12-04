@@ -10768,7 +10768,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                 //   ① 外观与锁：界面语言 / 界面主题 / 锁屏码
                 //   ② 身份·通道·内容：我的资料（聚合原我的身份/我的头像）/ 当前通道 / 通道列表 /
                 //      阅后即焚 / 附件存储 / 高级安全
-                //   ③ 结尾：关于秘境 / 切换我的秘境 / 退出本应用
+                //   ③ 结尾：关于秘境 / 切换我的秘境 / 退出应用
                 PopupMenuItem(mouseCursor: SystemMouseCursors.click,
                   height: kMenuRowHeight,
                   value: 'locale',

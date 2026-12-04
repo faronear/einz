@@ -64,7 +64,7 @@ class MenuAboutRow extends StatelessWidget {
       );
 }
 
-/// 「退出本应用」行：右侧退出图标（老板 2026-09-18）。
+/// 「退出应用」行：右侧退出图标（老板 2026-09-18）。
 class MenuExitRow extends StatelessWidget {
   const MenuExitRow({super.key, required this.label});
 

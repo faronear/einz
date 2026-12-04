@@ -935,7 +935,7 @@ abstract class AppLocalizations {
   /// No description provided for @chatPageMenuExit.
   ///
   /// In en, this message translates to:
-  /// **'Quit app'**
+  /// **'Exit Einz'**
   String get chatPageMenuExit;
 
   /// No description provided for @chatPageMsgMoreActions.
@@ -1055,7 +1055,7 @@ abstract class AppLocalizations {
   /// No description provided for @chatPageExitTitle.
   ///
   /// In en, this message translates to:
-  /// **'Quit app?'**
+  /// **'Exit Einz?'**
   String get chatPageExitTitle;
 
   /// No description provided for @chatPageExitMessage.
@@ -2357,7 +2357,7 @@ abstract class AppLocalizations {
   /// No description provided for @clearMessagesMessage.
   ///
   /// In en, this message translates to:
-  /// **'Deletes all messages and attachments saved in the current device. The device stays usable and will keep receiving new messages. Other devices are unaffected.'**
+  /// **'Deletes all history messages and attachments saved in the current device. Other devices are unaffected.'**
   String get clearMessagesMessage;
 
   /// No description provided for @clearMessagesConfirm.
@@ -2387,7 +2387,7 @@ abstract class AppLocalizations {
   /// No description provided for @leaveSpaceMessage.
   ///
   /// In en, this message translates to:
-  /// **'Unbinding erases all local data for the current space, and this device will no longer be able to access this space. This cannot be undone!'**
+  /// **'Unbinding erases all local data for the current space, and this device will no longer be able to access this space.\nThis cannot be undone!'**
   String get leaveSpaceMessage;
 
   /// No description provided for @resetEntranceNameLabel.

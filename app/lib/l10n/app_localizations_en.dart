@@ -502,7 +502,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatPageNameUnset => 'Unset';
 
   @override
-  String get chatPageMenuExit => 'Quit app';
+  String get chatPageMenuExit => 'Exit Einz';
 
   @override
   String get chatPageMsgMoreActions => 'More actions';
@@ -574,7 +574,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get chatPageExitTitle => 'Quit app?';
+  String get chatPageExitTitle => 'Exit Einz?';
 
   @override
   String get chatPageExitMessage => 'Exits Einz on this device.';
@@ -1377,7 +1377,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get clearMessagesMessage =>
-      'Deletes all messages and attachments saved in the current device. The device stays usable and will keep receiving new messages. Other devices are unaffected.';
+      'Deletes all history messages and attachments saved in the current device. Other devices are unaffected.';
 
   @override
   String get clearMessagesConfirm => 'Delete';
@@ -1395,7 +1395,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get leaveSpaceMessage =>
-      'Unbinding erases all local data for the current space, and this device will no longer be able to access this space. This cannot be undone!';
+      'Unbinding erases all local data for the current space, and this device will no longer be able to access this space.\nThis cannot be undone!';
 
   @override
   String resetEntranceNameLabel(String name) {
