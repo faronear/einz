@@ -126,8 +126,9 @@ class _EditableFieldState extends State<EditableField> {
         filled: widget.filled ?? true,
         fillColor: _editing
             ? Colors.white
-            // 用 onSurface 4% 而非固定灰值：深浅色主题下都与文字同源协调
-            : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.04),
+            // 用 onSurface 8% 而非固定灰值：深浅色主题下都与文字同源协调
+            // （4% → 8%，老板 2026-12-04：只读态区分度不够）
+            : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.08),
         // 不显示 "n/32" 计数器（与改名弹窗同口径：上限只是防超长）
         counterText: '',
         suffixIcon: _editing
