@@ -1,0 +1,4 @@
+{ "utc": "20261204T134938.6NZ", "time": "2026-12-04 21:49+0800", "host": "doomship.local", "os": "Darwin", "user": "luk", "agent": "atomcode",
+  "notes": [
+    { "brief": "删除弹层关闭钮 tooltip", "detail": "按老板 2026-10-24 tooltip 决策：SheetCloseButton 去掉 tooltip 参数（13 处调用点），删 l10n close 键并 gen-l10n；测试 invite_dialog_layout_test 改为直找「关闭」文本。analyze/测试通过，commit 5757b0fd" }
+  ] }
