@@ -1666,7 +1666,8 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
     final current = await settings.load();
     if (!mounted) return;
     final l10n = AppLocalizations.of(context)!;
-    var picked = current;
+    // 不再弹「已切换」通知：界面和菜单文案当场就变成新语言，通知纯属多余；
+    // 而且通知条会与主菜单抢层级（老板 2026-12-04）。
     await showOptionPickerSheet<void>(
       context: context,
       builder: (ctx) => OptionPickerSheet(
@@ -1677,14 +1678,10 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
             OptionPickerItem(value: option, label: kLocaleLabels[option]!),
         ],
         onApply: (value, {bool scopeAll = false}) async {
-          picked = value;
           await settings.save(value);
         },
       ),
     );
-    if (picked == current) return;
-    if (!mounted) return;
-    _notice(context, AppLocalizations.of(context)!.chatPageLocaleSwitched(kLocaleLabels[picked]!));
   }
 
   /// 加载持久化的界面主题（默认素雅纯色，保留原有视觉效果）。

@@ -1,0 +1,19 @@
+{
+  "utc": "20261204T074434.628964Z",
+  "time": "2026-12-04 15:44+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "语言切换去掉「已切换」通知条",
+      "detail": [
+        "老板决策：切语言后界面/菜单文案当场变成本地语言，视觉反馈已经足够，不需要再弹通知；同时避开了通知条与主菜单的层级之争",
+        "chat_page / lock_page / setup_page 的 _showLocalePicker 都删掉 picked 变量与 showTopNotice 调用；保存仍由 OptionPickerSheet.onApply 完成",
+        "删除不再引用的 l10n 键 chatPageLocaleSwitched（zh/en 正文 + 占位符元数据），重跑 flutter gen-l10n；lock/setup 移除不再需要的 top_notice.dart import",
+        "flutter analyze 通过；locale_switch_test.dart 与 chat_page_menu_test.dart 全过"
+      ]
+    }
+  ]
+}

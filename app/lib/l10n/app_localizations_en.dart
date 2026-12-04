@@ -363,11 +363,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String chatPageLocaleSwitched(String label) {
-    return 'Switched to $label';
-  }
-
-  @override
   String get chatPageSetLockTitle => 'Create PIN';
 
   @override

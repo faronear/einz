@@ -188,7 +188,6 @@
       }
     }
   },
-  "chatPageLocaleSwitched": "已切换：{label}",
   "chatPageSetLockTitle": "设置锁屏码",
   "chatPageSetLockHintNoPin": "设置后，每次离开一定时间后就自动锁屏，然后必须解锁才能进入秘境。",
   "chatPageSetLockNewPinLabel": "设置新锁屏码（可选）",
@@ -478,13 +477,6 @@
   "@chatPageNotifyFailed": {
     "placeholders": {
       "error": {
-        "type": "String"
-      }
-    }
-  },
-  "@chatPageLocaleSwitched": {
-    "placeholders": {
-      "label": {
         "type": "String"
       }
     }

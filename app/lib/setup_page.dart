@@ -25,7 +25,6 @@ import 'data/server_config.dart';
 import 'data/vault_session.dart';
 import 'error_text.dart';
 import 'l10n/app_localizations.dart';
-import 'widgets/top_notice.dart';
 import 'widgets/passphrase_field.dart';
 import 'widgets/cute_house_icon.dart';
 
@@ -1245,7 +1244,7 @@ class _SetupPageState extends State<SetupPage> {
     final current = await settings.load();
     if (!mounted) return;
     final l10n = AppLocalizations.of(context)!;
-    var picked = current;
+    // 不再弹「已切换」通知：界面当场变成新语言，通知多余（老板 2026-12-04）。
     // 与对话页同一个弹层组件（选中项高亮 + 对勾 + 右上关闭钮）。
     await showOptionPickerSheet<void>(
       context: context,
@@ -1257,14 +1256,10 @@ class _SetupPageState extends State<SetupPage> {
             OptionPickerItem(value: option, label: kLocaleLabels[option]!),
         ],
         onApply: (value, {bool scopeAll = false}) async {
-          picked = value;
           await settings.save(value);
         },
       ),
     );
-    if (picked == current) return;
-    if (!mounted) return;
-    showTopNotice(context, AppLocalizations.of(context)!.chatPageLocaleSwitched(kLocaleLabels[picked]!));
   }
 
   /// 登记用默认通道名：设备型号（device_info_plus，如 "iPhone 15 Pro" /

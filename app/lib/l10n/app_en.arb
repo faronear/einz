@@ -202,7 +202,6 @@
       }
     }
   },
-  "chatPageLocaleSwitched": "Switched to {label}",
   "chatPageSetLockTitle": "Create PIN",
   "chatPageSetLockHintNoPin": "Once set, Einz will lock itself everytime after keeping inactive for a while, then you must unlock to enter your space again.",
   "chatPageSetLockNewPinLabel": "Set new PIN (optional)",
@@ -517,13 +516,6 @@
   "@chatPageNotifyFailed": {
     "placeholders": {
       "error": {
-        "type": "String"
-      }
-    }
-  },
-  "@chatPageLocaleSwitched": {
-    "placeholders": {
-      "label": {
         "type": "String"
       }
     }

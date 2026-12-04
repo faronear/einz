@@ -336,11 +336,6 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String chatPageLocaleSwitched(String label) {
-    return '已切换：$label';
-  }
-
-  @override
   String get chatPageSetLockTitle => '设置锁屏码';
 
   @override

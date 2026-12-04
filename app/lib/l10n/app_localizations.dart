@@ -692,12 +692,6 @@ abstract class AppLocalizations {
   /// **'Setup failed: {error}'**
   String setPinDialogSetupFailed(String error);
 
-  /// No description provided for @chatPageLocaleSwitched.
-  ///
-  /// In en, this message translates to:
-  /// **'Switched to {label}'**
-  String chatPageLocaleSwitched(String label);
-
   /// No description provided for @chatPageSetLockTitle.
   ///
   /// In en, this message translates to:
