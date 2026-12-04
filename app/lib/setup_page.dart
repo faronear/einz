@@ -145,6 +145,8 @@ class _SetupPageState extends State<SetupPage> {
   final _passphraseFocus = FocusNode(); // create 第 2 步 / join 第 3 步（共享口令）
   final _inviteFocus = FocusNode(); // join 第 1 步（通道码）
   final _myGenderRevealKey = GlobalKey();
+  // _revealGender 的延迟回调句柄：dispose 时取消，避免测试树销毁后仍有 pending Timer
+  Timer? _genderRevealTimer;
   // Multiverse join：preflight 验证通过的 token（后续步骤/最终提交用）与
   // 空间显示名（进入聊天页的对方名字）
   String _joinToken = '';
@@ -199,6 +201,7 @@ class _SetupPageState extends State<SetupPage> {
     _nameFocus.dispose();
     _passphraseFocus.dispose();
     _inviteFocus.dispose();
+    _genderRevealTimer?.cancel();
     _creatorName.dispose();
     _spaceId.dispose();
     _escrowPassphrase.dispose();
@@ -683,7 +686,8 @@ class _SetupPageState extends State<SetupPage> {
   // 把指定 key 的控件滚入最近滚动视图的可见区；延迟一拍等键盘收起动画结束再算视口
   // （键盘收起后 Scaffold 视口变高，才能把红字警告完整露出来）。
   void _revealGender(GlobalKey key, [double alignment = 0.0]) {
-    Future.delayed(const Duration(milliseconds: 320), () {
+    _genderRevealTimer?.cancel();
+    _genderRevealTimer = Timer(const Duration(milliseconds: 320), () {
       if (!mounted) return;
       final ctx = key.currentContext;
       if (ctx == null) return;

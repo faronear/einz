@@ -1,0 +1,22 @@
+{
+  "utc": "20261204T082138.000000Z",
+  "time": "2026-12-04 16:21+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "AtomCode (glm5.3-flash)",
+  "notes": [
+    {
+      "brief": "修 CI app 测试红：setup_page 定时器未取消",
+      "detail": "2 个 widget 测试（widget_test 名字卡 32 / wizard_autofocus 第 1 步聚焦）在 CI 与本地同样失败，原因是 setup_page.dart _revealGender 用 Future.delayed(320ms)，测试结束时 Timer 仍 pending 触发 !timersPending 断言。改为可取消 Timer 字段 _genderRevealTimer 并在 dispose 取消，13 条全过、analyze 无问题。"
+    },
+    {
+      "brief": "Bark 通知成功/失败分声音",
+      "detail": "buildMultiPlatform.yml 与 testAll.yml 的 notify job 改为：成功 sound=chime、失败 sound=alarm（Bark 内置铃声名）；secrets 可用 BARK_SOUND_SUCCESS / BARK_SOUND_FAILURE 覆盖，未配则回退原 BARK_SOUND，再缺省才用内置默认。"
+    },
+    {
+      "brief": "上一单收尾：ws 高危漏洞已修",
+      "detail": "server 的 ws 8.18-8.22.2 内存耗尽 DoS（GHSA-37g9-w4hg-h9qr）已 npm audit fix 升到 8.23.1，lock 文件提交于 7ce1ba8c，冒烟测试全过。"
+    }
+  ]
+}

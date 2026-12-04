@@ -108,7 +108,8 @@ jobs:
         run: scripts/testAll.sh server
 
   # Bark 通知（同 buildMultiPlatform.yml 的 notify job，2026-11-23）：
-  # 特性分支测试红没红也直接弹手机。secrets 共用 BARK_URL / BARK_SOUND。
+  # 特性分支测试红没红也直接弹手机。secrets 共用 BARK_URL；铃声成功/失败
+  # 分开（BARK_SOUND_SUCCESS / BARK_SOUND_FAILURE），未配则回退 BARK_SOUND。
   notify:
     name: bark 通知（成功/失败）
     runs-on: ubuntu-latest
@@ -119,6 +120,8 @@ jobs:
         env:
           BARK_URL: ${{ secrets.BARK_URL }}
           BARK_SOUND: ${{ secrets.BARK_SOUND }}
+          BARK_SOUND_SUCCESS: ${{ secrets.BARK_SOUND_SUCCESS }}
+          BARK_SOUND_FAILURE: ${{ secrets.BARK_SOUND_FAILURE }}
           R_APP: ${{ needs.app.result }}
           R_SHARED: ${{ needs.shared.result }}
           R_CLI: ${{ needs.cli.result }}
@@ -140,10 +143,12 @@ jobs:
           if [ -z "$FAILED" ]; then
             TITLE="Einz 测试成功"
             BODY="app/shared/cli/server 全过 @ $REF ($EVENT)"
+            SOUND="${BARK_SOUND_SUCCESS:-${BARK_SOUND:-chime}}"
           else
             TITLE="Einz 测试失败"
             BODY="失败:$FAILED @ $REF ($EVENT)"
+            SOUND="${BARK_SOUND_FAILURE:-${BARK_SOUND:-alarm}}"
           fi
           URL="$BARK_URL/$(python3 -c 'import sys,urllib.parse;print(urllib.parse.quote(sys.argv[1]))' "$TITLE/$BODY")"
-          [ -n "$BARK_SOUND" ] && URL="$URL?sound=$BARK_SOUND"
+          [ -n "$SOUND" ] && URL="$URL?sound=$SOUND"
           curl -sf "$URL" > /dev/null && echo "已推送: $TITLE $BODY" || echo "Bark 推送失败（不影响测试结果）"
