@@ -1,0 +1,17 @@
+{
+  "utc": "20261204T055156.244413Z",
+  "time": "2026-12-04 13:51+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "「我的秘境」弹层：添加秘境按钮与卡片列表拉开间距",
+      "detail": [
+        "space_switcher.dart:335 的 SizedBox(height: 8) 改成 16——老板反馈添加按钮离最后一行卡片太近",
+        "卡片之间 runSpacing=12，这里取 16 略大一圈，让「添加」与列表分成两组；flutter analyze 通过"
+      ]
+    }
+  ]
+}

@@ -332,7 +332,9 @@ class _SpacePickerSheetState extends State<_SpacePickerSheet> {
                   },
                 ),
               ),
-            const SizedBox(height: 8),
+            // 与卡片列表拉开距离（老板 2026-12-04）：原来 8 太贴近最后一行卡片，
+            // 用 16（卡片之间 runSpacing=12，这里略大一圈，让"添加"与列表分组）。
+            const SizedBox(height: 16),
             // 「添加秘境」：**常态就是淡灰底**，提示"这里可以点"；鼠标悬浮/按住再渐变深色
             // （老板 2026-09-24：原先只有按住才有底色，看不出可点）。
             // 与卡片之间不再要分隔线（老板 2026-09-24）。
