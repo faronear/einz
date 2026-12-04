@@ -203,13 +203,13 @@
     }
   },
   "chatPageSetLockTitle": "Create PIN",
-  "chatPageSetLockHintNoPin": "Once set, Einz will lock itself everytime after keeping inactive for a while, then you must unlock to enter your space again.",
+  "chatPageSetLockHintNoPin": "Einz will lock itself everytime after keeping inactive for a while, then you must unlock to enter again.",
   "chatPageSetLockNewPinLabel": "Set new PIN (optional)",
   "chatPageSetLockNewPinLabelNoPin": "PIN (at least 6 digits)",
   "chatPageSetLockSubmitChange": "Change",
   "chatPageSetLockDurationLabel": "Lock after inactivity",
-  "chatPageSetLockTabChange": "Change PIN",
-  "chatPageSetLockClearButton": "Clear PIN",
+  "chatPageSetLockTabChange": "Change",
+  "chatPageSetLockClearButton": "Clear",
   "lockDurationSecs": "{n} s",
   "@lockDurationSecs": {
     "placeholders": {
@@ -734,7 +734,7 @@
     }
   },
   "chatPageEntranceRevoked": "Device revoked — local data cleared, please set up again",
-  "burnOptionOff": "Do not auto-burn",
+  "burnOptionOff": "Disable auto-burn",
   "burnSubmit": "Apply",
   "burnPreviewDelay": "{duration}",
   "@burnPreviewDelay": {

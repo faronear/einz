@@ -217,6 +217,13 @@ Future<void> _confirmChange(WidgetTester tester) async {
 /// 文案断言一律从 l10n 取（与页面用的是同一份生成代码）：改文案不会再让测试腐烂。
 final AppLocalizations _zh = lookupAppLocalizations(const Locale('zh'));
 
+/// 锁屏码弹窗底部主按钮：标签「更改 / 清除」现在与页签重名，按文案 find.text
+/// 会同时命中两个；按按钮类型限定范围才能稳定定位（且不绑字面文案）。
+Finder _lockActionButton() => find.descendant(
+      of: find.byType(AlertDialog),
+      matching: find.byType(FilledButton),
+    );
+
 /// 打开「我的通道」弹层（菜单项 `chatPageMenuEntranceList`）。
 Future<void> _openEntranceSheet(WidgetTester tester) async {
   await tester.tap(find.byIcon(Icons.menu));
@@ -584,14 +591,14 @@ void main() {
     await tester.tap(fields.at(1));
     await tester.pumpAndSettle();
     await tester.enterText(fields.at(1), '654321');
-    await tester.tap(find.text(_zh.chatPageSetLockSubmitChange));
+    await tester.tap(_lockActionButton());
     await tester.pumpAndSettle();
     expect(find.text('请先输入当前锁屏码'), findsOneWidget);
     expect(await AppLockService(db).isSetup, true);
 
     // 2) 旧码填错 → 红字"当前锁屏码错误"，不动锁
     await tester.enterText(fields.at(0), '000000');
-    await tester.tap(find.text(_zh.chatPageSetLockSubmitChange));
+    await tester.tap(_lockActionButton());
     await tester.pumpAndSettle();
     expect(find.text('当前锁屏码错误'), findsOneWidget);
     expect(await AppLockService(db).isSetup, true);
@@ -599,7 +606,7 @@ void main() {
     // 3) 旧码正确、新码与旧码相同 → 红字提示，不真去设置
     await tester.enterText(fields.at(0), '123456');
     await tester.enterText(fields.at(1), '123456');
-    await tester.tap(find.text(_zh.chatPageSetLockSubmitChange));
+    await tester.tap(_lockActionButton());
     await tester.pumpAndSettle();
     expect(find.text(_zh.chatPageSetLockSameAsOld), findsOneWidget);
     expect(await AppLockService(db).isSetup, true);
@@ -607,7 +614,7 @@ void main() {
     // 4) 新码清空 + 提交 → 不再清空（2026-10-18 方案二：新码空=不改 PIN，只调时长），
     //    弹窗直接关闭、锁不动；清空走显性「清除锁屏码」按钮（见删除用例）
     await tester.enterText(fields.at(1), '');
-    await tester.tap(find.text(_zh.chatPageSetLockSubmitChange));
+    await tester.tap(_lockActionButton());
     await tester.pumpAndSettle();
     expect(find.text(_zh.chatPageSetLockTitle), findsNothing,
         reason: '新码空提交=不改 PIN：弹窗应直接关闭');
@@ -661,13 +668,18 @@ void main() {
         find.descendant(of: find.byType(AlertDialog), matching: find.byType(TextField));
     // 标题行双标签（老板 2026-10-18）：切换到「清除锁屏码」页 → 只剩旧码输入框
     // （2026-12-04 起行首不再有「验证」标签，含义在占位文案里）→ 点红底「清除」主按钮
-    expect(find.text(_zh.chatPageSetLockTabChange), findsOneWidget);
-    await tester.tap(find.text(_zh.chatPageSetLockClearButton));
+    expect(fields, findsNWidgets(2), reason: '更改页有旧/新两个输入框');
+    // 切到「清除」标签页（页签与主按钮都叫「清除」，用 GestureDetector 限定页签）
+    final clearTab = find.ancestor(
+      of: find.text(_zh.chatPageSetLockClearButton),
+      matching: find.byType(GestureDetector),
+    );
+    await tester.tap(clearTab);
     await tester.pumpAndSettle();
     expect(find.text(_zh.chatPageSetLockOldLabel), findsOneWidget,
         reason: '清除页旧码框用占位文案「验证当前锁屏码」，不再有行首标签');
     await tester.enterText(fields.at(0), '123456');
-    await tester.tap(find.text(_zh.chatPageLockClearConfirm));
+    await tester.tap(_lockActionButton());
     await tester.pumpAndSettle();
 
     expect(find.text(_zh.chatPageSetLockTitle), findsNothing, reason: '清空成功后设置弹窗应关闭');
@@ -736,7 +748,7 @@ void main() {
     final fields =
         find.descendant(of: find.byType(AlertDialog), matching: find.byType(TextField));
     await tester.enterText(fields.first, oldPin); // 当前锁屏码
-    await tester.tap(find.text(_zh.chatPageSetLockSubmitChange));
+    await tester.tap(_lockActionButton());
     await tester.pumpAndSettle();
     expect(find.text(_zh.chatPageSetLockTitle), findsNothing);
     expect(await AppLockService(db).isSetup, true, reason: '只调时长不清锁');
@@ -781,13 +793,12 @@ void main() {
     final fields =
         find.descendant(of: find.byType(AlertDialog), matching: find.byType(TextField));
     await tester.enterText(fields.first, oldPin); // 什么都不改（时长轴也没动）
-    await tester.tap(find.text(_zh.chatPageSetLockSubmitChange));
+    await tester.tap(_lockActionButton());
     await tester.pumpAndSettle();
     expect(find.text(_zh.chatPageSetLockNothingChanged), findsOneWidget,
         reason: '无修改应红字明示，不静默返回');
-    // 已设 PIN 时标题是双标签页（更改锁屏码/清除锁屏码），不是「设置锁屏码」单标题
-    expect(find.text(_zh.chatPageSetLockTabChange), findsOneWidget,
-        reason: '弹窗应保持打开');
+    // 标签与主按钮现在都叫「更改」，不能再靠文案断言；直接看弹窗是否还在。
+    expect(find.byType(AlertDialog), findsOneWidget, reason: '弹窗应保持打开');
   });
 
   testWidgets('改名对话框保存后无红屏（controller 延迟 dispose）', (WidgetTester tester) async {

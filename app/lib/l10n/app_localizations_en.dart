@@ -367,7 +367,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get chatPageSetLockHintNoPin =>
-      'Once set, Einz will lock itself everytime after keeping inactive for a while, then you must unlock to enter your space again.';
+      'Einz will lock itself everytime after keeping inactive for a while, then you must unlock to enter again.';
 
   @override
   String get chatPageSetLockNewPinLabel => 'Set new PIN (optional)';
@@ -382,10 +382,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatPageSetLockDurationLabel => 'Lock after inactivity';
 
   @override
-  String get chatPageSetLockTabChange => 'Change PIN';
+  String get chatPageSetLockTabChange => 'Change';
 
   @override
-  String get chatPageSetLockClearButton => 'Clear PIN';
+  String get chatPageSetLockClearButton => 'Clear';
 
   @override
   String lockDurationSecs(int n) {
@@ -1229,7 +1229,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Device revoked — local data cleared, please set up again';
 
   @override
-  String get burnOptionOff => 'Do not auto-burn';
+  String get burnOptionOff => 'Disable auto-burn';
 
   @override
   String get burnSubmit => 'Apply';

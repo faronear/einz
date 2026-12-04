@@ -701,7 +701,7 @@ abstract class AppLocalizations {
   /// No description provided for @chatPageSetLockHintNoPin.
   ///
   /// In en, this message translates to:
-  /// **'Once set, Einz will lock itself everytime after keeping inactive for a while, then you must unlock to enter your space again.'**
+  /// **'Einz will lock itself everytime after keeping inactive for a while, then you must unlock to enter again.'**
   String get chatPageSetLockHintNoPin;
 
   /// No description provided for @chatPageSetLockNewPinLabel.
@@ -731,13 +731,13 @@ abstract class AppLocalizations {
   /// No description provided for @chatPageSetLockTabChange.
   ///
   /// In en, this message translates to:
-  /// **'Change PIN'**
+  /// **'Change'**
   String get chatPageSetLockTabChange;
 
   /// No description provided for @chatPageSetLockClearButton.
   ///
   /// In en, this message translates to:
-  /// **'Clear PIN'**
+  /// **'Clear'**
   String get chatPageSetLockClearButton;
 
   /// No description provided for @lockDurationSecs.
@@ -2111,7 +2111,7 @@ abstract class AppLocalizations {
   /// No description provided for @burnOptionOff.
   ///
   /// In en, this message translates to:
-  /// **'Do not auto-burn'**
+  /// **'Disable auto-burn'**
   String get burnOptionOff;
 
   /// No description provided for @burnSubmit.

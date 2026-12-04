@@ -339,7 +339,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get chatPageSetLockTitle => '设置锁屏码';
 
   @override
-  String get chatPageSetLockHintNoPin => '设置后，每次离开一定时间后就自动锁屏，然后必须解锁才能进入秘境。';
+  String get chatPageSetLockHintNoPin => '每次离开一定时间后就自动锁屏，然后必须解锁才能进入秘境。';
 
   @override
   String get chatPageSetLockNewPinLabel => '设置新锁屏码（可选）';
@@ -354,10 +354,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get chatPageSetLockDurationLabel => '自动锁屏每当离开';
 
   @override
-  String get chatPageSetLockTabChange => '更改锁屏码';
+  String get chatPageSetLockTabChange => '更改';
 
   @override
-  String get chatPageSetLockClearButton => '清除锁屏码';
+  String get chatPageSetLockClearButton => '清除';
 
   @override
   String lockDurationSecs(int n) {
@@ -1159,7 +1159,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get chatPageEntranceRevoked => '这台设备已被撤销，本地数据已清空，请重新配置';
 
   @override
-  String get burnOptionOff => '不再自动焚毁';
+  String get burnOptionOff => '停止自动焚毁';
 
   @override
   String get burnSubmit => '启用';

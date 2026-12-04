@@ -1,0 +1,19 @@
+{
+  "utc": "20261204T105339.305939Z",
+  "time": "2026-12-04 18:53+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "提交老板的锁屏码/焚毁文案精简",
+      "detail": [
+        "zh：chatPageSetLockHintNoPin 去掉「设置后，」；chatPageSetLockTabChange 更改锁屏码→更改；chatPageSetLockClearButton 清除锁屏码→清除；burnOptionOff 不再自动焚毁→停止自动焚毁",
+        "en：对应精简为 enter again / Change / Clear / Disable auto-burn；生成代码已随 ARB 同步",
+        "chat_page_menu_test 原先用 _zh.chatPageSetLockSubmitChange / chatPageLockClearConfirm 的文案 find.text 点击，页签与主按钮重名后变成多匹配：改用按 AlertDialog 内 FilledButton 限定的 _lockActionButton()；切页签改用 GestureDetector 限定的 clearTab；「弹窗仍开」改为断言 AlertDialog 存在",
+        "flutter analyze 通过；chat_page_menu_test 47 项全过"
+      ]
+    }
+  ]
+}
