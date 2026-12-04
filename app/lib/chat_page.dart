@@ -2067,25 +2067,6 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
     }
   }
 
-  /// 菜单行右侧「当前值」：超过 [kMenuValueMaxWidth] 即省略号、右对齐。
-  ///
-  /// 名字 / 通道名是用户可任意填的长文本，原先直接 `Text(value)` 无上限 → 撑破
-  /// PopupMenu（老板 2026-09-24 实测 `right overflowed by 69 pixels`）。这里收口：
-  /// **整菜单所有带值的行共用同一个上限**，不逐行各设一个数。
-  Widget _menuValue(String value, TextStyle style) => ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: kMenuValueMaxWidth),
-        child: Text(
-          value,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          textAlign: TextAlign.end,
-          style: style,
-        ),
-      );
-
-  
-
-
   /// 顶栏的「品牌名（+ 多空间图标）」这一块。
   ///
   /// **任何空间数都画图标、都可点** → 打开「切换我的秘境」弹层（老板
@@ -3188,9 +3169,9 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
   Widget? _notifyMenuValue(AppLocalizations l10n, TextStyle valueStyle) {
     final status = _notifyEmail;
     if (status == null || status.isNone) return null;
-    if (status.isVerified) return _menuValue(l10n.chatPageNotifyOnValue, valueStyle);
-    if (status.isPending) return _menuValue(l10n.chatPageNotifyPendingValue, valueStyle);
-    return _menuValue(l10n.chatPageNotifyOffValue, valueStyle); // inactive（已退订/硬退信）
+    if (status.isVerified) return menuValue(l10n.chatPageNotifyOnValue, valueStyle);
+    if (status.isPending) return menuValue(l10n.chatPageNotifyPendingValue, valueStyle);
+    return menuValue(l10n.chatPageNotifyOffValue, valueStyle); // inactive（已退订/硬退信）
   }
 
   /// 拉取邮件通知状态（GET /notify/email）。best-effort：拉不到就保持原值/null——
@@ -10774,20 +10755,10 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
             itemBuilder: (context) {
               // 语言当前值：取实际生效 locale 的语言码 → 中文/English 名
               final langCode = Localizations.localeOf(context).languageCode;
-              // 行内左侧标签用稍淡色，与右侧当前值文字（默认 onSurface 深色）区分
-              // 左侧标签 = **备注级**（淡色小字，不抢戏）；右侧"当前值" = 深色大字（老板 2026-09-23 定：
-              // 左侧相当于备注，不用强调，右侧才是用户要看的东西 ✓）。
-              // 显式钉死 13，与 captionStyle 一致——否则没写 fontSize 会落到平台默认
-              // （macOS 偏大），同一菜单里纯标签行（头像/高级安全/关于/切换/退出）
-              // 会比带值的行（我的身份/语言/主题/通道名称/阅后即焚/附件/锁屏码）显大一号
-              final labelStyle = TextStyle(
-                  fontSize: 13, color: Theme.of(context).colorScheme.onSurfaceVariant);
-              final captionStyle = TextStyle(
-                  fontSize: 13, color: Theme.of(context).colorScheme.onSurfaceVariant);
-              final valueStyle = TextStyle(
-                  fontSize: 14,
-                  color: Theme.of(context).colorScheme.onSurface,
-                  fontWeight: FontWeight.w500);
+              // 行内标签 / 当前值的字号与截断规则集中在 menu_action_rows.dart，
+              // 与锁屏页 / 向导页共用同一套（老板 2026-12-04）。
+              final labelStyle = menuLabelStyle(context);
+              final valueStyle = menuValueStyle(context);
               // 「邮件通知」右侧值：没拉到（null）或没设置（none）时**不显示**——
               // 与「锁屏码」同款处理（老板 2026-09-15），静默比瞎显示"未设置"好
               final notifyValue = _notifyMenuValue(l10n, valueStyle);
@@ -10801,12 +10772,9 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                 PopupMenuItem(mouseCursor: SystemMouseCursors.click,
                   height: kMenuRowHeight,
                   value: 'locale',
-                  child: Row(
-                    children: [
-                      Text(l10n.chatPageMenuLocaleLabel, style: captionStyle),
-                      const Spacer(),
-                      _menuValue(kLocaleLabels[langCode] ?? langCode, valueStyle),
-                    ],
+                  child: MenuLocaleRow(
+                    label: l10n.chatPageMenuLocaleLabel,
+                    value: kLocaleLabels[langCode] ?? langCode,
                   ),
                 ),
                 PopupMenuItem(mouseCursor: SystemMouseCursors.click,
@@ -10814,9 +10782,9 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                   value: 'style',
                   child: Row(
                     children: [
-                      Text(l10n.chatPageMenuStyleLabel, style: captionStyle),
+                      Text(l10n.chatPageMenuStyleLabel, style: labelStyle),
                       const Spacer(),
-                      _menuValue(_uiStyleLabel(_uiStyle, l10n), valueStyle),
+                      menuValue(_uiStyleLabel(_uiStyle, l10n), valueStyle),
                     ],
                   ),
                 ),
@@ -10825,7 +10793,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                   value: 'pin',
                   child: Row(
                     children: [
-                      Text(l10n.chatPagePinLabel, style: captionStyle),
+                      Text(l10n.chatPagePinLabel, style: labelStyle),
                       const Spacer(),
                       // 右簇：锁屏图标恒显；已设置再显示「已设置 · 时长」（老板
                       // 2026-10-18：右侧顺带显示当前锁屏时长，例如「已设置 · 1 分钟」）。
@@ -10835,7 +10803,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                       Icon(Icons.lock_outline, size: 18, color: labelStyle.color),
                       if (_hasPin) ...[
                         const SizedBox(width: 4),
-                        _menuValue(
+                        menuValue(
                           l10n.chatPagePinMenuValue(
                             formatBurnDuration(_lockSeconds, l10n),
                           ),
@@ -10856,17 +10824,17 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                       Text(l10n.chatPageMenuMyProfile, style: labelStyle),
                       // 人名（空 → 「未设置」占位）；长名截断，与头像小图间留 6。
                       // 结构注意（老板 2026-10-17，两种失败各实测过）：
-                      // - 纯 [Spacer] + [_menuValue]：PopupMenu 的内在宽度测量会把
+                      // - 纯 [Spacer] + [menuValue]：PopupMenu 的内在宽度测量会把
                       //   本行报成最宽行、实际布局却给不满 → 溢出 6.4px（长名时）；
                       // - [Flexible] 包值：内在宽度失真使 Spacer 吸不到右缘 →
                       //   头像缩进 16.5px，不与其他行齐右。
                       // 最终形：Expanded 紧贴占满（不溢出）+ Align 右对齐 +
-                      // [_menuValue] 的 180 上限（与整菜单共用同一截断规则），
+                      // [menuValue] 的 180 上限（与整菜单共用同一截断规则），
                       // 头像恒在行最右缘。
                       Expanded(
                         child: Align(
                           alignment: Alignment.centerRight,
-                          child: _menuValue(
+                          child: menuValue(
                             _myMemberName.isEmpty
                                 ? l10n.chatPageNameUnset
                                 : _myMemberName,
@@ -10894,7 +10862,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                   value: 'entrancelist',
                   child: Row(
                     children: [
-                      Text(l10n.chatPageMenuEntranceList, style: captionStyle),
+                      Text(l10n.chatPageMenuEntranceList, style: labelStyle),
                       const Spacer(),
                       // 右侧 devices 图标 + 通道总数：与状态条「更多通道」入口同族
                       // （老板 2026-09-28）；数量是 member 维度（含本机），
@@ -10902,7 +10870,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                       Icon(Icons.devices, size: 18, color: labelStyle.color),
                       if (_myEntranceCount != null) ...[
                         const SizedBox(width: 4),
-                        _menuValue('$_myEntranceCount', valueStyle),
+                        menuValue('$_myEntranceCount', valueStyle),
                       ],
                     ],
                   ),
@@ -10916,7 +10884,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                   child: Row(
                     children: [
                       Text(l10n.chatPageMembersTitle(_isGroup ? 'group' : 'duo'),
-                          style: captionStyle),
+                          style: labelStyle),
                       const Spacer(),
                       // 「我的同伴」右簇：图标按空间类型区分（老板 2026-10-06）——
                       // duo = group_outlined（双人剪影），group = groups_outlined
@@ -10931,7 +10899,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                       ),
                       if (_isGroup && _memberCount > 1) ...[
                         const SizedBox(width: 4),
-                        _menuValue('${_memberCount - 1}', valueStyle),
+                        menuValue('${_memberCount - 1}', valueStyle),
                       ],
                     ],
                   ),
@@ -10944,7 +10912,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                   value: 'notify',
                   child: Row(
                     children: [
-                      Text(l10n.chatPageNotifyLabel, style: captionStyle),
+                      Text(l10n.chatPageNotifyLabel, style: labelStyle),
                       const Spacer(),
                       // 图标在值文字左边、图标+文字整体靠右（老板 2026-10-02；
                       // 与 devices/沙漏行同款右簇排布），尺寸同族 18
@@ -10962,7 +10930,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                   value: 'burn',
                   child: Row(
                     children: [
-                      Text(l10n.chatPageMenuBurnLabel, style: captionStyle),
+                      Text(l10n.chatPageMenuBurnLabel, style: labelStyle),
                       const Spacer(),
                       // 沙漏图标与顶栏标记同族（_BurnHourglass，老板 2026-09-28）：
                       // 未焚毁态是翻转动画的实沙漏；尺寸与 devices 图标一致（18）
@@ -10971,7 +10939,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                       // 右侧多出 4px 空白，与 notifications 图标的右缘不齐）
                       if (_burnSeconds > 0) ...[
                         const SizedBox(width: 4),
-                        _menuValue(_burnOptionLabel(_burnSeconds, l10n), valueStyle),
+                        menuValue(_burnOptionLabel(_burnSeconds, l10n), valueStyle),
                       ],
                     ],
                   ),
@@ -10982,7 +10950,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                   value: 'more',
                   child: Row(
                     children: [
-                      Text(l10n.chatPageMenuMoreSettings, style: captionStyle),
+                      Text(l10n.chatPageMenuMoreSettings, style: labelStyle),
                       const Spacer(),
                       // 通用设置图标（18 = 与 burn 沙漏/devices 图标同尺寸）
                       Icon(Icons.settings_outlined, size: 18, color: labelStyle.color),
@@ -11016,10 +10984,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                 PopupMenuItem(mouseCursor: SystemMouseCursors.click,
                   height: kMenuRowHeight,
                   value: 'about',
-                  child: MenuAboutRow(
-                    label: l10n.chatPageMenuAbout,
-                    labelStyle: labelStyle,
-                  ),
+                  child: MenuAboutRow(label: l10n.chatPageMenuAbout),
                 ),
                 // 空间组：紧贴「退出」上方（老板 2026-09-22：切换空间属"离开当前空间"
                 // 一类操作，放在关于之下、退出之上）。回调由入口注入——聊天页自己不读
@@ -11042,10 +11007,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                 PopupMenuItem(mouseCursor: SystemMouseCursors.click,
                   height: kMenuRowHeight,
                   value: 'exit',
-                  child: MenuExitRow(
-                    label: l10n.chatPageMenuExit,
-                    labelStyle: labelStyle,
-                  ),
+                  child: MenuExitRow(label: l10n.chatPageMenuExit),
                 ),
               ];
             },

@@ -1,0 +1,20 @@
+{
+  "utc": "20261204T052240.372294Z",
+  "time": "2026-12-04 13:22+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "三处主菜单 language/about/quit 行彻底统一",
+      "detail": [
+        "差异核实：chat 左标签显式 13px/onSurfaceVariant、右侧值 14px/w500/onSurface 且限宽 180+省略号+右对齐；lock/setup 没写 fontSize 落到平台默认（macOS 偏大），右侧值是裸 Text，样式与标签同级、无限宽——同一份菜单三页观感不同",
+        "menu_action_rows.dart 成为唯一来源：menuLabelStyle / menuValueStyle / menuValue + MenuLocaleRow / MenuAboutRow / MenuExitRow；About/Exit 去掉 labelStyle 参数，样式由组件内部统一取，杜绝再次漂移",
+        "chat_page 删除本地 _menuValue 与 captionStyle（与 labelStyle 完全同值），所有调用改走 menuValue；其余带值行（主题/锁屏码/我的资料/通道数/成员数/邮件通知/阅后即焚）行为不变",
+        "lock_page / setup_page 三行菜单改用 MenuLocaleRow / MenuAboutRow / MenuExitRow，不再各自写 Row；两页菜单字号随 chat 变小、右侧值变深变大（老板已知悉的可见变化）",
+        "flutter analyze 通过；未代跑 UI 测试（老板自测）"
+      ]
+    }
+  ]
+}

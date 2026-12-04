@@ -175,19 +175,14 @@ class _LockPageState extends State<LockPage> {
       itemBuilder: (context) {
         // 语言当前值：取实际生效 locale 的语言码 → 中文/English 名
         final langCode = Localizations.localeOf(context).languageCode;
-        // 行内左侧标签用稍淡色，与右侧当前值文字（默认 onSurface 深色）区分
-        final labelStyle =
-            TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant);
+        // 三行菜单的样式与组件均与对话页共用（menu_action_rows.dart）
         return [
           PopupMenuItem(mouseCursor: SystemMouseCursors.click,
             height: kMenuRowHeight,
             value: 'locale',
-            child: Row(
-              children: [
-                Text(l10n.chatPageMenuLocaleLabel, style: labelStyle),
-                const Spacer(),
-                Text(kLocaleLabels[langCode] ?? langCode),
-              ],
+            child: MenuLocaleRow(
+              label: l10n.chatPageMenuLocaleLabel,
+              value: kLocaleLabels[langCode] ?? langCode,
             ),
           ),
           const PopupMenuDivider(height: kMenuDividerHeight),
@@ -195,18 +190,12 @@ class _LockPageState extends State<LockPage> {
           PopupMenuItem(mouseCursor: SystemMouseCursors.click,
             height: kMenuRowHeight,
             value: 'about',
-            child: MenuAboutRow(
-              label: l10n.chatPageMenuAbout,
-              labelStyle: labelStyle,
-            ),
+            child: MenuAboutRow(label: l10n.chatPageMenuAbout),
           ),
           PopupMenuItem(mouseCursor: SystemMouseCursors.click,
             height: kMenuRowHeight,
             value: 'exit',
-            child: MenuExitRow(
-              label: l10n.chatPageMenuExit,
-              labelStyle: labelStyle,
-            ),
+            child: MenuExitRow(label: l10n.chatPageMenuExit),
           ),
         ];
       },
