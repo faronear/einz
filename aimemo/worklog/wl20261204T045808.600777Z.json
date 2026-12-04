@@ -1,0 +1,28 @@
+{
+  "utc": "20261204T045808.600777Z",
+  "time": "2026-12-04 12:58+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "向导「上一步」悬浮/点击高亮背景对齐「下一步」",
+      "detail": [
+        "setup_page.dart 底部导航的「上一步」是 TextButton（Material 默认 64x40），「下一步」的 FilledButton 在 main.dart 全局主题里是 96x50 + StadiumBorder，两者悬浮/按压高亮胶囊差一圈",
+        "给 TextButton 显式设 minimumSize: Size(96, 50) + StadiumBorder，只对齐几何，不动配色——仍是渐变上的低强调白字",
+        "flutter analyze 通过"
+      ]
+    },
+    {
+      "brief": "向导第一页隐藏进度圆点，后续页减一点，create/join 分开计数",
+      "detail": [
+        "第 1 页（选新建/加入）不再画圆点：_buildProgressDots 在 _role == null 时返回 SizedBox(height: 8) 等高占位（8 = 圆点直径），下方白卡位置与后续页一致，不被上移",
+        "后续输入页圆点从 4 个减到 3 个，对应步骤 1/2/3；完成页仍不显示",
+        "新增 _inputStepCountFor(role) 分别统计 create / join 的输入页数，_stepCount = 各自页数 + 1（完成页）；将来两条流程步数不同，只改各自数字即可，圆点数与 done 判定同步变化",
+        "注意：attach 流跳过步骤 2 但页码沿用 invite 编号，join 的点数仍按 3 个位置算",
+        "flutter analyze 通过"
+      ]
+    }
+  ]
+}

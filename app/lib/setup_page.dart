@@ -477,8 +477,8 @@ class _SetupPageState extends State<SetupPage> {
                 // extendBodyBehindAppBar 下 AppBar 浮动于渐变上：内容从工具栏
                 // 高度下方开始（避免与抬头 logo/标题重叠）
                 const SizedBox(height: kToolbarHeight),
-                // 进度圆点仅向导步骤内显示；完成页（_step == _stepCount）不算进度之一
-                // （五个步骤都结束了——老板 2026-09-13）
+                // 进度圆点：第 1 页（选新建/加入）隐藏，但由 _buildProgressDots
+                // 返回等高占位顶住白卡位置（老板 2026-12-04）；完成页不显示。
                 if (_step < _stepCount) _buildProgressDots(),
                 // 进度条与输入区之间留白约等于大标题（30 号字，行高≈36px）的两倍
                 // （顶部锚定：键盘弹出时 resizeToAvoidBottomInset 只收缩底部空白
@@ -561,6 +561,12 @@ class _SetupPageState extends State<SetupPage> {
                         style: TextButton.styleFrom(
                           foregroundColor: Colors.white,
                           disabledForegroundColor: Colors.white54,
+                          // 悬浮/点击高亮背景与右侧「下一步」同尺寸：FilledButton
+                          // 全局主题是 96x50 + StadiumBorder，TextButton 默认只有
+                          // 64x40，不齐会明显小一圈（老板 2026-12-04）。只对齐
+                          // 几何，配色仍保持低强调的白字。
+                          minimumSize: const Size(96, 50),
+                          shape: const StadiumBorder(),
                         ),
                         child: Text(l10n.wizardBack),
                       ),
@@ -589,21 +595,28 @@ class _SetupPageState extends State<SetupPage> {
 
   // ---------- 向导框架 ----------
 
-  /// 步骤总数（角色由探测自动判定：create=首条通道 / join=后续通道）。
+  /// 各角色的**输入页**数量（不含第 1 页角色选择页、也不含完成页）。
+  ///
+  /// create / join 分开统计（老板 2026-12-04）：将来两条流程步骤数可能不同，
+  /// 进度圆点按各自的数量画，不写死总数。
+  int _inputStepCountFor(_WizardRole role) => switch (role) {
+        _WizardRole.create => 3, // 名字(1) → 类型(2) → 口令(3)
+        // invite = token(1)/名字(2)/口令(3)；attach = token(1)/口令(3) 跳过 2，
+        // 但**页码沿用 invite 编号**，故点数仍按 3 个位置算。
+        _WizardRole.join => 3,
+      };
+
+  /// 步骤总数（完成页的下标 = [_stepCount]）。
   ///
   /// **PIN 步骤已从向导彻底删除**（老板 2026-10-19：删掉只有好处——必设时代的
   /// 遗留位置，可选时代没有拆掉；锁屏码随时能在秘境菜单里补设）。
   int get _stepCount {
     switch (_role) {
       case _WizardRole.create:
-        // 名字(1) → 类型(2) → 口令(3) → 完成(4)。共 3 个输入页 + 完成页 = 4。
-        return 4;
       case _WizardRole.join:
-        // invite = token/名字/口令/done；attach = token/口令/done——**页码沿用
-        // invite 的编号**（token=1、口令=3、done=4，attach 由 token 页直接跳到口令页、
-        // 跳过 2）。stepCount 恒为 4：若按"少一页"记 3，口令步（3）会撞上 done 判定
+        // +1 = 完成页。若按"少一页"记，口令步（3）会撞上 done 判定
         // （_step == _stepCount）被当成完成页——底部按钮消失、chrome 变 done 样式。
-        return 4;
+        return _inputStepCountFor(_role!) + 1;
       case null:
         return 1;
     }
@@ -625,21 +638,25 @@ class _SetupPageState extends State<SetupPage> {
     }
   }
 
-  /// 进度圆点指示器：共 4 点 = 第 1 页空间入口页（角色选择）+ 3 个向导内容步骤
-  /// （create/join 内容步数相同；老板 2026-09-11：入口页也计为一个点，且第 2 页
-  /// 可"上一步"返回选择页）。角色未选（入口页）时同样显示，仅首点亮。
-  /// PIN 步骤已移除（老板 2026-10-19）：原 5 点改 4 点。
+  /// 圆点直径。入口页隐藏圆点时用它做等高占位，白卡位置不因此上移。
+  static const double _progressDotSize = 8;
+
+  /// 进度圆点指示器：第 1 页（选新建/加入）不画圆点，只画后面的输入页
+  /// （老板 2026-12-04）。入口页返回等高占位，保证白卡与后续页同一高度。
+  /// 点数按角色各自统计（create / join 分开），将来步骤数不同也不会串。
   Widget _buildProgressDots() {
-    // 圆点 i 对应页面 _step == i（i=0 为入口页）：已到达（含当前）纯白，未到半透明
+    final role = _role;
+    if (role == null) return const SizedBox(height: _progressDotSize);
+    // 圆点 i 对应页面 _step == i（从第 1 个输入页起）：已到达（含当前）纯白，未到半透明
     final progressStep = _step;
-    const total = 4;
+    final total = _inputStepCountFor(role);
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        for (var i = 0; i < total; i++)
+        for (var i = 1; i <= total; i++)
           Container(
-            width: 8,
-            height: 8,
+            width: _progressDotSize,
+            height: _progressDotSize,
             margin: const EdgeInsets.symmetric(horizontal: 3),
             decoration: BoxDecoration(
               shape: BoxShape.circle,
