@@ -191,10 +191,8 @@
   "chatPageLocaleSwitched": "已切换：{label}",
   "chatPageSetLockTitle": "设置锁屏码",
   "chatPageSetLockHintNoPin": "设置后，每次离开一定时间后就自动锁屏，然后必须解锁才能进入秘境。",
-  "chatPageSetLockRowVerify": "验证",
-  "chatPageSetLockRowSet": "设置",
-  "chatPageSetLockNewPinLabel": "新 PIN 或者留空不填",
-  "chatPageSetLockNewPinLabelNoPin": "新 PIN（至少 6 位数字）",
+  "chatPageSetLockNewPinLabel": "设置新锁屏码（可选）",
+  "chatPageSetLockNewPinLabelNoPin": "锁屏码（至少 6 位数字）",
   "chatPageSetLockSubmitChange": "更改",
   "chatPageSetLockDurationLabel": "自动锁屏每当离开",
   "chatPageSetLockTabChange": "更改锁屏码",
@@ -215,7 +213,7 @@
       }
     }
   },
-  "chatPageSetLockOldLabel": "当前锁屏码",
+  "chatPageSetLockOldLabel": "验证当前锁屏码",
   "chatPageSetLockOldRequired": "请先输入当前锁屏码",
   "chatPageSetLockSameAsOld": "新锁屏码不能与当前锁屏码相同",
   "chatPageSetLockPinRequired": "请输入新 PIN",
@@ -445,7 +443,6 @@
   "chatPageMembersFullWithMax": "成员已满（{current}/{max}）",
   "chatPageEntranceListFailed": "无法获取设备列表。",
   "chatPageEntranceScopeHint": "可授权多台设备绑定到当前秘境。",
-  "chatPageEntranceListThisDevice": "当前设备名称",
   "chatPageEntranceListNew": "添加我的新设备",
   "chatPagePinLabel": "锁屏码",
   "chatPagePinMenuValue": "{duration}",
@@ -815,7 +812,7 @@
     }
   },
   "leaveSpaceTitle": "解绑本设备？",
-  "leaveSpaceMessage": "解绑将销毁当前秘境在本地的所有数据，本设备将无法访问当前秘境。\n此操作无法撤销！",
+  "leaveSpaceMessage": "解绑将销毁当前秘境在本地的所有数据，本设备将无法访问当前秘境。",
   "resetEntranceNameLabel": "{name}",
   "@resetEntranceNameLabel": {
     "placeholders": {

@@ -1,6 +1,7 @@
 // 探针测试：复现「Esc 在 PopScope(canPop:false) 弹窗里不生效」的根因。
 // 复现路径：showDialog + PopScope(onPopInvokedWithResult 补 pop(false))，
 // autofocus 按钮，然后模拟按下 Esc，看弹窗是否关闭、回调是否触发。
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -50,6 +51,105 @@ void main() {
 
     // showEscDialog：Esc → 子树 DismissIntent → pop(false)，直接关闭
     expect(dialogResult, false, reason: 'Esc 应关闭弹窗并返回 false');
+    expect(find.byType(AlertDialog), findsNothing);
+  });
+
+  testWidgets('macOS：输入框持有焦点时 Esc 也应关闭弹窗', (tester) async {
+    // macOS 的 DefaultTextEditingShortcuts 把 Esc 映射成
+    // DoNothingAndStopPropagationTextIntent（屏蔽系统 Esc），正是真机失守的场景。
+    debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+    bool? dialogResult;
+    try {
+      await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+          body: Builder(builder: (context) {
+            return Center(
+              child: TextButton(
+                onPressed: () async {
+                  dialogResult = await showEscDialog<bool>(
+                    context: context,
+                    barrierDismissible: false,
+                    builder: (ctx) => PopScope(
+                      canPop: false,
+                      child: AlertDialog(
+                        title: TextField(autofocus: true),
+                        actions: [
+                          FilledButton(
+                            onPressed: () => Navigator.of(ctx).pop(true),
+                            child: const Text('OK'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+                child: const Text('open'),
+              ),
+            );
+          }),
+        ),
+      ));
+
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsOneWidget);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(dialogResult, false, reason: '焦点在输入框里时 Esc 也应关闭弹窗');
+      expect(find.byType(AlertDialog), findsNothing);
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
+    }
+  });
+
+  testWidgets('焦点离开输入框后 Esc 仍应关闭弹窗', (tester) async {
+    bool? dialogResult;
+    late FocusNode fieldFocus;
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: Builder(builder: (context) {
+          return Center(
+            child: TextButton(
+              onPressed: () async {
+                dialogResult = await showEscDialog<bool>(
+                  context: context,
+                  barrierDismissible: false,
+                  builder: (ctx) {
+                    fieldFocus = FocusNode();
+                    return PopScope(
+                      canPop: false,
+                      child: AlertDialog(
+                        title: TextField(focusNode: fieldFocus, autofocus: true),
+                        actions: [
+                          FilledButton(
+                            onPressed: () => Navigator.of(ctx).pop(true),
+                            child: const Text('OK'),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                );
+              },
+              child: const Text('open'),
+            ),
+          );
+        }),
+      ),
+    ));
+
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsOneWidget);
+
+    // 模拟：点「Set new PIN」又离开、或点标签页——焦点退回根 FocusScope
+    fieldFocus.unfocus();
+    await tester.pumpAndSettle();
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(dialogResult, false, reason: '焦点离开输入框后 Esc 也应关闭弹窗');
     expect(find.byType(AlertDialog), findsNothing);
   });
 }

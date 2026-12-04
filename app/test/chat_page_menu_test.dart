@@ -659,23 +659,13 @@ void main() {
     await tapDeferred(tester, find.text(_zh.chatPagePinLabel));
     final fields =
         find.descendant(of: find.byType(AlertDialog), matching: find.byType(TextField));
-    // 标题行双标签（老板 2026-10-18）：切换到「清除锁屏码」页 → 只剩「验证」行
-    // 卡片里的旧码框（无备注文案）→ 点红底「清除」主按钮（标签页+按钮即警示，
-    // 不再叠二次确认弹窗，也不叠警告文案）
+    // 标题行双标签（老板 2026-10-18）：切换到「清除锁屏码」页 → 只剩旧码输入框
+    // （2026-12-04 起行首不再有「验证」标签，含义在占位文案里）→ 点红底「清除」主按钮
     expect(find.text(_zh.chatPageSetLockTabChange), findsOneWidget);
     await tester.tap(find.text(_zh.chatPageSetLockClearButton));
     await tester.pumpAndSettle();
-    // 标签带必填星号后是 Text.rich（纯文本为「验证 *」），find.text 精确匹配
-    // 找不到——用谓词匹配「以『验证』开头的富文本」
-    expect(
-        find.byWidgetPredicate((w) =>
-            w is Text &&
-            w.data == null &&
-            w.textSpan != null &&
-            w.textSpan!.toPlainText()
-                .startsWith(_zh.chatPageSetLockRowVerify)),
-        findsOneWidget,
-        reason: '清除页旧码框是「验证」标签行（带必填星号）');
+    expect(find.text(_zh.chatPageSetLockOldLabel), findsOneWidget,
+        reason: '清除页旧码框用占位文案「验证当前锁屏码」，不再有行首标签');
     await tester.enterText(fields.at(0), '123456');
     await tester.tap(find.text(_zh.chatPageLockClearConfirm));
     await tester.pumpAndSettle();

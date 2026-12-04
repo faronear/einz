@@ -347,16 +347,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get chatPageSetLockHintNoPin => '设置后，每次离开一定时间后就自动锁屏，然后必须解锁才能进入秘境。';
 
   @override
-  String get chatPageSetLockRowVerify => '验证';
+  String get chatPageSetLockNewPinLabel => '设置新锁屏码（可选）';
 
   @override
-  String get chatPageSetLockRowSet => '设置';
-
-  @override
-  String get chatPageSetLockNewPinLabel => '新 PIN 或者留空不填';
-
-  @override
-  String get chatPageSetLockNewPinLabelNoPin => '新 PIN（至少 6 位数字）';
+  String get chatPageSetLockNewPinLabelNoPin => '锁屏码（至少 6 位数字）';
 
   @override
   String get chatPageSetLockSubmitChange => '更改';
@@ -381,7 +375,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get chatPageSetLockOldLabel => '当前锁屏码';
+  String get chatPageSetLockOldLabel => '验证当前锁屏码';
 
   @override
   String get chatPageSetLockOldRequired => '请先输入当前锁屏码';
@@ -1321,7 +1315,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get leaveSpaceTitle => '解绑本设备？';
 
   @override
-  String get leaveSpaceMessage => '解绑将销毁当前秘境在本地的所有数据，本设备将无法访问当前秘境。\n此操作无法撤销！';
+  String get leaveSpaceMessage => '解绑将销毁当前秘境在本地的所有数据，本设备将无法访问当前秘境。';
 
   @override
   String resetEntranceNameLabel(String name) {

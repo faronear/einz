@@ -12493,8 +12493,8 @@ class _SetLockDialogState extends State<_SetLockDialog> {
 
   /// 弹窗分组卡片（老板 2026-10-18：老码、新码、时长轴必须有醒目的分组区分，
   /// 不能几个框竖着堆成一坨、看不出谁管谁）。白底 + 细描边，从弹窗粉底上"浮"
-  /// 出来。标题行可选：有时长卡的「标题 + 右侧当前值」，也有只有标签行的
-  /// 「验证 / 设置 / 确认」卡（老板 2026-10-18：老码与新码再分两组）。
+  /// 出来。标题行可选：时长卡有「标题 + 右侧当前值」；老码 / 新码卡没有标题行，
+  /// 靠分组卡片本身区分（2026-12-04 起连行首「验证 / 设置」标签也去掉，含义归占位文案）。
   Widget _setLockGroup({
     String? title,
     Widget? trailing,
@@ -12544,52 +12544,24 @@ class _SetLockDialogState extends State<_SetLockDialog> {
     );
   }
 
-  /// 分组卡内的「标签 + 输入框」同行行（老板 2026-10-18）：标签占固定宽度列
-  /// （中英标签宽度不一，固定列才能让各行的输入框左右对齐），输入框 Expanded
-  /// 占满剩余宽度。obscure + 纯数字是锁屏码输入框的共性，抽在这里少写三遍。
-  /// [revealable]：true 时输入框右侧带小眼睛（老板 2026-10-19：老 PIN 与
-  /// 第一个新 PIN），点按切换明文/暗码。
-  /// [requiredMark]：true 时标签尾带红色 *（老板 2026-10-20：表单惯例——
-  /// 标必填项，「验证」行标了它，其余行一眼可知是选填）。
-  /// [unlockable]：true 时走「点按解锁」模式（老板 2026-10-20，仅新 PIN 行）：
+  /// 分组卡内的输入框行（老板 2026-12-04：首设与更换都不再用行首「验证 / 设置」
+  /// 标签，含义写进输入框占位文案——「验证当前锁屏码」/「设置新锁屏码，或留空不填」）。
+  /// 输入框 Expanded 占满卡片宽度，obscure + 纯数字是锁屏码输入框的共性，抽在这里少写三遍。
+  /// [revealable]：true 时输入框右侧带小眼睛（老板 2026-10-19），点按切换明文/暗码。
+  /// [unlockable]：true 时走「点按解锁」模式（老板 2026-10-20，仅更换 PIN 行）：
   /// 初始只读 + 右侧编辑图标（示意"可略过"），点框内任意位置进编辑态、尾标
   /// 换小眼睛。状态机在公用组件 EditableField（与改名弹窗同款交互）。
   Widget _setLockPinRow({
-    required String label,
     required TextEditingController controller,
     required String fieldLabel,
     bool autofocus = false,
     bool revealable = false,
-    bool requiredMark = false,
     bool unlockable = false,
   }) {
-    final colors = Theme.of(context).colorScheme;
     final l10n = AppLocalizations.of(context)!;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        SizedBox(
-          width: 56, // 标签列：en 最长的 "Confirm"（13px w600）放得下
-          child: Text.rich(
-            TextSpan(
-              text: label,
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                color: colors.onSurface,
-              ),
-              // 必填星号：紧跟标签、红色、稍大——不占新行，两语言下都不挤
-              children: [
-                if (requiredMark)
-                  const TextSpan(
-                    text: ' *',
-                    style: TextStyle(color: Colors.red, fontSize: 14),
-                  ),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(width: 12),
         Expanded(
           child: unlockable
               // 点按解锁模式（新 PIN 行）：EditableField 管只读→编辑状态机，
@@ -12782,12 +12754,10 @@ class _SetLockDialogState extends State<_SetLockDialog> {
             _setLockGroup(
               children: [
                 _setLockPinRow(
-                  label: l10n.chatPageSetLockRowVerify,
                   controller: _oldCtrl,
                   fieldLabel: l10n.chatPageSetLockOldLabel,
                   autofocus: true, // 本页唯一输入框
                   revealable: true, // 小眼睛（老板 2026-10-19）
-                  requiredMark: true, // 必填星号（老板 2026-10-20）
                 ),
               ],
             ),
@@ -12804,18 +12774,16 @@ class _SetLockDialogState extends State<_SetLockDialog> {
               ),
               const SizedBox(height: 14),
             ],
-            // 第一组：验证当前锁屏码（老码独占一组，只读"验证"标签行；
+            // 第一组：验证当前锁屏码（老码独占一张卡，含义写在输入框占位文案里；
             // 已设锁屏码才有——没设就没什么可验证的）
             if (_hasPin) ...[
               _setLockGroup(
                 children: [
                   _setLockPinRow(
-                    label: l10n.chatPageSetLockRowVerify,
                     controller: _oldCtrl,
                     fieldLabel: l10n.chatPageSetLockOldLabel,
                     autofocus: true, // 已设锁屏码时这是第一个框
                     revealable: true, // 小眼睛（老板 2026-10-19）
-                    requiredMark: true, // 必填星号（老板 2026-10-20）
                   ),
                 ],
               ),
@@ -12826,7 +12794,6 @@ class _SetLockDialogState extends State<_SetLockDialog> {
             _setLockGroup(
               children: [
                 _setLockPinRow(
-                  label: l10n.chatPageSetLockRowSet,
                   controller: _pinCtrl,
                   // 首设（未设 PIN）与更换两个场景的文案不同：首设要讲清位数要求，
                   // 更换要讲清"留空=只调时长"——两个 hint 各自独立键（老板 2026-10-18）

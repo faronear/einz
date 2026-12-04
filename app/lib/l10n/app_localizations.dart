@@ -701,7 +701,7 @@ abstract class AppLocalizations {
   /// No description provided for @chatPageSetLockTitle.
   ///
   /// In en, this message translates to:
-  /// **'Set PIN'**
+  /// **'Create PIN'**
   String get chatPageSetLockTitle;
 
   /// No description provided for @chatPageSetLockHintNoPin.
@@ -710,28 +710,16 @@ abstract class AppLocalizations {
   /// **'Once set, Einz will lock itself everytime after keeping inactive for a while, then you must unlock to enter your space again.'**
   String get chatPageSetLockHintNoPin;
 
-  /// No description provided for @chatPageSetLockRowVerify.
-  ///
-  /// In en, this message translates to:
-  /// **'Verify'**
-  String get chatPageSetLockRowVerify;
-
-  /// No description provided for @chatPageSetLockRowSet.
-  ///
-  /// In en, this message translates to:
-  /// **'Set'**
-  String get chatPageSetLockRowSet;
-
   /// No description provided for @chatPageSetLockNewPinLabel.
   ///
   /// In en, this message translates to:
-  /// **'New PIN or leave blank'**
+  /// **'Set new PIN (optional)'**
   String get chatPageSetLockNewPinLabel;
 
   /// No description provided for @chatPageSetLockNewPinLabelNoPin.
   ///
   /// In en, this message translates to:
-  /// **'New PIN (at least 6 digits)'**
+  /// **'PIN (at least 6 digits)'**
   String get chatPageSetLockNewPinLabelNoPin;
 
   /// No description provided for @chatPageSetLockSubmitChange.
@@ -773,7 +761,7 @@ abstract class AppLocalizations {
   /// No description provided for @chatPageSetLockOldLabel.
   ///
   /// In en, this message translates to:
-  /// **'Current PIN'**
+  /// **'Verify current PIN'**
   String get chatPageSetLockOldLabel;
 
   /// No description provided for @chatPageSetLockOldRequired.
@@ -2387,7 +2375,7 @@ abstract class AppLocalizations {
   /// No description provided for @leaveSpaceMessage.
   ///
   /// In en, this message translates to:
-  /// **'Unbinding erases all local data for the current space, and this device will no longer be able to access this space.\nThis cannot be undone!'**
+  /// **'Unbinding erases all local data for the current space, and this device will no longer be able to access this space.'**
   String get leaveSpaceMessage;
 
   /// No description provided for @resetEntranceNameLabel.

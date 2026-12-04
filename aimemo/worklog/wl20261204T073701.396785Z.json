@@ -1,0 +1,36 @@
+{
+  "utc": "20261204T073701.396785Z",
+  "time": "2026-12-04 15:37+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "锁屏码弹窗：去掉行首「验证 / 设置」标签，含义并入占位文案",
+      "detail": [
+        "chat_page.dart 的 _setLockPinRow 删掉 label / requiredMark 参数与整列标签渲染，输入框占满卡片宽度；更换 / 清除 / 首设三种场景都不再有行首标签",
+        "占位文案：chatPageSetLockOldLabel zh「验证当前锁屏码」/ en「Verify current PIN」；chatPageSetLockNewPinLabel zh「设置新锁屏码，或留空不填」/ en「Set new PIN or leave blank」",
+        "删除已无引用的 l10n 键：chatPageSetLockRowVerify / chatPageSetLockRowSet（中英）与遗留孤儿键 chatPageEntranceListThisDevice（仅 zh）；重跑 flutter gen-l10n",
+        "chat_page_menu_test 里断言旧「验证 *」富文本改为断言占位文案；flutter analyze 通过、chat_page_menu_test 全过"
+      ]
+    },
+    {
+      "brief": "EditableField：点开后空手离开退回只读态",
+      "detail": [
+        "widgets/editable_field.dart 监听焦点：初始只读的组件进入编辑态后，若 controller.text 为空就失焦 → setState 回只读（淡灰底 + 编辑图标）",
+        "只对 widget.readOnly 初始为 true 的组件生效，PassphraseField（一开始就可编辑）不受影响；未传 focusNode 时组件自建节点用于监听，dispose 时释放",
+        "flutter analyze 通过、chat_page_menu_test 全过"
+      ]
+    },
+    {
+      "brief": "修：PIN 弹窗切换页签 / 输入框失焦后 Esc 失效",
+      "detail": [
+        "根因：showEscDialog 的 Esc 处理挂在弹窗子树 Shortcuts 上；输入框失焦或切页签后 primaryFocus 退回弹窗所在 route 的 FocusScope（弹窗子树之外），焦点链不再经过 Shortcuts，Esc 到不了",
+        "改法：dialog_keyboard.dart 的 EscDialog 改 StatefulWidget，在子树 Shortcuts 后代放常驻 FocusNode 焦点锚点；监听 FocusManager，仅当焦点退回本组件祖先 FocusScope（同 route）时把焦点接回弹窗，另一条 route 的菜单/弹层不抢焦点",
+        "esc_dialog_probe_test 增加两条回归：macOS 输入框持焦时 Esc、失焦后 Esc；修前失焦用例确实变红，修后 3/3 通过",
+        "全量 flutter test 420 项仅 2 项失败（widget_test 名字 32 字符 / wizard_autofocus_test 首步聚焦），已用干净 HEAD 对照确认是既有失败；flutter analyze 通过"
+      ]
+    }
+  ]
+}

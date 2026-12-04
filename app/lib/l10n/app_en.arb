@@ -203,12 +203,10 @@
     }
   },
   "chatPageLocaleSwitched": "Switched to {label}",
-  "chatPageSetLockTitle": "Set PIN",
+  "chatPageSetLockTitle": "Create PIN",
   "chatPageSetLockHintNoPin": "Once set, Einz will lock itself everytime after keeping inactive for a while, then you must unlock to enter your space again.",
-  "chatPageSetLockRowVerify": "Verify",
-  "chatPageSetLockRowSet": "Set",
-  "chatPageSetLockNewPinLabel": "New PIN or leave blank",
-  "chatPageSetLockNewPinLabelNoPin": "New PIN (at least 6 digits)",
+  "chatPageSetLockNewPinLabel": "Set new PIN (optional)",
+  "chatPageSetLockNewPinLabelNoPin": "PIN (at least 6 digits)",
   "chatPageSetLockSubmitChange": "Change",
   "chatPageSetLockDurationLabel": "Lock after inactivity",
   "chatPageSetLockTabChange": "Change PIN",
@@ -229,7 +227,7 @@
       }
     }
   },
-  "chatPageSetLockOldLabel": "Current PIN",
+  "chatPageSetLockOldLabel": "Verify current PIN",
   "chatPageSetLockOldRequired": "Enter current PIN to verify",
   "chatPageSetLockSameAsOld": "New PIN must be different than the current one.",
   "chatPageSetLockPinRequired": "Enter a new PIN",
@@ -863,7 +861,7 @@
     }
   },
   "leaveSpaceTitle": "Unbind this device?",
-  "leaveSpaceMessage": "Unbinding erases all local data for the current space, and this device will no longer be able to access this space.\nThis cannot be undone!",
+  "leaveSpaceMessage": "Unbinding erases all local data for the current space, and this device will no longer be able to access this space.",
   "resetEntranceNameLabel": "{name}",
   "@resetEntranceNameLabel": {
     "placeholders": {

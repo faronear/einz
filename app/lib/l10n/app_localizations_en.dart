@@ -368,23 +368,17 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get chatPageSetLockTitle => 'Set PIN';
+  String get chatPageSetLockTitle => 'Create PIN';
 
   @override
   String get chatPageSetLockHintNoPin =>
       'Once set, Einz will lock itself everytime after keeping inactive for a while, then you must unlock to enter your space again.';
 
   @override
-  String get chatPageSetLockRowVerify => 'Verify';
+  String get chatPageSetLockNewPinLabel => 'Set new PIN (optional)';
 
   @override
-  String get chatPageSetLockRowSet => 'Set';
-
-  @override
-  String get chatPageSetLockNewPinLabel => 'New PIN or leave blank';
-
-  @override
-  String get chatPageSetLockNewPinLabelNoPin => 'New PIN (at least 6 digits)';
+  String get chatPageSetLockNewPinLabelNoPin => 'PIN (at least 6 digits)';
 
   @override
   String get chatPageSetLockSubmitChange => 'Change';
@@ -409,7 +403,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get chatPageSetLockOldLabel => 'Current PIN';
+  String get chatPageSetLockOldLabel => 'Verify current PIN';
 
   @override
   String get chatPageSetLockOldRequired => 'Enter current PIN to verify';
@@ -1395,7 +1389,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get leaveSpaceMessage =>
-      'Unbinding erases all local data for the current space, and this device will no longer be able to access this space.\nThis cannot be undone!';
+      'Unbinding erases all local data for the current space, and this device will no longer be able to access this space.';
 
   @override
   String resetEntranceNameLabel(String name) {

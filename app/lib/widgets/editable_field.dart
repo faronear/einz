@@ -8,9 +8,11 @@ import 'package:flutter/services.dart';
 /// 抽成基础组件，小眼睛等特性由上层组合（见 PassphraseField）。
 ///
 /// 两种状态：
-/// - 只读态（[readOnly] 为 true 时初始）：透明底、右侧编辑图标；点框内任意
+/// - 只读态（[readOnly] 为 true 时初始）：淡灰底、右侧编辑图标；点框内任意
 ///   位置或图标 → 进编辑态；
 /// - 编辑态：白底可输入，尾部换成 [editableSuffix]（如小眼睛；null = 无尾标）。
+///   点开后一个字都没输入就失焦 → 退回只读态（老板 2026-12-04：新 PIN 框
+///   "可略过"，点了又空手离开不该留成白底可编辑）。只对初始只读的组件生效。
 ///
 /// 语义用 **readOnly 而不是 enabled:false**：禁用框整个不吃点击，点框无法
 /// 进入编辑态；readOnly 框仍派发 onTap，恰好承载"点任意处解锁"（与改名弹窗
@@ -69,19 +71,42 @@ class EditableField extends StatefulWidget {
 
 class _EditableFieldState extends State<EditableField> {
   late bool _editing = !widget.readOnly;
+  // 没传 focusNode 时自己持有一个，才能监听失焦（见 _onFocusChanged）
+  FocusNode? _ownFocusNode;
+  FocusNode get _focusNode => widget.focusNode ?? (_ownFocusNode ??= FocusNode());
+
+  @override
+  void initState() {
+    super.initState();
+    _focusNode.addListener(_onFocusChanged);
+  }
+
+  @override
+  void dispose() {
+    _focusNode.removeListener(_onFocusChanged);
+    _ownFocusNode?.dispose();
+    super.dispose();
+  }
+
+  /// 解锁后空手离开（没输入任何字符）→ 退回只读态。
+  /// 只对初始只读的组件生效；PassphraseField 这类一开始就可编辑的不受影响。
+  void _onFocusChanged() {
+    if (_focusNode.hasFocus || !widget.readOnly || !_editing) return;
+    if (widget.controller.text.isEmpty) setState(() => _editing = false);
+  }
 
   void _enterEditing() {
     if (_editing) return;
     setState(() => _editing = true);
     // 只读态的点击不会自动取焦（readOnly 框不弹键盘），解锁后手动交焦
-    widget.focusNode?.requestFocus();
+    _focusNode.requestFocus();
   }
 
   @override
   Widget build(BuildContext context) {
     return TextField(
       controller: widget.controller,
-      focusNode: widget.focusNode,
+      focusNode: _focusNode,
       autofocus: widget.autofocus,
       readOnly: !_editing,
       keyboardType: widget.keyboardType,
