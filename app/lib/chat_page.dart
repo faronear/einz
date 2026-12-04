@@ -69,6 +69,7 @@ import 'widgets/passphrase_field.dart';
 import 'widgets/editable_field.dart';
 import 'widgets/option_picker_sheet.dart';
 import 'widgets/menu_action_rows.dart';
+import 'widgets/menu_scrim.dart';
 import 'widgets/labeled_checkbox.dart';
 import 'widgets/sheet_close_button.dart';
 import 'widgets/top_notice.dart';
@@ -465,6 +466,8 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
   bool _emojiPanelOpen = false;
   // 桌面端拖入文件的高亮浮层开关（desktop_drop 的 onDragEntered/Exited 驱动）
   bool _fileDragHover = false;
+  // 主菜单展开时给原页面盖蒙版（视觉与弹层一致）；菜单本身是上层 route，不受影响。
+  bool _menuOpen = false;
   String? _recordingPath; // 本次录音临时文件（录音中/预览态存续，发送或取消后清空）
   final List<double> _voiceSamples = []; // 本次录音振幅采样（录音中实时追加，预览态冻结）
   StreamSubscription<Amplitude>? _ampSub; // 录音振幅流订阅（波形驱动）
@@ -10719,7 +10722,10 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
               cursor: SystemMouseCursors.click,
               child: const Icon(Icons.menu),
             ),
+            onOpened: () => setState(() => _menuOpen = true),
+            onCanceled: () => setState(() => _menuOpen = false),
             onSelected: (value) {
+              setState(() => _menuOpen = false);
               switch (value) {
                 case 'locale':
                   _menuAction(_showLocalePicker);
@@ -11988,7 +11994,9 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
     );
     // 桌面端：整页套一个投递区，从访达/资源管理器拖文件进来即发送；移动端不挂
     // （无此交互，且 desktop_drop 的 Android 实现是 preview，不挂更稳）。
-    if (!_fileDropSupported) return page;
+    if (!_fileDropSupported) {
+      return MenuScrim(visible: _menuOpen, child: page);
+    }
     // 桌面端：Cmd/Ctrl+V 粘贴快捷通道（与附件面板「粘贴」入口同汇到
     // _pasteFromClipboard；移动端没有键盘这一说，只走面板入口）。
     // CallbackShortcuts 内部就是一层 canRequestFocus:false + skipTraversal 的
@@ -12008,14 +12016,17 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
         child: page,
       );
     }
-    return DropTarget(
-      onDragEntered: (_) => setState(() => _fileDragHover = true),
-      onDragExited: (_) => setState(() => _fileDragHover = false),
-      onDragDone: (detail) {
-        setState(() => _fileDragHover = false);
-        unawaited(_sendDroppedFiles(detail.files));
-      },
-      child: page,
+    return MenuScrim(
+      visible: _menuOpen,
+      child: DropTarget(
+        onDragEntered: (_) => setState(() => _fileDragHover = true),
+        onDragExited: (_) => setState(() => _fileDragHover = false),
+        onDragDone: (detail) {
+          setState(() => _fileDragHover = false);
+          unawaited(_sendDroppedFiles(detail.files));
+        },
+        child: page,
+      ),
     );
   }
 }

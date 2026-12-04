@@ -14,6 +14,7 @@ import 'widgets/about_sheet.dart';
 import 'widgets/cancel_button.dart';
 import 'widgets/dialog_keyboard.dart';
 import 'widgets/menu_action_rows.dart';
+import 'widgets/menu_scrim.dart';
 import 'widgets/option_picker_sheet.dart';
 import 'brand_logo.dart';
 import 'chat_page.dart';
@@ -162,6 +163,8 @@ class _SetupPageState extends State<SetupPage> {
 
 
   bool _probeFailed = false;
+  // 主菜单展开时给原页面盖蒙版（菜单是上层 route，不受影响）。
+  bool _menuOpen = false;
   bool _probeDone = false; // 探测已成功（区分"探测中"与"已就绪"——入口页显示条件）
   bool _probeSlow = false; // 持续失败（超过静默期）→ splash 显示"正在连接 <地址>"小字（排障用，非报错）
   int _probeFailCount = 0;
@@ -379,7 +382,9 @@ class _SetupPageState extends State<SetupPage> {
     // 探测成功但角色未选（Multiverse 入口页）不在此列——走下方 Scaffold，
     // 由 _buildStep 显示空间入口页（新建/加入选择）。
     if (_role == null && !_probeDone) return _buildSplashScreen();
-    return Scaffold(
+    return MenuScrim(
+      visible: _menuOpen,
+      child: Scaffold(
       // AppBar 透明并浮在渐变上：body 渐变容器延伸到屏幕顶部（含 AppBar 与
       // 状态栏区域），整屏共用同一个渐变矩形——修复之前 AppBar flexibleSpace
       // 与 body 各自独立渐变导致的抬头栏/正文衔接处颜色突变
@@ -408,7 +413,10 @@ class _SetupPageState extends State<SetupPage> {
               cursor: SystemMouseCursors.click,
               child: const Icon(Icons.menu),
             ),
+            onOpened: () => setState(() => _menuOpen = true),
+            onCanceled: () => setState(() => _menuOpen = false),
             onSelected: (value) {
+              setState(() => _menuOpen = false);
               // 等菜单 Route 完全关闭再动作（避免 MenuRoute/DialogRoute 交叉卸载断言）
               Future<void>.delayed(const Duration(milliseconds: 300), () {
                 if (!mounted) return;
@@ -578,7 +586,7 @@ class _SetupPageState extends State<SetupPage> {
             ),
           ),
         ),
-      ),
+      )),
     );
   }
 

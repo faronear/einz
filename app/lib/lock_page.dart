@@ -9,6 +9,7 @@ import 'widgets/about_sheet.dart';
 import 'widgets/cancel_button.dart';
 import 'widgets/dialog_keyboard.dart';
 import 'widgets/menu_action_rows.dart';
+import 'widgets/menu_scrim.dart';
 import 'widgets/option_picker_sheet.dart';
 import 'brand_logo.dart';
 import 'chat_entry.dart';
@@ -56,6 +57,8 @@ class _LockPageState extends State<LockPage> {
   int _lockSeconds = 0;
   Timer? _ticker;
   bool _noLock = false; // 未设置 PIN（无锁包）：锁屏不激活
+  // 主菜单展开时给原页面盖蒙版（菜单是上层 route，不受影响）。
+  bool _menuOpen = false;
 
   @override
   void initState() {
@@ -162,7 +165,10 @@ class _LockPageState extends State<LockPage> {
         cursor: SystemMouseCursors.click,
         child: const Icon(Icons.menu),
       ),
+      onOpened: () => setState(() => _menuOpen = true),
+      onCanceled: () => setState(() => _menuOpen = false),
       onSelected: (value) {
+        setState(() => _menuOpen = false);
         // 等菜单 Route 完全关闭再动作（避免 MenuRoute/DialogRoute 交叉卸载断言崩溃）
         Future<void>.delayed(const Duration(milliseconds: 300), () {
           if (!mounted) return;
@@ -307,7 +313,7 @@ class _LockPageState extends State<LockPage> {
     final canDismiss = widget.canDismiss || _noLock;
     // 未设置 PIN（无锁包）：锁屏不激活——提示原因，不显示解锁表单
     if (_noLock) {
-      return Scaffold(
+      return MenuScrim(visible: _menuOpen, child: Scaffold(
         appBar: AppBar(
           // 与其他页面一致：Logo 在标题栏左侧 + 标题（页面中间不再放大 Logo）
           title: _buildAppBarTitle(l10n),
@@ -326,10 +332,10 @@ class _LockPageState extends State<LockPage> {
             ],
           ),
         ),
-      );
+      ));
     }
     final locked = _lockSeconds > 0;
-    return PopScope(
+    final lockedPage = PopScope(
       // 手动锁屏（canDismiss=false）：返回手势/返回键不生效，只能输对 PIN 回去
       // （解锁走 _enterChat 的 Navigator.pop——直接 pop 不受 PopScope 限制）
       canPop: canDismiss,
@@ -410,5 +416,6 @@ class _LockPageState extends State<LockPage> {
         ),
       ),
     );
+    return MenuScrim(visible: _menuOpen, child: lockedPage);
   }
 }
