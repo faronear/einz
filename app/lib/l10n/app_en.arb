@@ -880,7 +880,7 @@
   "spaceListAdd": "Add another space",
   "spaceListSwitch": "My Einz spaces",
   "promptLockCodeTitle": "Verify PIN",
-  "promptLockCodeHint": "Verify your PIN to proceed",
+  "promptLockCodeHint": "Enter PIN to proceed",
   "leaveSpaceConfirm": "Destroy",
   "exitGroupTitle": "Leave group?",
   "exitGroupMessage": "Leaving removes this group from all your devices and erases local data immediately. This cannot be undone!",

@@ -2447,7 +2447,7 @@ abstract class AppLocalizations {
   /// No description provided for @promptLockCodeHint.
   ///
   /// In en, this message translates to:
-  /// **'Verify your PIN to proceed'**
+  /// **'Enter PIN to proceed'**
   String get promptLockCodeHint;
 
   /// No description provided for @leaveSpaceConfirm.

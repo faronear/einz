@@ -1429,7 +1429,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get promptLockCodeTitle => 'Verify PIN';
 
   @override
-  String get promptLockCodeHint => 'Verify your PIN to proceed';
+  String get promptLockCodeHint => 'Enter PIN to proceed';
 
   @override
   String get leaveSpaceConfirm => 'Destroy';
