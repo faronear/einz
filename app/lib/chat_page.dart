@@ -11264,6 +11264,12 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                                           // widget），ink 只能画在它下面被完全
                                           // 遮住，悬浮时头像区域不变色。
                                           SizedBox(
+                                            // key 供测试定位「我的」头像
+                                            //（Ink 不是 CircleAvatar，不能再按
+                                            // 类型找——老板 2026-12-05 悬浮变色
+                                            // 改 Ink 画法后）。
+                                            key: const ValueKey(
+                                                'myStatusAvatar'),
                                             width: kStatusAvatarSize,
                                             height: kStatusAvatarSize,
                                             child: _myAvatarBytes != null

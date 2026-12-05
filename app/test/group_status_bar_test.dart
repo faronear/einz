@@ -162,10 +162,15 @@ Future<void> _closeMembersSheet(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
-/// 状态条里的头像数（含**我自己**那一个——它在右侧）。
+/// 状态条里的头像数（**不含**我自己——2026-12-05 起我的头像改用 Ink 画，
+/// 不再是 CircleAvatar，按 key 另行定位）。
 int _statusAvatars(WidgetTester tester) => tester
     .widgetList(find.descendant(of: _statusBar, matching: find.byType(CircleAvatar)))
     .length;
+
+/// 状态条右侧「我的」头像（Ink 画法，见 chat_page.dart myStatusAvatar）。
+Finder _myAvatar(WidgetTester tester) => find.descendant(
+    of: _statusBar, matching: find.byKey(const ValueKey('myStatusAvatar')));
 
 void main() {
   disableAnimationsInTests();
@@ -178,9 +183,10 @@ void main() {
 
     expect(_statusBar, findsOneWidget);
 
-    // ① 三个其他成员的头像 + 我自己那一个 = 4
-    expect(_statusAvatars(tester), 4,
-        reason: '左侧应摆其他成员的头像（3 个），加我自己共 4 个');
+    // ① 三个其他成员的头像（我自己那枚改 Ink 画法，不算 CircleAvatar）
+    expect(_statusAvatars(tester), 3,
+        reason: '左侧应摆其他成员的头像（3 个）；我自己的在右侧（Ink 画法）');
+    expect(_myAvatar(tester), findsOneWidget, reason: '右侧应有「我的」头像');
 
     // ② 头像下方各有**一个人名标签**（2026-10-20 试验方案：头像缩小、下方展示
     // 用户名，宽度压在头像宽度内）
@@ -262,10 +268,10 @@ void main() {
         findsWidgets,
         reason: '头像条超出上限时应在末尾渐隐');
 
-    // 没有把 15 个都建出来：只摆装得下的（+1 是我自己）
+    // 没有把 15 个都建出来：只摆装得下的（我自己那枚是 Ink 画，不算）
     final avatars = _statusAvatars(tester);
     expect(avatars, greaterThan(1), reason: '至少要有头像');
-    expect(avatars, lessThan(1 + others),
+    expect(avatars, lessThan(others),
         reason: '超过上限的部分不该被构建（更不该为看不见的头像去拉图）');
 
     // 名字/人数**不参与截断**：14/15（最后一个离线）照常完整显示
@@ -475,9 +481,8 @@ void main() {
         reason: '点我的名字应打开「我的资料」弹层（与汉堡菜单同入口）');
     await _closeMembersSheet(tester);
 
-    // ② 点头像（同一个胶囊里，最右那枚 CircleAvatar）→ 同一个弹层
-    await tester.tap(find.descendant(
-        of: _statusBar, matching: find.byType(CircleAvatar).last));
+    // ② 点头像（同一个胶囊里，最右「我的」头像）→ 同一个弹层
+    await tester.tap(_myAvatar(tester));
     await tester.pumpAndSettle();
     expect(find.text(_zh.chatPageMenuMyProfile), findsOneWidget,
         reason: '点我的头像应打开同一个「我的资料」弹层');
