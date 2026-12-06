@@ -12258,27 +12258,36 @@ class _SetLockDialogState extends State<_SetLockDialog> {
 
   int get _axisSeconds => _lockSecondsFromT(_axisT);
 
-  // —— 弹窗宽度策略（老板 2026-10-18）——
+  // —— 弹窗宽度策略（老板 2026-10-18；2026-12-06 二修：去掉 600 断点跳变）——
   // 手机版：与其它弹窗一致——Dialog 默认 insetPadding（左右各 40），宽度吃满
   // 可用宽度。minWidth 360 是兜底：本弹窗没有长文案，内容 intrinsic 很窄，
   // 不兜底会缩到 Dialog 默认 minWidth 280，比邻居们还窄（老板 2026-10-18
   // 早前嫌过的"太窄"正是这么来的）。
-  // 桌面版：再放宽一档（屏宽 ≥ 600 时 min/max 都取 480；老板 2026-10-19：560 太宽，
-  // 再缩小一点）。轴下标注的定位几何依赖这套值（见 [_setLockAxisWidth]），改宽策略要同步。
+  // 桌面版：再放宽一档到 480（老板 2026-10-19：560 太宽，再缩小一点）。
+  // **连续宽度（老板 2026-12-06，dawnWallet 同款修复）**：旧版在屏宽 600 处
+  // minWidth 从 360 突跳到 480（拉伸过断点时弹窗猛跳一格）。现 minWidth 连续
+  // 跟随可用宽：窄窗吃满 → 360~480 区间平滑变宽 → 480 封顶，全程单调连续。
+  // 轴下标注的定位几何依赖这套值（见 [_dialogWidthFor]），改宽策略要同步。
   static const double _kDialogInsetH = 40;
-  static const double _kDialogMinWidthPhone = 360;
+  static const double _kDialogMinWidth = 360;
   static const double _kDialogWidthDesktop = 480;
-  static const double _kDialogWideBreakpoint = 600;
   // 内容/卡片的水平边距：轴宽几何要从弹窗宽里减掉它们（两处 padding 用同常量，防漂移）
   static const double _kDialogContentPadH = 24;
   static const double _kCardPadH = 14;
 
+  /// 弹窗实际宽度（与 AlertDialog 的 constraints 同一套 clamp）：可用宽
+  /// （屏宽 - 两侧 inset）夹在 [minWidth, 480]。轴下标注定位与 constraints
+  /// 必须同源，否则标注对不准刻度。
+  double _dialogWidthFor(double screenWidth) =>
+      (screenWidth - 2 * _kDialogInsetH)
+          .clamp(_kDialogMinWidth, _kDialogWidthDesktop);
+
   /// 分组卡片内宽（轴下标注 [_lockAxisLabels] 定位用）。
-  /// 弹窗宽 = min(屏幕可用宽, minWidth)：内容 intrinsic 远小于 minWidth，Dialog 的
+  /// 弹窗宽 = [_dialogWidthFor]：内容 intrinsic 远小于 minWidth，Dialog 的
   /// IntrinsicWidth+tighten 正好把内容定到 minWidth；可用宽更小则吃满可用宽
   /// （BoxConstraints.enforce 会把 minWidth clamp 到可用宽，不会溢出）。
-  double _setLockAxisWidth(double screenWidth, double dialogMinWidth) {
-    final dialogWidth = math.min(screenWidth - 2 * _kDialogInsetH, dialogMinWidth);
+  double _setLockAxisWidth(double screenWidth) {
+    final dialogWidth = _dialogWidthFor(screenWidth);
     return dialogWidth - 2 * _kDialogContentPadH - 2 * _kCardPadH;
   }
   // 已设锁屏码时的标签页：0=更换锁屏码，1=清除锁屏码（老板 2026-10-18 定，
@@ -12778,13 +12787,10 @@ class _SetLockDialogState extends State<_SetLockDialog> {
     final l10n = AppLocalizations.of(context)!;
     final colors = Theme.of(context).colorScheme;
     final clearing = _hasPin && _setLockTab == 1; // 当前在「清除锁屏码」标签页
-    // 弹窗宽度（老板 2026-10-18）：手机版与其它弹窗一致（Dialog 默认
-    // insetPadding 左右各 40 + minWidth 兜底吃满可用宽度）；桌面端（屏宽
-    // ≥ 600）再放宽一档到 480（老板 2026-10-19 从 560 缩小）。几何推导见 [_setLockAxisWidth]。
+    // 弹窗宽度（老板 2026-10-18；2026-12-06 二修：连续宽度无断点跳变）：
+    // 可用宽夹在 [360, 480]，见 [_dialogWidthFor]。几何推导见 [_setLockAxisWidth]。
     final screenWidth = MediaQuery.sizeOf(context).width;
-    final dialogMinWidth = screenWidth >= _kDialogWideBreakpoint
-        ? _kDialogWidthDesktop
-        : _kDialogMinWidthPhone;
+    final dialogWidth = _dialogWidthFor(screenWidth);
     return AlertDialog(
       // 已设锁屏码：标题行换成双标签（更换锁屏码 / 清除锁屏码，老板 2026-10-18）；
       // 未设锁屏码：保持原「设置锁屏码」单标题（没有可清除的东西）
@@ -12800,7 +12806,8 @@ class _SetLockDialogState extends State<_SetLockDialog> {
       // 手机版 insetPadding 与 Dialog 默认一致（左右各 40）；minWidth 兜底理由
       // 见 [_setLockAxisWidth]，maxWidth 防桌面端被内容 intrinsic 无限拉宽。
       insetPadding: const EdgeInsets.symmetric(horizontal: _kDialogInsetH, vertical: 24),
-      constraints: BoxConstraints(minWidth: dialogMinWidth, maxWidth: _kDialogWidthDesktop),
+      constraints: BoxConstraints(
+          minWidth: dialogWidth, maxWidth: _kDialogWidthDesktop),
       // 三组卡片比旧的"提示+三框+轴"高：小屏（或键盘弹起挤压高度）时允许滚动，
       // 不出 RenderFlex overflow——滚动收在 content 内层 Flexible 的
       // SingleChildScrollView 里（外层 Column 不滚），错误红字才能**固定**
@@ -12919,7 +12926,7 @@ class _SetLockDialogState extends State<_SetLockDialog> {
                 _lockAxisLabels(
                   l10n,
                   colors,
-                  _setLockAxisWidth(screenWidth, dialogMinWidth),
+                  _setLockAxisWidth(screenWidth),
                 ),
               ],
             ),
