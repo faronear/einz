@@ -187,7 +187,7 @@ void main() {
     await settleRealAsync(tester);
 
     expect(find.byType(LockPage), findsOneWidget, reason: '错码进不去，必须留在锁屏页');
-    expect(find.text('锁屏码 错误'), findsOneWidget);
+    expect(find.text('锁屏码错误'), findsOneWidget);
 
     // 对码：pop 回上一层（覆盖锁屏的正常出路）
     await tester.enterText(find.byType(TextField), '123456');

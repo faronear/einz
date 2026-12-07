@@ -1,0 +1,21 @@
+{
+  "utc": "20261207T083214.213746Z",
+  "time": "2026-12-07 16:32+08:00",
+  "host": "DoomBase",
+  "os": "macOS",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "锁屏解锁错误提示本地化（对齐 dawnWallet 2a7f16b5 同款方案）",
+      "detail": [
+        "老板反馈锁屏页解锁错误提示只有中文。参照 dawnWallet 刚提交的修复（2a7f16b5）：AppLockException 加机器可读 code（新增 enum AppLockErrorCode { wrongPin, noPin, other }），UI 层按 code 取 l10n 文案，不再直接显示 message 中文技术串。",
+        "app_lock.dart：unlockVault 两处 throw 打标（noPin / wrongPin），构造函数加可选 code 参数默认 other。",
+        "lock_page.dart：on AppLockException 分支改为 switch(e.code) → lockPageWrongPin / lockPageNoPinSet / lockPageUnlockFailed(e.message)。",
+        "l10n：app_en.arb / app_zh.arb 新增 lockPageWrongPin（Incorrect PIN / 锁屏码错误），flutter gen-l10n 重新生成。",
+        "chat_page / pin_prompt / reset_entrance 三处本就已用本地化固定文案，无需改。",
+        "测试：lock_page_test.dart 断言旧串「锁屏码 错误」改为「锁屏码错误」；lock_page + app_lock 25 项全过，flutter analyze 0 issue。"
+      ]
+    }
+  ]
+}

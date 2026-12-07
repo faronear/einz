@@ -490,7 +490,9 @@ class AppLockService {
   Future<VaultPayload> unlockVault(String pin) async {
     await _ensureNotLocked();
     final raw = await _get(_kPackage);
-    if (raw == null) throw const AppLockException('尚未设置锁屏码');
+    if (raw == null) {
+      throw const AppLockException('尚未设置锁屏码', code: AppLockErrorCode.noPin);
+    }
     try {
       final plain = await decryptWithPassphrase(envelope: PassphraseEnvelope.fromJson(jsonDecode(raw)), passphrase: pin);
       await _set(_kAttempts, '0');
@@ -502,7 +504,7 @@ class AppLockService {
       return await _publishNormalized(vault) ?? vault;
     } on FormatException {
       await _registerFailure();
-      throw const AppLockException('锁屏码 错误');
+      throw const AppLockException('锁屏码 错误', code: AppLockErrorCode.wrongPin);
     }
   }
 
@@ -962,9 +964,13 @@ Future<String> reauthFromPayload(AppLockPayload payload) async {
   return (await api.verify(challenge.challengeId, base64Encode(opened))).sessionToken;
 }
 
+/// 锁屏异常的机器可读码：UI 层据此取本地化文案，不直接显示 [AppLockException.message] 中文串。
+enum AppLockErrorCode { wrongPin, noPin, other }
+
 class AppLockException implements Exception {
-  const AppLockException(this.message);
-  final String message;
+  const AppLockException(this.message, {this.code = AppLockErrorCode.other});
+  final String message; // 技术/日志信息（中文），不直接暴露给 UI
+  final AppLockErrorCode code;
   @override
   String toString() => message;
 }

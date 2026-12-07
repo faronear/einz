@@ -143,7 +143,13 @@ class _LockPageState extends State<LockPage> {
       setState(() => _error = AppLocalizations.of(context)!.lockPageTooManyAttempts(e.remainingSeconds));
     } on AppLockException catch (e) {
       if (!mounted) return;
-      setState(() => _error = e.message);
+      final l10n = AppLocalizations.of(context)!;
+      // 异常里带的是中文技术串，按机器码取本地化文案再显示
+      setState(() => _error = switch (e.code) {
+            AppLockErrorCode.wrongPin => l10n.lockPageWrongPin,
+            AppLockErrorCode.noPin => l10n.lockPageNoPinSet,
+            AppLockErrorCode.other => l10n.lockPageUnlockFailed(e.message),
+          });
     } catch (e) {
       if (!mounted) return;
       setState(() => _error = AppLocalizations.of(context)!.lockPageUnlockFailed('$e'));
