@@ -32,7 +32,7 @@ class _FakeApi extends ApiClient {
             List<Map<String, dynamic>> attachmentsMeta,
             int lastSequence,
             bool hasMore,
-            List<({int id, String messageId, int serverSequence})> recalls,
+            List<({int id, String messageId, String? memberId, int serverSequence})> recalls,
             int lastRecallId,
           })>
       sync(String token, {int after = 0, int limit = 100, int afterRecall = 0}) async =>

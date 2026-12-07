@@ -21,7 +21,7 @@ class FakeApi extends ApiClient {
   final List<String> posted;
 
   /// 编排的 sync 页（每页是一个 SyncPage）。
-  List<({List<MessageEnvelope> messages, List<Map<String, dynamic>> attachmentsMeta, int lastSequence, bool hasMore, List<({int id, String messageId, int serverSequence})> recalls, int lastRecallId})> pages = [];
+  List<({List<MessageEnvelope> messages, List<Map<String, dynamic>> attachmentsMeta, int lastSequence, bool hasMore, List<({int id, String messageId, String? memberId, int serverSequence})> recalls, int lastRecallId})> pages = [];
 
   /// 编排的 /space 通道列表（member 映射测试用）。
   List<SpaceEntrance> spaceEntrances = [];
@@ -90,7 +90,7 @@ class FakeApi extends ApiClient {
   }
 
   @override
-  Future<({List<MessageEnvelope> messages, List<Map<String, dynamic>> attachmentsMeta, int lastSequence, bool hasMore, List<({int id, String messageId, int serverSequence})> recalls, int lastRecallId})> sync(
+  Future<({List<MessageEnvelope> messages, List<Map<String, dynamic>> attachmentsMeta, int lastSequence, bool hasMore, List<({int id, String messageId, String? memberId, int serverSequence})> recalls, int lastRecallId})> sync(
     String token, {
     int after = 0,
     int limit = 100,
@@ -102,7 +102,7 @@ class FakeApi extends ApiClient {
             attachmentsMeta: <Map<String, dynamic>>[],
             lastSequence: after,
             hasMore: false,
-            recalls: const <({int id, String messageId, int serverSequence})>[],
+            recalls: const <({int id, String messageId, String? memberId, int serverSequence})>[],
             lastRecallId: 0,
           )
         : pages.removeAt(0);
@@ -143,7 +143,7 @@ void main() {
     await db.close();
   });
 
-  MessageRepository makeRepo(FakeApi api, {String? token}) => MessageRepository(
+  MessageRepository makeRepo(FakeApi api, {String? token, String? memberId}) => MessageRepository(
         db: db,
         api: api,
         spaceKey: spaceKey,
@@ -151,6 +151,7 @@ void main() {
         entranceId: 'dev-a',
         keyVersion: 1,
         token: token,
+        memberId: memberId,
       );
 
   test('member 身份判断：同 member 不同通道显示 me，对方通道显示 peer', () async {
@@ -185,7 +186,7 @@ void main() {
       attachmentsMeta: <Map<String, dynamic>>[],
       lastSequence: 2,
       hasMore: false,
-      recalls: const <({int id, String messageId, int serverSequence})>[],
+      recalls: const <({int id, String messageId, String? memberId, int serverSequence})>[],
       lastRecallId: 0,
     ));
 
@@ -567,6 +568,63 @@ void main() {
         reason: '被拒条目不堵队列：后续消息仍被补发');
   });
 
+  test('撤回占位（2026-12-07）：我撤回的消息在从未同步过它的设备上补建已撤回墓碑', () async {
+    final api = FakeApi();
+    api.spaceEntrances = [
+      const SpaceEntrance(entranceId: 'dev-a', memberId: 'member-a', status: 'active'),
+    ];
+    final repo = makeRepo(api, token: 'tok', memberId: 'member-a');
+
+    // 服务端下发一条撤回标记：我（member-a）在另一台设备上撤回了自己的消息
+    // （本设备从未拉到过该消息——本地无行）
+    api.pages = [
+      (
+        messages: <MessageEnvelope>[],
+        attachmentsMeta: <Map<String, dynamic>>[],
+        lastSequence: 0,
+        hasMore: false,
+        recalls: const [(id: 1, messageId: 'msg-recalled-by-other-device', memberId: 'member-a', serverSequence: 7)],
+        lastRecallId: 1,
+      ),
+    ];
+    await repo.sync();
+
+    final row = await (db.select(db.localMessages)
+          ..where((m) => m.messageId.equals('msg-recalled-by-other-device')))
+        .getSingle();
+    expect(row.deletedAt, isNotNull, reason: '占位行即墓碑：deletedAt 非空');
+    expect(row.deletedKind, 'recall');
+    expect(row.serverSequence, 7, reason: '按服务端 seq 排入时间线');
+    expect(await repo.lastRecallId, 1, reason: '水位正常推进');
+  });
+
+  test('撤回占位（2026-12-07）：对方撤回且本地无行 → 不建占位（不泄露存在性）', () async {
+    final api = FakeApi();
+    api.spaceEntrances = [
+      const SpaceEntrance(entranceId: 'dev-a', memberId: 'member-a', status: 'active'),
+    ];
+    final repo = makeRepo(api, token: 'tok', memberId: 'member-a');
+
+    // 对方（member-b）撤回了自己的消息，本设备从未拉到过
+    api.pages = [
+      (
+        messages: <MessageEnvelope>[],
+        attachmentsMeta: <Map<String, dynamic>>[],
+        lastSequence: 0,
+        hasMore: false,
+        recalls: const [(id: 2, messageId: 'msg-peer-recalled', memberId: 'member-b', serverSequence: 9)],
+        lastRecallId: 2,
+      ),
+    ];
+    await repo.sync();
+
+    final rows = await (db.select(db.localMessages)
+          ..where((m) => m.messageId.equals('msg-peer-recalled')))
+        .get();
+    expect(rows, isEmpty, reason: '对方撤回的未见消息不落占位行（保持现状隐私语义）');
+    expect(await repo.lastRecallId, 2, reason: '水位照常推进');
+  });
+
   test('锚点只前进不倒退：重复 sync 不重复计数', () async {
     final api = FakeApi();
     final env1 = await _makeEnv(spaceKey, 'peer', 'msg-1', 'only once');
@@ -664,7 +722,7 @@ void main() {
       attachmentsMeta: <Map<String, dynamic>>[],
       lastSequence: 1,
       hasMore: false,
-      recalls: const <({int id, String messageId, int serverSequence})>[],
+      recalls: const <({int id, String messageId, String? memberId, int serverSequence})>[],
       lastRecallId: 0,
     ));
     await repo.sync(); // 等价重启后 _loadInitial 里的 sync
@@ -878,7 +936,7 @@ void main() {
       attachmentsMeta: const [],
       lastSequence: 1,
       hasMore: false,
-      recalls: [(id: 1, messageId: 'msg-b', serverSequence: 1)],
+      recalls: [(id: 1, messageId: 'msg-b', memberId: null, serverSequence: 1)],
       lastRecallId: 1,
     ));
     final syncResult = await repo.sync();

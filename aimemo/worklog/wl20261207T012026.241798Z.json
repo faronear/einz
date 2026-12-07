@@ -1,0 +1,23 @@
+{
+  "utc": "20261207T012026.241798Z",
+  "time": "2026-12-07 09:20+0800",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "撤回占位补齐：我的所有设备都显示已撤回墓碑（老板改主意后定稿）",
+      "detail": [
+        "背景：撤回多设备同步语义核对后老板拍板——我发出的消息在对方任一设备拉取前可从我任一设备撤回；我的其他设备即使从未同步过该消息，同步时也应显示为已撤回墓碑（而非无声无息不存在）；对方设备保持现状不显示占位（不泄露存在性）。另：本机墓碑显示设置（keep/hide）对占位行同样生效——占位行就是普通墓碑行，hide 模式下随既有过滤逻辑一起消失，无需额外代码。",
+        "服务端：syncMessages 的 recalls 查询补 member_id（撤回发起者身份）；PROTOCOL.md §5.2 写明字段语义与客户端分流规则（我撤的→补占位、对方撤的→忽略）。recalls 表本就存 member_id，纯透出，无 schema 改动。",
+        "shared：api_client.sync 的 recalls 记录类型加 String? memberId（旧服务端不带 → null，调用方按'非我'处理保持旧行为，协议向前兼容）。",
+        "app（message_repository）：sync 应用 recall 时调 _ensureRecallPlaceholder——撤回者=我的 member 且本地无行 → 落占位行（deletedKind='recall'、ciphertext='{}'、按 serverSequence 排时间线）；_rowsToHistory 对占位行（deletedKind='recall' && ciphertext='{}'）跳过解密直接构造占位 env（fromJson 空 map 会炸，必须走构造函数）。",
+        "TUI（chat_core）：同款逻辑——本地无行且 _isMyRecall(memberId) → upsertHistory type='recalled' 占位信封；_decrypt 对 type='recalled' 短路返回'🚫 已撤回'。",
+        "踩坑①：MessageEnvelope.fromJson(空 map) 直接 null-cast 崩——占位 env 必须走构造函数显式给字段。踩坑②：测试 makeRepo 不传 memberId 时 _memberByEntrance 为空 → 占位判断恒跳过，用例需显式注入 memberId。",
+        "测试波及面：api_client.sync 记录类型加字段 → 28 个测试文件的 FakeApi 签名批量 search_replace（33 处）+ message_repository_test 3 处旧记录字面量补 memberId。",
+        "验证：server sync_anchor 5/5（新增 member_id 用例）、app message_repository 33/33（新增 2 条占位用例：我撤的补建/对方撤的不建）、shared 92/92、cli 28/28；dart analyze app/shared/cli 全 0 issue。"
+      ]
+    }
+  ]
+}

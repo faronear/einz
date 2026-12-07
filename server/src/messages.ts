@@ -208,12 +208,14 @@ export function syncMessages(
 
   // 撤回标记增量（2026-11-07）：id > afterRecall，按空间过滤，上限 500 条——
   // 超出部分等客户端推进水位后下一轮 sync 继续（撤回是低频事件，实际到不了）
+  // member_id（2026-12-07 补齐）：撤回发起者身份——客户端用它区分"我撤的"（其他
+  // 设备补建占位行）与"对方撤的"（对方从未见过的消息不占位，保持隐私不泄露存在性）
   const recalls = db
     .prepare(
-      `SELECT id, message_id, server_sequence FROM recalls
+      `SELECT id, message_id, member_id, server_sequence FROM recalls
        WHERE space_id = ? AND id > ? ORDER BY id ASC LIMIT 500`
     )
-    .all(spaceId, afterRecall) as { id: number; message_id: string; server_sequence: number }[];
+    .all(spaceId, afterRecall) as { id: number; message_id: string; member_id: string; server_sequence: number }[];
   const lastRecall = db
     .prepare(`SELECT COALESCE(MAX(id), 0) AS max_id FROM recalls WHERE space_id = ?`)
     .get(spaceId) as { max_id: number };

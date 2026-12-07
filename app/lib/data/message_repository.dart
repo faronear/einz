@@ -592,6 +592,14 @@ class MessageRepository {
       // 天然幂等。逐条推进水位，哪怕中途抛异常也不重放已应用的。
       for (final recall in result.recalls) {
         await tombstoneMessage(recall.messageId, kind: 'recall');
+        // 补建占位（2026-12-07 老板定稿）：我自己撤回的消息，在其他设备上即使
+        // 从未同步过，也要显示为"已撤回"墓碑——而非无声无息不存在。对方撤回
+        // 且本地无行时不建（不向未见过该消息的设备泄露存在性）。
+        await _ensureRecallPlaceholder(
+          messageId: recall.messageId,
+          recalledByMemberId: recall.memberId,
+          serverSequence: recall.serverSequence,
+        );
         await _advanceRecall(recall.id);
         recallCursor = recall.id;
         recalledIds.add(recall.messageId);
@@ -981,6 +989,38 @@ class MessageRepository {
     await _ensureIdentityLoaded(); // 离线：用持久化的 entrance→member 映射判定归属
     final out = <HistoryMessage>[];
     for (final row in rows) {
+      // 撤回占位行（2026-12-07）：无真实密文（ciphertext='{}'），不解密——直接
+      // 以"已撤回"墓碑形态出历史（deletedAt/deletedKind 已带，正文/时间由 UI 的
+      // 墓碑气泡渲染）。与常规墓碑的区别：连密文都没有，fromJson/解密必炸，故
+      // 构造占位 env 先行拦截（不走进 fromJson/decryptMessage 分支）。
+      if (row.deletedKind == 'recall' && row.ciphertext == '{}') {
+        out.add((
+          env: MessageEnvelope(
+            v: 1,
+            type: 'text',
+            keyVersion: row.keyVersion,
+            messageId: row.messageId,
+            senderEntranceId: row.senderEntranceId,
+            nonce: '',
+            ciphertext: '',
+            serverSequence: row.serverSequence,
+            createdAt: row.createdAt,
+          ),
+          plaintext: '',
+          sender: 'me',
+          attachment: null,
+          expiresAt: row.expiresAt,
+          createdAt: row.createdAt,
+          burnAfterSeconds: row.burnAfterSeconds,
+          quote: null,
+          deleted: true,
+          deletedKind: row.deletedKind,
+          burnManual: row.burnManual,
+          status: row.status,
+          meta: null,
+        ));
+        continue;
+      }
       // 回填 server_sequence：本机发送的消息 ciphertext 落盘时无 seq（由 _markSent
       // 只写列），重建时以列为准，否则 env.serverSequence 恒为 null → 分页/跳转/
       // 增量锚点（_lastLoadedSequence）误判（老板 2026-09-12）。
@@ -1160,6 +1200,48 @@ class MessageRepository {
     await (db.update(db.localMessages)..where((m) => m.messageId.equals(messageId))).write(
       LocalMessagesCompanion(status: Value(status)),
     );
+  }
+
+  /// 撤回占位补建（2026-12-07 老板定稿）：我撤回的消息在我的**其他设备**上即使
+  /// 从未同步过，也要落一条"已撤回"墓碑行——而非无声无息不存在。对方撤回且本地
+  /// 无行时不建（不向未见过该消息的设备泄露"曾有一条消息"的存在性）。
+  ///
+  /// 幂等：本地已有行（无论是否已墓碑）直接返回——tombstoneMessage 已处理过。
+  /// 占位行 ciphertext 存空 JSON（解密路径对墓碑行跳过，见 _rowsToHistory），
+  /// deletedKind='recall'、status='sent'，按 [serverSequence] 排入时间线
+  /// （seq 为 null 时排未同步区，与真实消息同规则）。
+  Future<void> _ensureRecallPlaceholder({
+    required String messageId,
+    required String? recalledByMemberId,
+    required int serverSequence,
+  }) async {
+    // 撤回者不是"我"（或旧服务端没带 member_id）→ 不建占位
+    if (recalledByMemberId == null || recalledByMemberId.isEmpty) return;
+    await _ensureIdentityLoaded();
+    final myMemberId = _memberByEntrance[entranceId];
+    if (myMemberId == null || recalledByMemberId != myMemberId) return;
+
+    final existing = await (db.select(db.localMessages)
+          ..where((m) => m.messageId.equals(messageId)))
+        .getSingleOrNull();
+    if (existing != null) return; // 有行：墓碑已由 tombstoneMessage 打过
+    await db.into(db.localMessages).insert(
+          LocalMessagesCompanion.insert(
+            messageId: messageId,
+            spaceId: spaceId,
+            senderEntranceId: entranceId,
+            type: 'text',
+            keyVersion: keyVersion,
+            nonce: '',
+            ciphertext: '{}', // 占位行无密文；解密对墓碑行跳过
+            createdAt: DateTime.now().millisecondsSinceEpoch,
+            localCreatedAt: DateTime.now().millisecondsSinceEpoch,
+            status: const Value('sent'),
+            serverSequence: Value(serverSequence),
+            deletedAt: Value(DateTime.now().millisecondsSinceEpoch),
+            deletedKind: const Value('recall'),
+          ),
+        );
   }
 
   /// 乐观回显回调：本地落库后、网络上传前触发；异常吞掉，绝不影响发送本身

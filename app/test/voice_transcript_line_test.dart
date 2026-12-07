@@ -32,7 +32,7 @@ class _FakeApi extends ApiClient {
       (file: null, updatedAt: null);
 
   @override
-  Future<({List<MessageEnvelope> messages, List<Map<String, dynamic>> attachmentsMeta, int lastSequence, bool hasMore, List<({int id, String messageId, int serverSequence})> recalls, int lastRecallId})> sync(
+  Future<({List<MessageEnvelope> messages, List<Map<String, dynamic>> attachmentsMeta, int lastSequence, bool hasMore, List<({int id, String messageId, String? memberId, int serverSequence})> recalls, int lastRecallId})> sync(
       String token, {int after = 0, int limit = 100, int afterRecall = 0}) async {
     var seq = after;
     final withSeq = <MessageEnvelope>[

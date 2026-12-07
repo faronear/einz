@@ -522,7 +522,7 @@ class ApiClient {
         List<Map<String, dynamic>> attachmentsMeta,
         int lastSequence,
         bool hasMore,
-        List<({int id, String messageId, int serverSequence})> recalls,
+        List<({int id, String messageId, String? memberId, int serverSequence})> recalls,
         int lastRecallId,
       })> sync(
     String token, {
@@ -545,6 +545,10 @@ class ApiClient {
           .map((r) => (
                 id: r['id'] as int,
                 messageId: r['message_id'] as String,
+                // 撤回发起者（2026-12-07 补齐）：客户端据此区分"我撤的"（其他设备
+                // 补建占位行）与"对方撤的"（无行时忽略，不泄露存在性）。旧服务端
+                // 不带该字段 → null，调用方按"非我撤回"处理即保持旧行为。
+                memberId: r['member_id'] as String?,
                 serverSequence: r['server_sequence'] as int,
               ))
           .toList(),

@@ -131,3 +131,13 @@ test('撤回删除中间消息：小页多轮翻页仍完整有序拉全现存�
     assert.deepEqual(seen, [1, 2, 4, 5], '中间洞不影响：现存消息按序完整拉全')
   })
 })
+
+test('recalls 携带撤回发起者 member_id（2026-12-07：客户端据它决定是否补建占位行）', () => {
+  withDb(() => {
+    seed(3)
+    recallMessage('tok-a1', 'm-2')
+    const r = syncMessages('tok-a1', 0, 100, 0)
+    assert.equal(r.recalls.length, 1)
+    assert.equal(r.recalls[0].member_id, 'p1', '撤回发起者 member_id 随标记下发')
+  })
+})

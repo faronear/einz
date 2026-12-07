@@ -172,6 +172,15 @@ class ChatSession {
   bool get hasSpace => store.spaceKey != null && store.spaceId != null;
   bool get hasSession => store.sessionToken != null;
 
+  /// 撤回发起者是否"我自己"（member 维度）：我的其他设备撤回的消息，本机要补建
+  /// 已撤回占位行；对方撤回的不建（本地无行时不泄露消息存在性）。旧服务端不带
+  /// member_id（null）→ 按"非我"处理，保持旧行为。
+  bool _isMyRecall(String? recalledByMemberId) =>
+      recalledByMemberId != null &&
+      recalledByMemberId.isNotEmpty &&
+      store.memberId != null &&
+      recalledByMemberId == store.memberId;
+
   /// 从本地历史填充展示缓存（启动时调用，去重按 message_id）。
   /// 未发送的离线队列（pending）也一并上屏（展示为 pending）——恢复网络补发后
   /// 按 messageId 覆盖为 sent，与我发出的每条消息都有状态一致。
@@ -464,9 +473,27 @@ class ChatSession {
       // 撤回标记补发（2026-11-07 第二期）：WS message.recalled 帧丢了的撤回在
       // 这里追认——历史行整行移除（服务端已真删，行不会再从 /sync 回来，留着会
       // 在重启 loadHistory 后复活）。逐条推进水位，哪怕中途抛异常也不重放已应用的。
+      // 补建占位（2026-12-07 老板定稿）：我撤回的消息在其他设备上即使从未同步过，
+      // 也落一条 type='recalled' 占位行（_decrypt 短路显示"已撤回"）；对方撤回且
+      // 本地无行时忽略（不向未见过该消息的设备泄露存在性）。
       for (final recall in result.recalls) {
         if (store.removeHistory(recall.messageId)) {
           recalledMessageIds.add(recall.messageId);
+        } else if (_isMyRecall(recall.memberId)) {
+          store.upsertHistory(
+            MessageEnvelope(
+              v: 1,
+              type: 'recalled',
+              keyVersion: store.keyVersion,
+              messageId: recall.messageId,
+              senderEntranceId: store.entranceId ?? '',
+              nonce: '',
+              ciphertext: '',
+              serverSequence: recall.serverSequence,
+            ),
+            serverSequence: recall.serverSequence,
+            createdAt: recall.serverSequence,
+          );
         }
         store.lastRecallId = recall.id;
         recallCursor = recall.id;
@@ -934,6 +961,8 @@ class ChatSession {
   /// （App 引用/meta 扩展）——统一走 shared 的 [decodeMessagePayload]；TUI 不做
   /// 引用块渲染，但 meta 要取出（如语音/音频时长 [kMetaAudioDurationSeconds]）。
   Future<({String plain, Map<String, dynamic>? meta})> _decrypt(MessageEnvelope env) async {
+    // 撤回占位行（2026-12-07）：无密文不可解密，直接显示撤回文案（bs：解密必炸）。
+    if (env.type == 'recalled') return (plain: '🚫 已撤回', meta: null);
     final keyB64 = store.spaceKeyForVersion(env.keyVersion) ?? store.spaceKey;
     if (keyB64 == null) return (plain: '（未接入空间，无法解密）', meta: null);
     final raw = await decryptMessage(
