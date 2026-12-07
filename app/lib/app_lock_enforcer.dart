@@ -66,6 +66,14 @@ class AppLockEnforcer with WidgetsBindingObserver {
   /// 前台无操作阈值（秒），与后台锁共用一个用户自选值。
   int lockSeconds = kLockSeconds;
 
+  /// PIN / 时长配置变更版本号：任何路径改完锁配置并回报
+  /// [setPinStatus]/[setSeconds] 时自增，供顶栏锁按钮等 UI 自查刷新。
+  ///
+  /// 设/清 PIN 有两条路径（顶栏徽标长按、菜单「锁屏码」行），只靠宿主回调
+  /// 通知按钮会漏——聊天页菜单清 PIN 后徽标仍在、点开是"尚未设置锁屏码"
+  /// 页（老板 2026-12-07 实测）。统一由执法器广播，按钮监听后自查 DB。
+  final ValueNotifier<int> configRevision = ValueNotifier<int>(0);
+
   /// 启动执法：挂生命周期监听 + 读用户自选时长 + 自查 PIN 状态。
   /// 幂等（重复调用无害）。
   void start({LocalDatabase? db}) {
@@ -117,6 +125,9 @@ class AppLockEnforcer with WidgetsBindingObserver {
   void setPinStatus(bool has) {
     _hasPin = has;
     _arm();
+    // 无条件广播：缓存可能与实际库状态不同步（正是本 bug 的根源），
+    // 不能拿"缓存值没变"当"配置没变"。监听方自查 DB 才是唯一真相源。
+    configRevision.value++;
   }
 
   /// 用户自选时长变化（「设置锁屏码」弹窗的滚动轴写入）时回报。
@@ -124,6 +135,7 @@ class AppLockEnforcer with WidgetsBindingObserver {
     lockSeconds = seconds;
     _lockTimer.backgroundLockSeconds = seconds;
     _arm();
+    configRevision.value++;
   }
 
   /// 冷启动锁屏页（StartupGate.home，asOverlay=false）出现/消失时由 LockPage 回报。

@@ -20,7 +20,8 @@ String lockAppBarBadgeText(int seconds) {
 /// 顶栏锁屏按钮（聊天页/向导页共用，2026-12-07 抽取）：锁图标 + 锁屏时长标签。
 /// 单击=立即锁屏（根部 AppLockEnforcer.lockNow）；长按=锁屏码设置/清除弹窗
 /// （[onConfigure] 由宿主注入——弹窗需要重加密的 Space Key 包，向导/聊天各自
-/// 提供）。仅本机已设 PIN 时显示；PIN/时长状态自查自治（宿主无需回传）。
+/// 提供）。仅本机已设 PIN 时显示；PIN/时长状态自查自治（宿主无需回传），
+/// 并监听 [AppLockEnforcer.configRevision]——菜单等其他路径改 PIN 也会即时出现/消失。
 class LockAppBarButton extends StatefulWidget {
   const LockAppBarButton({super.key, this.db, this.onConfigure});
 
@@ -42,7 +43,20 @@ class _LockAppBarButtonState extends State<LockAppBarButton> {
   @override
   void initState() {
     super.initState();
+    // 监听执法器配置变更：设/清 PIN 有顶栏长按、菜单两条路径，且改完都会
+    // 集中回报执法器（showSetLockDialogFor）。只靠长按回调自查会漏掉菜单
+    // 路径——老板实测"菜单清 PIN 后徽标仍在、点开是无 PIN 锁屏页"。
+    AppLockEnforcer.instance.configRevision.addListener(_onConfigChanged);
     _reload();
+  }
+
+  /// 执法器广播配置变更 → 重新读库自查（DB 是唯一真相源）。
+  void _onConfigChanged() => _reload();
+
+  @override
+  void dispose() {
+    AppLockEnforcer.instance.configRevision.removeListener(_onConfigChanged);
+    super.dispose();
   }
 
   Future<void> _reload() async {

@@ -83,6 +83,21 @@ void main() {
     expect(find.byIcon(Icons.lock_outline), findsNothing);
   });
 
+  testWidgets('外部路径清 PIN（菜单）→ 执法器广播后按钮自动消失（回归）', (tester) async {
+    final db = await _pumpButton(tester, withPin: true);
+    addTearDown(db.close);
+    expect(find.byIcon(Icons.lock_outline), findsOneWidget);
+
+    // 模拟菜单「锁屏码」路径：写库清除 + 集中回报执法器
+    //（showSetLockDialogFor 落盘后的同款回报，不经过按钮长按回调）
+    await AppLockService(db).clearPackage();
+    AppLockEnforcer.instance.setPinStatus(false);
+    await tester.pumpAndSettle();
+
+    expect(find.byIcon(Icons.lock_outline), findsNothing,
+        reason: '菜单清 PIN 后执法器广播，按钮监听自查 DB → 自动消失');
+  });
+
   testWidgets('长按回调落盘后组件自动重查：PIN 被清除 → 按钮消失', (tester) async {
     final db = LocalDatabase.forTesting(NativeDatabase.memory());
     addTearDown(db.close);

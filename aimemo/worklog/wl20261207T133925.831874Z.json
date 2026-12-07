@@ -1,0 +1,26 @@
+{
+  "utc": "20261207T133925.831874Z",
+  "time": "2026-12-07 21:39:25 +0800",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "修复：菜单清 PIN 后顶栏锁徽标仍在，点开是「尚未设置锁屏码」页",
+      "detail": [
+        "老板 2026-12-07 实测 einz：已取消 PIN，标题栏锁按钮仍在，点击 lockNow() 盖出 LockPage 的无 PIN 提示页",
+        "根因与 dawnWallet 同构：2026-12-07 抽取 LockAppBarButton 后 _hasPin 自查自治，聊天页 _showSetLockDialog 只刷新页面自己的 _hasPin/_lockSeconds，按钮内部缓存没人通知；按钮只在自身长按回调后 _reload，菜单「锁屏码」路径漏掉",
+        "修法：AppLockEnforcer 新增 configRevision（ValueNotifier<int>），setPinStatus/setSeconds 每次回报都自增；LockAppBarButton initState 监听、dispose 退订，收到广播后自查 DB。showSetLockDialogFor 已集中回报执法器，故顶栏长按与菜单两条路径统一覆盖",
+        "广播改为无条件：不能拿执法器缓存值没变当配置没变（缓存本身可能与库失同步，正是此类 bug 根源）；监听方自查 DB 才是唯一真相源",
+        "新增回归单测：按钮已有 PIN → clearPackage + setPinStatus(false) 模拟菜单路径 → 按钮自动消失；lock_app_bar_button_test 5 例全绿，flutter test 全量 451 例通过（1 跳过），flutter analyze 0 issues"
+      ]
+    },
+    {
+      "brief": "提交范围控制",
+      "detail": [
+        "工作区另有 .vscode/sessions.json 改动（并行会话/工具状态），按规范不代提交，本次只提交锁屏相关 3 个代码文件与本 worklog"
+      ]
+    }
+  ]
+}
