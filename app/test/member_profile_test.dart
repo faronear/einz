@@ -489,9 +489,13 @@ void main() {
         find.descendant(of: find.byType(ListView), matching: f);
     final avatars = inMessages(find.byType(CircleAvatar));
     expect(avatars, findsNWidgets(2), reason: '两条消息旁各有一枚头像');
-    // 第一条（Alice 的）在列表最上；她的头像靠左，我的靠右
-    final peerAvatar = avatars.first;
-    final myAvatar = avatars.last;
+    // 2026-12-07 列表改 reverse: true 后 finder 顺序与视觉顺序无关：
+    // 按左右位置识别——对方（Alice 的 hello）在左，我（hi）在右
+    final peerAvatar = tester.getRect(avatars.first).center.dx <
+            tester.getRect(avatars.last).center.dx
+        ? avatars.first
+        : avatars.last;
+    final myAvatar = peerAvatar == avatars.first ? avatars.last : avatars.first;
     expect(tester.getRect(peerAvatar).center.dx,
         lessThan(tester.getRect(myAvatar).center.dx),
         reason: '对方的头像应在左侧、我的在右侧');

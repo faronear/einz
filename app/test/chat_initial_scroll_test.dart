@@ -142,8 +142,9 @@ void main() {
     await tester.pumpAndSettle();
 
     // 列表滚动位置应在底部（最新消息处）
+    // 2026-12-07 列表改 reverse: true：贴底 = offset 0（不再是 maxScrollExtent）
     final position = tester.state<ScrollableState>(find.byType(Scrollable).first).position;
-    expect(position.pixels, closeTo(position.maxScrollExtent, 1.0),
+    expect(position.pixels, lessThan(1.0),
         reason: '首屏应滚动到列表底部（最新消息处），而不是停在最早消息处');
     // 最新消息应可见
     expect(find.text('消息 60'), findsOneWidget, reason: '最新消息应显示在首屏');
@@ -191,7 +192,8 @@ void main() {
     await tester.pumpAndSettle();
 
     final position = tester.state<ScrollableState>(find.byType(Scrollable).first).position;
-    expect(position.pixels, closeTo(position.maxScrollExtent, 1.0),
+    // 2026-12-07 列表改 reverse: true：贴底 = offset 0
+    expect(position.pixels, lessThan(1.0),
         reason: '末尾有引用消息时首屏仍应滚动到列表底部');
     expect(find.text('引用回复 60'), findsOneWidget, reason: '最新引用消息应显示在首屏');
   });
@@ -231,19 +233,20 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pumpAndSettle();
     final position = tester.state<ScrollableState>(find.byType(Scrollable).first).position;
-    expect(position.pixels, closeTo(position.maxScrollExtent, 1.0), reason: '首屏应在底部');
+    // 2026-12-07 列表改 reverse: true：贴底 = offset 0
+    expect(position.pixels, lessThan(1.0), reason: '首屏应在底部');
 
     // 用户向上翻看历史（离开底部）
     await tester.drag(find.byType(Scrollable).first, const Offset(0, 400));
     await tester.pump();
-    expect(position.pixels, lessThan(position.maxScrollExtent - 1),
+    expect(position.pixels, greaterThan(1.0),
         reason: '应已离开底部（正在看历史）');
 
     // 自动 sync 周期触发，但服务端没有新消息 → 不应拉回底部
     await tester.pump(const Duration(seconds: 4)); // ticker 3s 触发 _refresh
     await tester.pump(); // 消化 sync future
     await tester.pump();
-    expect(position.pixels, lessThan(position.maxScrollExtent - 1),
+    expect(position.pixels, greaterThan(1.0),
         reason: '自动 sync 无新消息时不应把用户拉回底部');
 
     // 服务端来了新消息 → 应拉到底部
@@ -259,7 +262,7 @@ void main() {
     await tester.pump(); // 消化 sync future
     await tester.pump();
     await tester.pumpAndSettle(); // 平滑滚动动画结束
-    expect(position.pixels, closeTo(position.maxScrollExtent, 1.0),
+    expect(position.pixels, lessThan(1.0),
         reason: '发现新消息应拉到底部');
   });
 
