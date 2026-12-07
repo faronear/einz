@@ -1,0 +1,21 @@
+{
+  "utc": "20261207T045028.402625Z",
+  "time": "2026-12-07 12:50+0800",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "新建秘境欢迎弹窗后进不去对话页——排查记",
+      "detail": [
+        "链路：addSpaceFlow 的 onCompleted = addSpace(pin) → pop 向导 → switchToSpace 换进新聊天页；_finish 里 unawaited 异常静默吞掉",
+        "新增 app/test/add_space_pin_flow_test.dart：走真实 SetupPage + 同款 onCompleted 闭包（已有 PIN + space-old）——受控环境全链路通过：addSpace ✓、向导 pop ✓、凭证切换 ✓",
+        "坑1：_autoEntranceName 走 device_info_plus 平台通道，flutter_test fake-async 下永不返回（_finish 挂死）——测试须 mock 'dev.fluttercommunity.plus/device_info'；真机不受影响（create 自举已先调用过、有缓存）",
+        "坑2：测试里挂真实 ChatPage 会连 WS，mock HTTP 对 WebSocket 抛 UnsupportedError 走 zone uncaught，压不掉——凭证/导航拆开验证，导航半边由 chat_page_empty_space_test 冒烟补位",
+        "空空间 ChatPage 冒烟测试通过：reverse 列表改造（1799c657）不破坏零消息空间渲染",
+        "结论：静态+测试环境复现不出真机故障，需真机 console 日志定位（或 dev app 复跑现场）"
+      ]
+    }
+  ]
+}
