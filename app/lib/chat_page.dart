@@ -58,6 +58,7 @@ import 'data/ws_realtime_service.dart';
 import 'data/voice_call_service.dart';
 import 'l10n/app_localizations.dart';
 import 'lock_page.dart' show kLockContentMaxWidth;
+import 'widgets/lock_app_bar_button.dart';
 import 'setup_page.dart';
 import 'voice_call_sheet.dart';
 import 'widgets/reset_entrance.dart';
@@ -3107,28 +3108,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
       publicKeyB64: widget.publicKeyB64,
       privateKeyB64: widget.privateKeyB64,
     );
-    // 弹窗内容抽为 _SetLockDialog（StatefulWidget）：controller 生命周期随 State
-    // 卸载同步释放，避免"点设置后 dispose 竞态"（TextField 卸载动画中向已销毁
-    // controller 加 listener → debugAssertNotDisposed / _dependents.isEmpty 红屏，
-    // 2026-09-05 真机定位）。
-    // 是否已设锁屏码**在开弹窗前读好再传进去**（老板 2026-09-14）：弹窗里要据此决定
-    // 出不出现"当前锁屏码"验证框，异步读会有毫秒级窗口让验证被跳过
-    final db = widget.db ?? LocalDatabase.shared;
-    final hasPin = await AppLockService(db).isSetup;
-    if (!mounted) return;
-    final ok = await showEscDialog<bool>(
-      context: context,
-      // 含输入框：禁误触关闭（点外面/系统返回都不行），必须点按钮（老板 2026-10-15）
-      barrierDismissible: false,
-      builder: (_) => PopScope(
-        canPop: false,
-        child: _SetLockDialog(
-          payload: payload,
-          db: db,
-          hasPin: hasPin,
-        ),
-      ),
-    );
+    final ok = await showSetLockDialogFor(context, payload: payload, db: widget.db);
     if (ok == true && mounted) {
       // 设置或清空成功：不再猜结果（此前写死 _hasPin=true，清空后菜单仍显示
       // 「已设置」——老板 2026-09-15 实测），按落盘后的真实状态刷新菜单
@@ -6311,13 +6291,6 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
     _voiceModelProgress?.dispose();
     _voiceModelProgress = null;
     super.dispose();
-  }
-
-  /// 手动锁屏（顶栏锁图标）：立即推覆盖锁屏 → 解锁成功 pop 回本页（保留消息状态）。
-  /// canDismiss=false：返回手势/返回键都被挡，必须输对锁屏码才能回聊天
-  /// （老板 2026-09-16 要求"强化安全性"）。
-  void _lockNow() {
-    AppLockEnforcer.instance.lockNow();
   }
 
   /// App 生命周期：进后台主动断 WS（离线可见性），回前台接回并补同步/补报已读。
@@ -10673,31 +10646,9 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
           // 锁屏（老板要求 2026-09-16）：一键立即锁屏，放在下拉菜单图标左侧。
           // 仅在已设置锁屏码时出现——没设 PIN 时锁屏不激活（LockPage 只会显示
           // "尚未设置锁屏码"提示页），摆一个按了没用的按钮反而误导。
-          if (_hasPin)
-            // 单击=立即锁屏；长按=锁屏码设置弹窗（老板 2026-11-21）。
-            // IconButton 没有长按回调，包 GestureDetector 补上。样式对齐阅后即焚
-            // 顶栏标记（_buildBurnBadge）：图标 + 时长量纲文字（d/h/m/s）。
-            GestureDetector(
-              onLongPress: _showSetLockDialog,
-              child: InkWell(
-                mouseCursor: SystemMouseCursors.click,
-                borderRadius: BorderRadius.circular(16),
-                onTap: _lockNow,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(Icons.lock_outline, size: 24),
-                      const SizedBox(width: 1),
-                      Text(_burnBadgeText(_lockSeconds),
-                          style: const TextStyle(
-                              fontSize: 13, fontWeight: FontWeight.w600)),
-                    ],
-                  ),
-                ),
-              ),
-            ),
+          // 单击=立即锁屏；长按=锁屏码设置弹窗（老板 2026-11-21）。
+          // 2026-12-07 抽为共享组件（向导页同款），PIN/时长状态组件自查自治。
+          LockAppBarButton(db: widget.db, onConfigure: _showSetLockDialog),
           // 顶栏统一入口：语言/阅后即焚/本机 PIN（显示各功能当前值）
           PopupMenuButton<String>(
             // tooltip:'' 压掉 Material 内置默认提示"Show menu/显示菜单"
@@ -12171,6 +12122,34 @@ class _DropHintOverlay extends StatelessWidget {
       ),
     );
   }
+}
+
+/// 锁屏码设置/清除弹窗的公开入口（顶栏锁屏按钮长按）：聊天页用当前会话的
+/// Space Key 包，向导页（setup_page）用当前 Vault 的活动空间包，共用这一个
+/// 弹窗。返回 true = 有设置/清除动作落盘（宿主据此刷新自己的 PIN 状态显示）。
+Future<bool> showSetLockDialogFor(
+    BuildContext context, {
+    required AppLockPayload payload,
+    LocalDatabase? db}) async {
+  // 是否已设锁屏码**在开弹窗前读好再传进去**（老板 2026-09-14）：弹窗里要据此决定
+  // 出不出现"当前锁屏码"验证框，异步读会有毫秒级窗口让验证被跳过
+  final database = db ?? LocalDatabase.shared;
+  final hasPin = await AppLockService(database).isSetup;
+  if (!context.mounted) return false;
+  final ok = await showEscDialog<bool>(
+    context: context,
+    // 含输入框：禁误触关闭（点外面/系统返回都不行），必须点按钮（老板 2026-10-15）
+    barrierDismissible: false,
+    builder: (_) => PopScope(
+      canPop: false,
+      child: _SetLockDialog(
+        payload: payload,
+        db: database,
+        hasPin: hasPin,
+      ),
+    ),
+  );
+  return ok == true;
 }
 
 /// 补设/重设启动锁弹窗（StatefulWidget）：controller 生命周期随 State 卸载同步释放，

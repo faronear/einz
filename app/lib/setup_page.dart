@@ -27,6 +27,7 @@ import 'data/server_config.dart';
 import 'data/vault_session.dart';
 import 'error_text.dart';
 import 'l10n/app_localizations.dart';
+import 'widgets/lock_app_bar_button.dart';
 import 'widgets/passphrase_field.dart';
 import 'widgets/cute_house_icon.dart';
 
@@ -451,6 +452,11 @@ class _SetupPageState extends State<SetupPage> {
           ],
         ),
         actions: [
+          // 锁屏（老板要求 2026-12-07）：向导页顶栏也常驻锁屏入口（与聊天页同款
+          // 共享组件，仅本机已设 PIN 时出现——多空间"再加一个空间"的场景）。
+          // 单击=立即锁屏；长按=锁屏码设置/清除弹窗（payload 用当前 Vault 的
+          // 活动空间包，与聊天页各自提供重加密包同构）。
+          LockAppBarButton(db: widget.db, onConfigure: _showSetLockDialog),
           // 右上角菜单：语言切换 + 退出（全丢恢复按老板决策已移除，仅 TUI 保留）
           PopupMenuButton<String>(
             // tooltip:'' 压掉 Material 内置默认提示"Show menu/显示菜单"
@@ -1255,6 +1261,18 @@ class _SetupPageState extends State<SetupPage> {
   /// 打开「关于秘境」底部弹层（版本号 / 服务器地址 / 一句话说明）。
   void _openAboutPage() {
     AboutSheet.show(context);
+  }
+
+  /// 顶栏锁屏按钮长按：锁屏码设置/清除弹窗（与聊天页同款，见
+  /// chat_page.showSetLockDialogFor）。payload 用当前 Vault 的**活动空间包**——
+  /// 能到向导页且已设 PIN 的只有"多空间再加一个空间"路径，Vault 必然存在；
+  /// 拿不到（异常语境）时长按静默不弹，单击锁屏不受影响。
+  Future<void> _showSetLockDialog() async {
+    final payload = VaultSession.active;
+    if (payload == null) return;
+    final ok =
+        await showSetLockDialogFor(context, payload: payload, db: widget.db);
+    if (ok && mounted) setState(() {}); // 顶栏按钮的时长标签随弹窗关闭即时刷新
   }
 
   /// 退出应用（等价 TUI /exit；向导任意页面可经 ⋯ 菜单退出）：

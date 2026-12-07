@@ -1,0 +1,20 @@
+{
+  "utc": "20261207T104159.702014Z",
+  "time": "2026-12-07 18:41:59 +0800",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "向导页顶栏接入锁屏按钮；抽共享组件 LockAppBarButton",
+      "detail": [
+        "老板需求：锁屏执法上收根部后向导页也会自动锁屏，顶栏应与聊天页同款显示锁屏图标+时长标签（已设 PIN 时），支持单击锁屏、长按设置弹窗，考虑抽成组件。",
+        "抽取：新增 lib/widgets/lock_app_bar_button.dart（LockAppBarButton）——PIN 状态与锁屏时长组件自查自治（宿主无需回传，未设 PIN 恒隐藏）；单击=AppLockEnforcer.lockNow()；长按=宿主注入的 onConfigure 回调（弹窗需要重加密的 Space Key 包，各页自供），回调完成后自动重查刷新标签。聊天页内联按钮替换为该组件（_lockNow 随之删除）；_SetLockDialog 开出公开入口 showSetLockDialogFor(context, payload, db)。",
+        "向导页接线：SetupPage actions 加 LockAppBarButton，长按 payload 用 VaultSession.active（能到'已设 PIN'语境的只有多空间再加空间路径，Vault 必在；异常语境静默不弹）。",
+        "教训：抽组件时把徽标文案误用 formatBurnDuration（'1 分钟'），与弹窗标题/轴下标注撞字致 chat_page_menu_test 断言 'findsNWidgets(2)' 实见 3——顶栏徽标本应用量纲单位 d/h/m/s（chat_page._burnBadgeText 规则，老板 2026-09-24）。已在组件内置 lockAppBarBadgeText 修正。",
+        "验证：analyze 0；新增 lock_app_bar_button_test 3 项（显示+单击锁屏/未设 PIN 隐藏/长按回调后自动重查）+ chat_page_menu 回归，锁相关 9 个文件 95 项全过。"
+      ]
+    }
+  ]
+}

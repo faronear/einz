@@ -1,0 +1,92 @@
+import 'package:flutter/material.dart';
+
+import '../app_lock_enforcer.dart';
+import '../data/app_lock.dart';
+import '../data/local_database.dart';
+import '../data/lock_timer.dart' show kLockSeconds;
+
+/// 顶栏锁屏徽标的档位文字：**只用量纲单位** d/h/m/s（老板 2026-09-24：不用中文
+/// 单位——横向更省，也不随界面语言变化），取能整除的最大单位。与聊天页
+/// 阅后即焚徽标（chat_page._burnBadgeText）同一规则——注意不是
+/// formatBurnDuration 的中文文案（顶栏徽标旁若出现「1 分钟」会与弹窗标题/
+/// 轴下标注撞字）。
+String lockAppBarBadgeText(int seconds) {
+  if (seconds >= 86400 && seconds % 86400 == 0) return '${seconds ~/ 86400}d';
+  if (seconds >= 3600 && seconds % 3600 == 0) return '${seconds ~/ 3600}h';
+  if (seconds >= 60 && seconds % 60 == 0) return '${seconds ~/ 60}m';
+  return '${seconds}s';
+}
+
+/// 顶栏锁屏按钮（聊天页/向导页共用，2026-12-07 抽取）：锁图标 + 锁屏时长标签。
+/// 单击=立即锁屏（根部 AppLockEnforcer.lockNow）；长按=锁屏码设置/清除弹窗
+/// （[onConfigure] 由宿主注入——弹窗需要重加密的 Space Key 包，向导/聊天各自
+/// 提供）。仅本机已设 PIN 时显示；PIN/时长状态自查自治（宿主无需回传）。
+class LockAppBarButton extends StatefulWidget {
+  const LockAppBarButton({super.key, this.db, this.onConfigure});
+
+  /// 测试注入用；默认 [LocalDatabase.shared]（与 LockPage.db 同款约定）。
+  final LocalDatabase? db;
+
+  /// 长按回调：打开锁屏码设置/清除弹窗。完成后组件自动重查 PIN/时长状态
+  /// （设置/清除/改时长后按钮标签即时刷新）。
+  final Future<void> Function()? onConfigure;
+
+  @override
+  State<LockAppBarButton> createState() => _LockAppBarButtonState();
+}
+
+class _LockAppBarButtonState extends State<LockAppBarButton> {
+  bool _hasPin = false;
+  int _lockSeconds = kLockSeconds;
+
+  @override
+  void initState() {
+    super.initState();
+    _reload();
+  }
+
+  Future<void> _reload() async {
+    final service = AppLockService(widget.db ?? LocalDatabase.shared);
+    final hasPin = await service.isSetup;
+    final seconds = await service.loadLockSeconds();
+    if (!mounted) return;
+    setState(() {
+      _hasPin = hasPin;
+      _lockSeconds = seconds;
+    });
+  }
+
+  Future<void> _configure() async {
+    await widget.onConfigure?.call();
+    await _reload(); // 设置/清除/改时长后标签即时刷新
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_hasPin) return const SizedBox.shrink();
+    // 单击=立即锁屏；长按=锁屏码设置弹窗（老板 2026-11-21）。
+    // IconButton 没有长按回调，包 GestureDetector 补上。样式对齐阅后即焚
+    // 顶栏标记（chat_page._buildBurnBadge）：图标 + 时长量纲文字（d/h/m/s）。
+    return GestureDetector(
+      onLongPress: widget.onConfigure == null ? null : _configure,
+      child: InkWell(
+        mouseCursor: SystemMouseCursors.click,
+        borderRadius: BorderRadius.circular(16),
+        onTap: () => AppLockEnforcer.instance.lockNow(),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.lock_outline, size: 24),
+              const SizedBox(width: 1),
+              Text(lockAppBarBadgeText(_lockSeconds),
+                  style: const TextStyle(
+                      fontSize: 13, fontWeight: FontWeight.w600)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
