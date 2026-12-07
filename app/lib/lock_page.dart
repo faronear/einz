@@ -238,6 +238,21 @@ class _LockPageState extends State<LockPage> {
   /// 顶栏菜单里的「关于秘境」之外，左上角 Logo 本身就是第二个入口（与对话页顶栏
   /// 同款：Tooltip + InkWell + 四周留白）。绕开 AppBar 的 leading：严格锁屏下
   /// 不显示返回箭头，Logo 是标题栏里唯一稳定的常驻图标。
+  /// 锁屏页两个形态（无 PIN 提示页 / 解锁页）共用的 AppBar：Logo 标题 + 菜单。
+  /// [implyLeading]：严格锁屏不显示返回箭头（点了也会被挡，留着只会误导）。
+  PreferredSizeWidget _lockAppBar(AppLocalizations l10n, {bool implyLeading = true}) {
+    return AppBar(
+      automaticallyImplyLeading: implyLeading,
+      // 与其他页面一致：Logo 在标题栏左侧 + 标题（页面中间不再放大 Logo）
+      // titleSpacing 8：logo 高亮距左缘与聊天页一致（老板 2026-12-07）
+      // actionsPadding：菜单按钮高亮与左缘 logo 高亮对称留边（老板 2026-12-07）
+      titleSpacing: 8,
+      actionsPadding: const EdgeInsets.only(right: 8),
+      title: _buildAppBarTitle(l10n),
+      actions: [_buildMenu(l10n)],
+    );
+  }
+
   Widget _buildAppBarTitle(AppLocalizations l10n) {
     return Row(
       mainAxisSize: MainAxisSize.min,
@@ -316,13 +331,10 @@ class _LockPageState extends State<LockPage> {
     // 未设置 PIN（无锁包）：锁屏不激活——提示原因，不显示解锁表单
     if (_noLock) {
       return MenuScrim(visible: _menuOpen, child: Scaffold(
-        appBar: AppBar(
-          // 与其他页面一致：Logo 在标题栏左侧 + 标题（页面中间不再放大 Logo）
-          title: _buildAppBarTitle(l10n),
-          actions: [_buildMenu(l10n)],
-        ),
+        appBar: _lockAppBar(l10n),
         body: Padding(
-          padding: const EdgeInsets.all(24),
+          // 与聊天页内容边距统一（EdgeInsets.all(12)，老板 2026-12-07）
+          padding: const EdgeInsets.all(12),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -342,15 +354,10 @@ class _LockPageState extends State<LockPage> {
       // （解锁走 _enterChat 的 Navigator.pop——直接 pop 不受 PopScope 限制）
       canPop: canDismiss,
       child: Scaffold(
-        appBar: AppBar(
-          // 严格锁屏不显示返回箭头（点了也会被挡，留着只会误导）
-          automaticallyImplyLeading: canDismiss,
-          // 与其他页面一致：Logo 在标题栏左侧 + 标题（页面中间不再放大 Logo）
-          title: _buildAppBarTitle(l10n),
-          actions: [_buildMenu(l10n)],
-        ),
+        appBar: _lockAppBar(l10n, implyLeading: canDismiss),
         body: Padding(
-          padding: const EdgeInsets.all(24),
+          // 与聊天页内容边距统一（EdgeInsets.all(12)，老板 2026-12-07）
+          padding: const EdgeInsets.all(12),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [

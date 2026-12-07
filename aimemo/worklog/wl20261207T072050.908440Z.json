@@ -1,0 +1,24 @@
+{
+  "utc": "20261207T072050.908440Z",
+  "time": "2026-12-07 15:20+0800",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "三页顶栏/内容视觉统一一批（老板逐项验收后提交）",
+      "detail": [
+        "上滑加载历史：反向列表末尾索引（视觉顶部）挂就地小转圈（18px、无文字——老板定调不需要讲解）；_loadingOlder 期间显示",
+        "菜单按钮留边：chat/lock/setup 三页 AppBar actionsPadding right:8，高亮不再贴窗口右缘（与左缘 logo 对称；聊天页曾误设 zero 导致贴边，已修正）",
+        "向导页顶栏 Logo 可点开「关于秘境」弹层（与锁屏页同款 InkWell）",
+        "透明渐变顶栏（chat gradient / setup）显式 surfaceTintColor: transparent——去掉 M3 scrolledUnder 滚动穿透淡灰（reverse 列表改造后暴露）",
+        "内容边距统一：lock 两形态 + setup 表单区 body padding 24 → 12（聊天页基准）",
+        "向导返回箭头：显式 leading + tooltip:'' 压掉内置「返回」（app 策略：无特殊价值不要 tooltip）；箭头用 arrow_back_ios_new（arrow_back_ios 字形偏左不居中，new 变体居中）；canPop 才显示，与原 automaticallyImplyLeading 行为一致",
+        "锁屏页两形态 AppBar 抽成 _lockAppBar(l10n, {implyLeading}) 复用；titleSpacing 8 三页统一（logo 高亮距左缘与聊天页一致）",
+        "验证：flutter analyze 0；lock_page 9 项 + chat_page_menu 47 项全过；老板真机逐项热重载验收",
+        "注：_noLock 分支经排查是防「缓存 _hasPin 与磁盘 isSetup 不一致」竞态的安全网（撤销自毁/刚清 PIN 即锁/isSetup 异步），保留不动"
+      ]
+    }
+  ]
+}

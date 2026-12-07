@@ -10708,9 +10708,15 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
       extendBodyBehindAppBar: _uiStyle == 'gradient',
       appBar: AppBar(
         backgroundColor: _uiStyle == 'gradient' ? Colors.transparent : null,
+        // 渐变风格下消息从顶栏底下滚过，M3 默认的 scrolledUnder 表面色会叠一层
+        // 淡灰——透明顶栏设计不要它（老板 2026-12-07）
+        surfaceTintColor: Colors.transparent,
         // titleSpacing 8 + 内边距 8 = 原来的 16：logo 位置不变，
         // 但按住高亮的左缘退到 8（老板 2026-09-24）
         titleSpacing: 8,
+        // actionsPadding：菜单按钮高亮与左缘 logo 高亮对称留边（老板 2026-12-07；
+        // 默认 end:4 时背景几乎贴边——高亮框含按钮自身 8px 内边距，须再让 8）
+        actionsPadding: const EdgeInsets.only(right: 8),
         // 抬头只显示品牌名+slogan（不暴露空间 ID，对普通用户无意义）；
         // 在线状态由对话顶部条双灯呈现（「我的」灯三态：灰=未连接服务/绿=已连接/红=断线）
         //
@@ -11370,8 +11376,23 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                   reverse: true,
                   controller: _scrollController,
                   padding: const EdgeInsets.all(12),
-                  itemCount: reversed.length,
+                  // 反向列表的**末尾索引 = 视觉顶部**（更早消息端）：加载历史时
+                  // 在那里挂一行 spinner + 文案，就地反馈（2026-12-07 老板提出，
+                  // 同步慢时用户无从知道"在加载还是没消息了"）
+                  itemCount: reversed.length + (_loadingOlder ? 1 : 0),
                   itemBuilder: (context, i) {
+                    if (i == reversed.length) {
+                      return const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 12),
+                        child: Center(
+                          child: SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2.5),
+                          ),
+                        ),
+                      );
+                    }
                     final m = reversed[i];
                 // 归属实时现算，不用加载时写死的 m.sender。归属材料
                 // （entrance→member 映射）已按空间分键持久化，开空间首帧

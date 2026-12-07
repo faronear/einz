@@ -395,10 +395,37 @@ class _SetupPageState extends State<SetupPage> {
       extendBodyBehindAppBar: true,
       appBar: AppBar(
         backgroundColor: Colors.transparent, // 露出 body 延伸上来的渐变
+        // 渐变顶栏不要 M3 scrolledUnder 表面色（滚动时叠淡灰）
+        surfaceTintColor: Colors.transparent,
+        // titleSpacing 8：logo 高亮距左缘与聊天页一致（老板 2026-12-07）
+        titleSpacing: 8,
+        // 自带返回箭头会挂内置 tooltip「返回」——app 策略：无特殊价值不要 tooltip
+        // （有路由可返回才显示，与 automaticallyImplyLeading 的判定一致）
+        leading: Navigator.canPop(context)
+            ? IconButton(
+                tooltip: '',
+                // mac/iOS 用细箭头样式；arrow_back_ios 字形在格子里偏左（iOS 动画
+                // 预留位），用 new 变体保证在按钮高亮里居中（老板 2026-12-07）
+                icon: const Icon(Icons.arrow_back_ios_new),
+                onPressed: () => Navigator.of(context).maybePop(),
+              )
+            : null,
+        // actionsPadding：菜单按钮高亮与左缘 logo 高亮对称留边（老板 2026-12-07）
+        actionsPadding: const EdgeInsets.only(right: 8),
         title: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const BrandLogo(),
+            // 与锁屏页顶栏同款：Logo 可点开「关于秘境」弹层（老板 2026-12-07）
+            InkWell(
+              mouseCursor: SystemMouseCursors.click,
+              borderRadius: BorderRadius.circular(10),
+              onTap: _openAboutPage,
+              child: const Padding(
+                // 给按住/长按的半透明高亮留出边距（否则会紧贴 logo 边缘）
+                padding: EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+                child: BrandLogo(),
+              ),
+            ),
             const SizedBox(width: 10),
             Flexible(
               // 与聊天页标题同字号（chat_page._brandTitle，老板 2026-12-07）
@@ -473,7 +500,8 @@ class _SetupPageState extends State<SetupPage> {
         ),
         child: SafeArea(
           child: Padding(
-            padding: const EdgeInsets.all(24),
+            // 与聊天页内容边距统一（EdgeInsets.all(12)，老板 2026-12-07）
+            padding: const EdgeInsets.all(12),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
