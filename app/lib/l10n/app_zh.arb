@@ -743,7 +743,7 @@
     }
   },
   "burnAxisOffLabel": "关闭",
-  "lockPageTitle": "我的秘境",
+  "lockPageTitle": "秘境",
   "lockPagePinPrompt": "输入锁屏码",
   "lockPageLockedSeconds": "已锁定 {seconds} 秒",
   "@lockPageLockedSeconds": {

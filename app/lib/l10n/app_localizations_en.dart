@@ -1265,7 +1265,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get burnAxisOffLabel => 'Off';
 
   @override
-  String get lockPageTitle => 'My Einz';
+  String get lockPageTitle => 'Einz';
 
   @override
   String get lockPagePinPrompt => 'Enter PIN to unlock';

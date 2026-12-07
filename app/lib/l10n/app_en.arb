@@ -782,7 +782,7 @@
     }
   },
   "burnAxisOffLabel": "Off",
-  "lockPageTitle": "My Einz",
+  "lockPageTitle": "Einz",
   "lockPagePinPrompt": "Enter PIN to unlock",
   "lockPageLockedSeconds": "Locked for {seconds}s",
   "@lockPageLockedSeconds": {

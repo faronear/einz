@@ -1195,7 +1195,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get burnAxisOffLabel => '关闭';
 
   @override
-  String get lockPageTitle => '我的秘境';
+  String get lockPageTitle => '秘境';
 
   @override
   String get lockPagePinPrompt => '输入锁屏码';

@@ -2159,7 +2159,7 @@ abstract class AppLocalizations {
   /// No description provided for @lockPageTitle.
   ///
   /// In en, this message translates to:
-  /// **'My Einz'**
+  /// **'Einz'**
   String get lockPageTitle;
 
   /// No description provided for @lockPagePinPrompt.

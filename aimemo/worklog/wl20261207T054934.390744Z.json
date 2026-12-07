@@ -1,0 +1,18 @@
+{
+  "utc": "20261207T054934.390744Z",
+  "time": "2026-12-07 13:49+0800",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "锁屏/向导/欢迎弹窗标题视觉统一（老板验收后提交）",
+      "detail": [
+        "lockPageTitle 文案「我的秘境/My Einz」→「秘境/Einz」（与向导一致）",
+        "锁屏页、向导页标题字号统一为 17（chat_page._brandTitle 同款），原为 AppBar 默认 ~20；欢迎弹窗 Logo 26 → 默认 28，与三页顶栏一致",
+        "老板已热重载验收；analyze 0、lock_page 9 项测试全过"
+      ]
+    }
+  ]
+}

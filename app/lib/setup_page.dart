@@ -401,7 +401,10 @@ class _SetupPageState extends State<SetupPage> {
             const BrandLogo(),
             const SizedBox(width: 10),
             Flexible(
-              child: Text(_appBarTitle(l10n), maxLines: 1, overflow: TextOverflow.ellipsis),
+              // 与聊天页标题同字号（chat_page._brandTitle，老板 2026-12-07）
+              child: Text(_appBarTitle(l10n),
+                  style: const TextStyle(fontSize: 17),
+                  maxLines: 1, overflow: TextOverflow.ellipsis),
             ),
           ],
         ),
@@ -2174,7 +2177,7 @@ class _SetupPageState extends State<SetupPage> {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const BrandLogo(size: 26),
+                const BrandLogo(),
                 const SizedBox(width: 8),
                 Flexible(
                   child: Text(

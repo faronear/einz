@@ -255,6 +255,8 @@ class _LockPageState extends State<LockPage> {
         const SizedBox(width: 10),
         Flexible(
           child: Text(l10n.lockPageTitle,
+              // 与聊天页标题同字号（chat_page._brandTitle，老板 2026-12-07）
+              style: const TextStyle(fontSize: 17),
               maxLines: 1, overflow: TextOverflow.ellipsis),
         ),
       ],
