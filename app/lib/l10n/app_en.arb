@@ -112,6 +112,12 @@
   "welcomeDialogTitleJoin": "All set!",
   "welcomeDialogMessage": "Your space is ready, end-to-end encrypted for total privacy. Enter now and start chatting!",
   "welcomeDialogStart": "Enter Einz",
+  "wizardFinishFailed": "❌ Something malfunctioned: {error}",
+  "@wizardFinishFailed": {
+    "placeholders": {
+      "error": {}
+    }
+  },
   "setupPageKeyGenFailed": "❌ Key generation failed: {error}",
   "@setupPageKeyGenFailed": {
     "placeholders": {

@@ -458,6 +458,12 @@ abstract class AppLocalizations {
   /// **'Enter Einz'**
   String get welcomeDialogStart;
 
+  /// No description provided for @wizardFinishFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'❌ Something malfunctioned: {error}'**
+  String wizardFinishFailed(Object error);
+
   /// No description provided for @setupPageKeyGenFailed.
   ///
   /// In en, this message translates to:

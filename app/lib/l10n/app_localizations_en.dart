@@ -223,6 +223,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get welcomeDialogStart => 'Enter Einz';
 
   @override
+  String wizardFinishFailed(Object error) {
+    return '❌ Something malfunctioned: $error';
+  }
+
+  @override
   String setupPageKeyGenFailed(String error) {
     return '❌ Key generation failed: $error';
   }

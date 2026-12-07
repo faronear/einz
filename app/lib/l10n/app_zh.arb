@@ -98,6 +98,12 @@
   "welcomeDialogTitleJoin": "一切就绪！",
   "welcomeDialogMessage": "你的秘境已开启，端到端加密，确保绝对隐私。进入秘境，开始聊天吧！",
   "welcomeDialogStart": "进入秘境",
+  "wizardFinishFailed": "❌ 出错了：{error}",
+  "@wizardFinishFailed": {
+    "placeholders": {
+      "error": {}
+    }
+  },
   "setupPageKeyGenFailed": "❌ 密钥生成失败: {error}",
   "@setupPageKeyGenFailed": {
     "placeholders": {

@@ -1,0 +1,18 @@
+{
+  "utc": "20261207T053755.306308Z",
+  "time": "2026-12-07 13:37+0800",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "向导完成失败顶部通知（老板追加上条建议）",
+      "detail": [
+        "_showWelcomeDialog 点「进入秘境」后 _finish 不再裸 unawaited：try/catch 包住，失败弹顶部通知条（top_notice.showTopNotice）+ debugPrint 留痕",
+        "新 l10n 键 wizardFinishFailed（zh '出错了：{error}' / en 'Something malfunctioned: {error}'，文案老板定稿），gen-l10n 已生成",
+        "验证：analyze 0；向导 create/join + vault + 新增两测试共 31 项全绿"
+      ]
+    }
+  ]
+}

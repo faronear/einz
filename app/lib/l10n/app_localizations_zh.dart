@@ -205,6 +205,11 @@ class AppLocalizationsZh extends AppLocalizations {
   String get welcomeDialogStart => '进入秘境';
 
   @override
+  String wizardFinishFailed(Object error) {
+    return '❌ 出错了：$error';
+  }
+
+  @override
   String setupPageKeyGenFailed(String error) {
     return '❌ 密钥生成失败: $error';
   }

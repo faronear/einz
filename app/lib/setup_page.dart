@@ -13,6 +13,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import 'widgets/about_sheet.dart';
 import 'widgets/cancel_button.dart';
 import 'widgets/dialog_keyboard.dart';
+import 'widgets/top_notice.dart';
 import 'widgets/menu_action_rows.dart';
 import 'widgets/menu_scrim.dart';
 import 'widgets/option_picker_sheet.dart';
@@ -2201,7 +2202,19 @@ class _SetupPageState extends State<SetupPage> {
       ),
     );
     if (start == true && mounted) {
-      unawaited(_finish()); // 进入消息流页面（fire-and-forget：await profile 写入后导航）
+      // fire-and-forget，但**不能无声吞错**（2026-12-07 真机：clearPlain 的
+      // Keychain -25244 炸穿 addSpace → 弹窗关了、流程死在半路、用户毫无感知）。
+      // 失败时顶部通知条报错，文案含具体异常便于定位。
+      unawaited(() async {
+        try {
+          await _finish(); // 进入消息流页面（await profile 写入后导航）
+        } catch (e) {
+          debugPrint('wizard finish failed: $e');
+          if (mounted) {
+            showTopNotice(context, l10n.wizardFinishFailed('$e'));
+          }
+        }
+      }());
     }
   }
 
