@@ -1,0 +1,29 @@
+{
+  "utc": "20261207T021317.907564Z",
+  "time": "2026-12-07 10:13+0800",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "部署序号修复到 cn1（生产 bare Node）",
+      "detail": [
+        "做法：push 本地 main → 跑 npm run server-update-remote-bare（ssh adot@cn1 → /faronear/einz → sudo git pull --ff-only → npm ci --prefer-offline → npm run build → systemctl restart einz-server）。",
+        "验证：cn1 HEAD=379bc5cb；server/dist/messages.js 里已含 `COALESCE((SELECT MAX(server_sequence) FROM recalls ...` 的分配 SQL；systemctl active；/health ok。"
+      ]
+    },
+    {
+      "brief": "踩坑：cn1 的上游是 origin（git.tic.cc），不是 github",
+      "detail": [
+        "第一次只 push 到 github（历史上 cn1 的 remote 列表里 github 在前，误以为它从 github 拉），部署脚本里的 git pull 实际跟随 @{u}=origin/main → 拉到了 26ee18f0（不含本次修复），dist 里没有新 SQL，等于白重启一次。",
+        "修正：git push origin main（FF，26ee18f0..379bc5cb）后重跑部署脚本，才真正上线。以后部署前先 `ssh adot@cn1 'git rev-parse --abbrev-ref --symbolic-full-name @{u}'` 确认上游，别凭 remote 列表猜。",
+        "两个 remote 都已同步到 379bc5cb（github 与 origin）；本次推送是部署的必要步骤（老板明确要求部署）。"
+      ]
+    },
+    {
+      "brief": "部署过程影响",
+      "detail": "两次 systemd 重启（各约 1 秒不可用），均在数秒内 /health 恢复；数据库未动。"
+    }
+  ]
+}
