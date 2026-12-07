@@ -1,0 +1,19 @@
+{
+  "utc": "20261207T101602.012437Z",
+  "time": "2026-12-07 18:16:02 +0800",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "锁屏页输入区顶部自适应留白（16~50，屏高 6%）：桌面全屏不再挤在上方",
+      "detail": [
+        "老板实测：桌面放大到全屏后锁屏输入区顶在上方不好看，要求下推 16~50、由我定具体值。方案：不做固定值，_lockBody 顶部留白 = 可用屏高（size.height - viewInsets.bottom）× 6%，钳在 kLockTopGapMin=16 ~ kLockTopGapMax=50。",
+        "自适应的两端收益：桌面全屏/大屏接近 50 不再贴顶；小屏或键盘弹出（可用高度骤减）留白自动向 16 收缩，输入框保持可见。键盘行内说明：桌面无键盘问题，但同一公式两端都成立，无需按平台分叉。",
+        "第一版固定 SizedBox(16) 在小屏+键盘用例溢出 10px（RenderFlex overflow）；改成 Flexible(loose) 包住留白——空间富余取满 topGap，紧张时自动收缩让位，绝不溢出。开发中学到：clampDouble 需 flutter/foundation.dart 导入。",
+        "验收：老板确认。analyze 0；锁相关 7 个测试文件 45 项全过（含小屏+键盘'PIN 不溢出且在可视区内'既有用例）。改动仅 lock_page.dart。"
+      ]
+    }
+  ]
+}

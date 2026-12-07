@@ -2,6 +2,7 @@ import 'dart:async';
 import 'widgets/menu_metrics.dart';
 import 'dart:io' show exit;
 
+import 'package:flutter/foundation.dart' show clampDouble;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -24,6 +25,11 @@ import 'setup_page.dart';
 /// PIN 不需要很宽。锁屏页与「设置锁屏码」弹窗（chat_page.dart 的
 /// _kLockDialogWidthMax）共用这一个源，改这里即可，无需两处同步。
 const double kLockContentMaxWidth = 480;
+
+/// 锁屏内容顶部留白的自适应范围（屏高 6% 钳到此区间，老板 2026-12-07）：
+/// 桌面全屏/大屏取上限 50，小屏/键盘弹出时落到下限 16。
+const double kLockTopGapMin = 16;
+const double kLockTopGapMax = 50;
 
 /// 锁屏页：输入 PIN 解密 Space Key 包 → 进入聊天页。
 /// 连续错误锁定倒计时（恢复码功能已按老板决策删除）。
@@ -370,11 +376,20 @@ class _LockPageState extends State<LockPage> {
     }
   }
 
-  /// 锁屏内容统一限宽 + 横向居中（老板 2026-12-07）：
+  /// 锁屏内容统一限宽 + 横向居中 + 顶部自适应留白（老板 2026-12-07）：
   /// [Align] 只管横向居中，纵向仍贴顶（Alignment.topCenter）——保持原来的上下布局；
   /// 窄屏（宽度 < [kLockContentMaxWidth]）时 [ConstrainedBox] 不起限幅作用，
   /// 内容照旧吃满可用宽（与旧行为一致）。
+  ///
+  /// 顶部留白 = 可用屏高的 6%，钳在 [kLockTopGapMin]~[kLockTopGapMax]：
+  /// 桌面全屏/大屏接近 50，输入区不再"挤在上方"；小屏或键盘弹出（可用高度
+  /// 骤减，留白随 MediaQuery.viewInsets 自动收缩）时落到 16，输入框不悲观。
+  /// 桌面无键盘问题，但同一公式两端都成立，无需按平台分叉。
   Widget _lockBody({required List<Widget> children}) {
+    final availableHeight = MediaQuery.sizeOf(context).height -
+        MediaQuery.viewInsetsOf(context).bottom;
+    final topGap = clampDouble(
+        availableHeight * 0.06, kLockTopGapMin, kLockTopGapMax);
     return Align(
       alignment: Alignment.topCenter,
       child: ConstrainedBox(
@@ -383,7 +398,12 @@ class _LockPageState extends State<LockPage> {
           padding: const EdgeInsets.all(12),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: children,
+            children: [
+              // Flexible（loose）：空间富余时取满 topGap；小屏/键盘弹出把
+              // 可用高度挤到连 16px 都放不下时，留白自动收缩让位、不溢出。
+              Flexible(child: SizedBox(height: topGap)),
+              ...children,
+            ],
           ),
         ),
       ),
