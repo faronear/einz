@@ -1,0 +1,45 @@
+{
+  "utc": "20261207T012939.132359Z",
+  "time": "2026-12-07 09:29+0800",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "找到「部分设备永久缺消息」的真根因：server_sequence 被回收复用",
+      "detail": [
+        "服务端分配序号是 MAX(server_sequence)+1（只看 messages 表），而撤回是真 DELETE 消息行 —— 撤回尾部后 MAX 会倒退，下一条新消息复用已被发出去的旧 seq。",
+        "客户端锚点（last_server_sequence）只前进 → 已经拉过该 seq 的设备永远不再下发这条新消息；不同设备锚点不同 → 各设备缺的条各不相同、且是永久的。本地单设备/不撤回时从不复现，与老板报的现象完全吻合。",
+        "实测（真实 postMessage/recallMessage/syncMessages）：m1=1,m2=2；设备B 拉到 2；撤回 m2；新消息 m3 得到 seq 2；设备B sync(after=2) 返回空 → m3 永久丢失。",
+        "上一轮 12-07 的两个提交（4346499e 补发队列、ea2d39c1 回归测试）是真 bug 但不是这个症状的根因；其 worklog 亦记「缺消息设备上自己发的消息都显示已发送」，自相矛盾。"
+      ]
+    },
+    {
+      "brief": "修复：序号永不回收",
+      "detail": [
+        "server/src/messages.ts：分配改为 MAX(COALESCE((SELECT MAX(server_sequence) FROM messages WHERE space_id=?),0), COALESCE((SELECT MAX(server_sequence) FROM recalls WHERE space_id=?),0)) + 1。recalls 是 append-only 且存被撤消息的原始 seq，因此两张表的最大值就是本空间已发放序号的高水位；无需 schema 迁移。",
+        "docs/PROTOCOL.md：§5.3 增加「序号永不回收」硬约束（并说明分配算法）；§5.2 锚点不变式修正为「本页非空且 has_more=false 时才等于真实 MAX，空页回落到 after」，并注明前提是 §5.3。"
+      ]
+    },
+    {
+      "brief": "测试：补两条回归 + 接进 npm test",
+      "detail": [
+        "server/test/sync_anchor.test.ts +2 用例：①撤回尾部后新消息必须拿到更大 seq，且锚点停在旧 seq 的设备仍能拉到它；②连续撤回（含撤回全部）后序号仍不回退。",
+        "已验证守卫有效：临时退回旧分配算法，这两条用例即 fail（5 pass / 2 fail）；恢复后 7/7 pass。",
+        "server/package.json 的 npm test 链补上 tsx test/sync_anchor.test.ts —— 老板/CI 用 npm run testAll，而 testAll 走 server 的 npm test，所以之前新增的 sync_anchor 从未被真正跑过。"
+      ]
+    },
+    {
+      "brief": "验证",
+      "detail": "npm run testAll server 全绿（build + tsc + 全部 server 测试，含 sync_anchor 7/7）。"
+    },
+    {
+      "brief": "遗留（待老板决定）",
+      "detail": [
+        "已发生的复用无法自愈：锚点已越过复用 seq 的设备需要一次性修复（把该空间锚点重置为 0 再全量幂等重拉，_insertLocal 已按 message_id 去重；或服务端重排）。",
+        "撤回在服务端仍是真删行（不是墓碑行），墓碑是客户端本地 deleted_at；序号不回退现在由 recalls 高水位保证。"
+      ]
+    }
+  ]
+}

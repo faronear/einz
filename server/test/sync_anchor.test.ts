@@ -8,6 +8,10 @@
  * 与完整翻页（has_more 由页外探测行决定、探测行下一页必重拉）下与真实最大值恒等。
  * 本文件钉死该等价——将来改动查询/翻页结构若破坏等价，这里先红。
  *
+ * 另一个更致命的前提是**序号永不回收**（PROTOCOL.md §5.3）：撤回会删消息行，
+ * 若按 MAX(messages.seq)+1 分配，撤尾部后新消息会复用已发放的旧 seq，锚点已越过
+ * 它的设备就永久收不到（"部分设备缺消息"的根因，2026-12-07）。见文件末尾两条用例。
+ *
  * 运行：npm test（tsx test/sync_anchor.test.ts）
  */
 import assert from 'node:assert/strict'
@@ -18,7 +22,7 @@ import { test } from 'node:test'
 
 import { hashSessionToken } from '../src/auth.js'
 import { getDb, openDb } from '../src/db.js'
-import { recallMessage, syncMessages } from '../src/messages.js'
+import { postMessage, recallMessage, syncMessages } from '../src/messages.js'
 
 /** 单空间单通道 a1；种入 [count] 条消息，seq 1..count。 */
 function seed (count: number): void {
@@ -53,6 +57,20 @@ function trueMax (): number {
   return (getDb()
     .prepare(`SELECT COALESCE(MAX(server_sequence), 0) AS m FROM messages WHERE space_id = 'space-a'`)
     .get() as { m: number }).m
+}
+
+/** 用真实 postMessage 发一条新消息（走服务端序号分配），返回分配的 seq。 */
+function postText (messageId: string): number {
+  return postMessage('tok-a1', {
+    v: 1,
+    type: 'text',
+    key_version: 1,
+    message_id: messageId,
+    sender_entrance_id: 'a1',
+    sender_member_id: 'p1',
+    nonce: 'bm9uY2U=',
+    ciphertext: 'Y2lwaGVy',
+  }).server_sequence
 }
 
 function withDb (fn: () => void): void {
@@ -129,6 +147,31 @@ test('撤回删除中间消息：小页多轮翻页仍完整有序拉全现存�
       after = r.last_sequence
     }
     assert.deepEqual(seen, [1, 2, 4, 5], '中间洞不影响：现存消息按序完整拉全')
+  })
+})
+
+test('撤回尾部后序号不回收：新消息必须大于历史已发放 seq（多设备永久缺消息的根因）', () => {
+  withDb(() => {
+    seed(3)
+    recallMessage('tok-a1', 'm-3') // 尾部被删 → messages 的 MAX 退回 2
+    assert.equal(postText('m-4'), 4, '新序号必须大于被撤回的 seq 3，绝不能复用 3')
+    // 设备B：此前已拉到 seq 3、锚点=3（同 member 的其他设备不受撤回限制）
+    const r = syncMessages('tok-a1', 3, 100, 0)
+    assert.deepEqual(r.messages.map(m => m.message_id), ['m-4'], '锚点停在 3 的设备仍能拉到新消息')
+    assert.equal(r.last_sequence, 4)
+    assert.equal(r.has_more, false)
+  })
+})
+
+test('连续撤回（含撤回全部）后序号仍不回退', () => {
+  withDb(() => {
+    seed(3)
+    recallMessage('tok-a1', 'm-3')
+    recallMessage('tok-a1', 'm-2')
+    recallMessage('tok-a1', 'm-1') // messages 清空，只剩 recalls 记着 1..3
+    assert.equal(postText('m-4'), 4)
+    assert.equal(postText('m-5'), 5)
+    assert.deepEqual(syncMessages('tok-a1', 3, 100, 0).messages.map(m => m.message_id), ['m-4', 'm-5'])
   })
 })
 

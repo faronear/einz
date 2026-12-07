@@ -87,10 +87,25 @@ export function postMessage(token: string, body: unknown): { message_id: string;
   }
 
   const now = Date.now();
-  // Multiverse：server_sequence 按 Space 独立递增（不是全局）
+  // Multiverse：server_sequence 按 Space 独立递增（不是全局）。
+  //
+  // **序号永不回收**（2026-12-07 修复）：撤回是`DELETE FROM messages`（见
+  // recallMessage），若只看 messages 表取 MAX+1，撤回尾部后 MAX 会**倒退**，
+  // 下一条新消息就会复用已被发出去的旧 seq。客户端锚点（last_server_sequence）
+  // 只前进 → 已经拉过旧 seq 的设备永远拉不到这条新消息（"部分设备永久缺消息"，
+  // 多设备表现各不相同、本地单设备从不复现）。
+  //
+  // recalls 是 append-only（从不删除）且记着每条被撤消息的原始 seq，所以取两张表
+  // 的最大值就是本空间"已发放序号"的真实高水位。PROTOCOL.md §5 的"per-space 单调
+  // 递增"由此成立，客户端锚点只前进才安全。
   const nextSeq = db
-    .prepare(`SELECT COALESCE(MAX(server_sequence), 0) + 1 AS next FROM messages WHERE space_id = ?`)
-    .get(spaceId) as { next: number };
+    .prepare(
+      `SELECT MAX(
+         COALESCE((SELECT MAX(server_sequence) FROM messages WHERE space_id = ?), 0),
+         COALESCE((SELECT MAX(server_sequence) FROM recalls WHERE space_id = ?), 0)
+       ) + 1 AS next`
+    )
+    .get(spaceId, spaceId) as { next: number };
 
   db.prepare(
     `INSERT INTO messages (message_id, space_id, sender_entrance_id, sender_member_id, type, key_version, nonce, ciphertext, server_sequence, created_at)
