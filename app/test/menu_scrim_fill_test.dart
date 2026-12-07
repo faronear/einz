@@ -1,12 +1,13 @@
 // 回归测试（2026-12-07）：锁屏页渐变背景必须撑满全屏。
 //
-// 根因链：Scaffold body 给子节点**松约束**，Container(decoration: 渐变) 在
-// 松约束下缩到子高度——_lockBodyCard 的 Column 没有撑高元素时渐变只剩内容
-// 高（实测 ~250/844），下半屏露底色（真机"渐变只盖上半屏"）。向导页
-// Container(渐变)→Column→**Expanded** 是已验证的撑满结构，锁屏页照搬。
+// 根因链（白卡版实测）：Scaffold body 给子节点松约束，Container(decoration:
+// 渐变) 在松约束下缩到子高度（实测 251/844），下半屏露底色——"渐变只盖上半
+// 屏"。现最小方案（老板定稿）渐变放**最外层**（_lockGradient 包 MenuScrim→
+// Scaffold，Scaffold/AppBar 透明）：外层跟随 Scaffold 撑满（Scaffold 松约束
+// 下仍取满），body 内容保持原始布局。
 //
-// 站岗点：MenuScrim 包着的锁屏页里，Scaffold 与渐变 Container 都必须撑满
-// 路由给的全屏尺寸。若有人去掉 Expanded（或再引入同类松约束收缩），本测试红。
+// 站岗点：锁屏页里 Scaffold 与渐变 Container 都必须撑满路由给的全屏尺寸。
+// 若有人把渐变挪回 body 里（松约束下会缩）或去掉撑满机制，本测试红。
 
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
@@ -53,8 +54,8 @@ void main() {
     expect(scaffoldRect.height, 844,
         reason: '整页 Scaffold 必须撑满全屏（MenuScrim 松约束链路上的基线）');
 
-    // 渐变 Container（_lockBodyCard 的根）也必须撑满——Scaffold 满而它不满
-    // 的话，下半屏露的是 Scaffold 底色，同样表现为"渐变只有上半截"
+    // 渐变 Container（最外层 _lockGradient）也必须撑满——Scaffold 满而它不满
+    // 的话，下半屏露的是底色，同样表现为"渐变只有上半截"
     final gradientContainers = tester
         .widgetList<Container>(find.byType(Container))
         .where((c) =>
@@ -64,7 +65,7 @@ void main() {
     expect(gradientContainers, hasLength(1), reason: '应只有一个渐变 Container');
     final gradientRect = tester.getRect(find.byWidget(gradientContainers.single));
     expect(gradientRect.height, 844,
-        reason: '渐变 Container 应撑满全屏——body 松约束下无 Expanded 会缩到内容高（实际 ${gradientRect.height}）');
+        reason: '渐变 Container（最外层 _lockGradient）应撑满全屏（实际 ${gradientRect.height}）');
   });
 
   testWidgets('解锁分支：MenuScrim 下 Scaffold 撑满全屏', (WidgetTester tester) async {

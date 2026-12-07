@@ -1,0 +1,20 @@
+{
+  "utc": "20261207T080639.729016Z",
+  "time": "2026-12-07 16:06+0800",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "锁屏页最小方案定稿（背景渐变+输入框白底+红字居中）",
+      "detail": [
+        "老板决策：白卡方案（9669ce0e）入库保底后，返回原始布局只改两处——背景换粉蓝渐变（最外层 _lockGradient 包 MenuScrim→Scaffold，Scaffold/AppBar 透明，整屏含状态栏/工具栏后都是渐变，body 内容保持原始位置无需 spacer）、PIN 输入框白底（filled+fillColor）；将来换方案 revert 其一即可",
+        "渐变放最外层而非 body 里的原因：body 松约束下 Container(渐变) 缩到内容高（白卡版实测 251/844）；外层跟随 Scaffold 撑满（Scaffold 松约束下仍取满）",
+        "红字错误提示居中（textAlign.center，老板要求，与上方提示一致）",
+        "输入区下推 16px 尝试后放弃：老板先要 10~20px 下推观察，实测 16px 在 320×568+键盘300 极端场景溢出 10px；10px 仍溢出 4px（真机 SE2/375×667 起都够，余量 105px）；老板算完账选 C 保持原位，不推、不加滚动包装——最小 diff 原则",
+        "两个回归测试注释同步更新（站岗点不变：渐变 Container+Scaffold 撑满 844；小屏+键盘无溢出且输入框在可视区）；analyze 0，锁屏三套 12 项全过"
+      ]
+    }
+  ]
+}
