@@ -1,0 +1,19 @@
+{
+  "utc": "20261207T075611.869621Z",
+  "time": "2026-12-07 15:56+0800",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "锁屏页粉蓝渐变+白色内容卡（白卡方案，入库保底）",
+      "detail": [
+        "锁屏页两形态改向导页同款粉蓝渐变+白卡；白卡上提 16pt（工具栏底部 16pt 空区不碰 logo/标题）",
+        "根因链（测量坐实）：Scaffold body 给子节点松约束 → Container(decoration:渐变) 缩到内容高（实测 251/844）→ 渐变只盖上半屏；向导页 Column→Expanded 是已验证撑满结构，照搬修复",
+        "回归测试×2：menu_scrim_fill_test（Scaffold+渐变 Container 撑满 844，修复前渐变 251 红）、lock_page_keyboard_test（320×568+键盘300 无溢出且输入框在可视区；反例验证：去滚动包装溢出 90px 红）",
+        "老板决策：本白卡方案先提交入库作参照点，随后返回原始布局只改「背景渐变+输入框白底」的最小方案，将来随时方便换方案"
+      ]
+    }
+  ]
+}

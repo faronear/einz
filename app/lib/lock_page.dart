@@ -243,6 +243,10 @@ class _LockPageState extends State<LockPage> {
   PreferredSizeWidget _lockAppBar(AppLocalizations l10n, {bool implyLeading = true}) {
     return AppBar(
       automaticallyImplyLeading: implyLeading,
+      // 粉蓝渐变与向导页同款：AppBar 透明浮在渐变上（老板 2026-12-07）
+      backgroundColor: Colors.transparent,
+      // 渐变顶栏不要 M3 scrolledUnder 表面色（滚动时叠淡灰）
+      surfaceTintColor: Colors.transparent,
       // 与其他页面一致：Logo 在标题栏左侧 + 标题（页面中间不再放大 Logo）
       // titleSpacing 8：logo 高亮距左缘与聊天页一致（老板 2026-12-07）
       // actionsPadding：菜单按钮高亮与左缘 logo 高亮对称留边（老板 2026-12-07）
@@ -250,6 +254,61 @@ class _LockPageState extends State<LockPage> {
       actionsPadding: const EdgeInsets.only(right: 8),
       title: _buildAppBarTitle(l10n),
       actions: [_buildMenu(l10n)],
+    );
+  }
+
+  /// 锁屏页 body：粉蓝渐变 + 白色内容卡（向导页同款，老板 2026-12-07）。
+  /// extendBodyBehindAppBar 下 AppBar 浮在渐变上，内容从工具栏高度下方开始；
+  /// 白卡保证表单/红字错误在渐变上的可读性（向导页白卡同理由）。
+  ///
+  /// **Expanded 撑起渐变必须留**：body 给子节点的是松约束，Container(渐变)
+  /// 在松约束下缩到子高度——没有撑高元素时渐变只剩内容高（实测 ~250），
+  /// 下半屏露底色（2026-12-07 真机"渐变只盖上半屏"）。向导页
+  /// Container(渐变)→Column→Expanded 是同款已验证结构。
+  /// SingleChildScrollView 防溢出：键盘弹出压缩可视区时框架自动把聚焦的
+  /// PIN 输入框滚进可视区（向导页卡片同款手法）。
+  Widget _lockBodyCard(Widget child) {
+    return Container(
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF3BAFFD), Color(0xFFD6529C)],
+        ),
+      ),
+      child: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // 工具栏高度减 16：白卡上提一点，减少键盘弹出时被推的几率
+              // （老板 2026-12-07）。工具栏底部 16pt 是空区（24pt 图标垂直
+              // 居中占 16–40），卡片上缘探进来不与 logo/标题/菜单相碰。
+              const SizedBox(height: kToolbarHeight - 16),
+              Expanded(
+                child: SingleChildScrollView(
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(20),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Color(0x33000000), // 柔和投影（渐变上浮起）
+                          blurRadius: 24,
+                          offset: Offset(0, 10),
+                        ),
+                      ],
+                    ),
+                    padding: const EdgeInsets.all(20),
+                    child: child,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
@@ -331,11 +390,10 @@ class _LockPageState extends State<LockPage> {
     // 未设置 PIN（无锁包）：锁屏不激活——提示原因，不显示解锁表单
     if (_noLock) {
       return MenuScrim(visible: _menuOpen, child: Scaffold(
+        extendBodyBehindAppBar: true,
         appBar: _lockAppBar(l10n),
-        body: Padding(
-          // 与聊天页内容边距统一（EdgeInsets.all(12)，老板 2026-12-07）
-          padding: const EdgeInsets.all(12),
-          child: Column(
+        body: _lockBodyCard(
+          Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const Icon(Icons.lock_open, size: 56),
@@ -354,11 +412,10 @@ class _LockPageState extends State<LockPage> {
       // （解锁走 _enterChat 的 Navigator.pop——直接 pop 不受 PopScope 限制）
       canPop: canDismiss,
       child: Scaffold(
+        extendBodyBehindAppBar: true,
         appBar: _lockAppBar(l10n, implyLeading: canDismiss),
-        body: Padding(
-          // 与聊天页内容边距统一（EdgeInsets.all(12)，老板 2026-12-07）
-          padding: const EdgeInsets.all(12),
-          child: Column(
+        body: _lockBodyCard(
+          Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(l10n.lockPagePinPrompt,
