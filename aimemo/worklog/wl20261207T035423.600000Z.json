@@ -1,0 +1,10 @@
+{ "utc": "20261207T035423.6NZ", "time": "2026-12-07 11:54+08:00", "host": "doomship.local", "os": "Darwin", "user": "luk", "agent": "AtomCode",
+  "notes": [
+    { "brief": "聊天页上滑加载历史顿住 → 改 reverse: true 列表", "detail": [
+      "根因：正向 ListView 头部插一页更早消息时，offset（距顶部）不变，视口内容整体下移，看起来'顿住'；且顶住顶部上拖时没有新滚动事件，分页不触发，要先向下滚一下再往上。",
+      "方案 A（老板选定）：chat_page.dart 消息流 ListView.builder 加 reverse: true，数据倒序传入（index 0=最新），与反向排布相抵，屏幕时间顺序与改前逐像素等价；加载更早历史变为尾部追加，视口不动。",
+      "适配点：_onScrollForRead 贴底判定 extentAfter<=48 → pixels<=48；_scheduleReadReport 改 extentBefore>48 不报已读；_maybeLoadOlder 改 extentAfter<200 触发；_scrollToLatest/_jumpToBottom 简化为 offset 0（懒构建 maxScrollExtent 估算校正循环随之删除）；_jumpToMessage 估算跳转下标换算为 (length-1-index)*120。",
+      "增强：_loadOlder 成功后 post-frame 复查调用 _maybeLoadOlder，顶住上拖也能连续分页。",
+      "flutter analyze 通过；golden 按既定政策不重刷，失配保持红。"
+    ] }
+  ] }

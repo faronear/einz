@@ -6609,7 +6609,8 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
       if (!mounted || !_appResumed) return;
       if (ModalRoute.of(context)?.isCurrent != true) return;
       if (!_scrollController.hasClients) return;
-      if (_scrollController.position.extentAfter > 48) return; // 上滑看历史 → 不标已读
+      // reverse: true：offset 0 = 贴底；extentBefore = 距底部的剩余量
+      if (_scrollController.position.extentBefore > 48) return; // 上滑看历史 → 不标已读
       final seq = _maxLoadedPeerSeq;
       if (seq <= _lastReportedReadSeq) return;
       // 同上：成功才推进防抖标记
@@ -6672,16 +6673,21 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
   /// 本页最上层 / 仍贴底）交给 `_scheduleReadReport` 判定。
   void _onScrollForRead() {
     if (!_scrollController.hasClients) return;
-    final atBottom = _scrollController.position.extentAfter <= 48;
+    // reverse: true：offset 0 = 贴底（最新消息端），上滑看历史 offset 变大
+    final atBottom = _scrollController.position.pixels <= 48;
     if (atBottom == _lastScrollAtBottom) return; // 状态没变，不重复触发
     _lastScrollAtBottom = atBottom;
     if (atBottom) _scheduleReadReport(); // 上滑离开底部时不报，回到底部才报
   }
 
   /// 滚动到接近顶部时加载更早的历史（分页）。
+  ///
+  /// reverse: true：offset 越大越靠近顶部（更早历史），extentAfter = 距顶部的
+  /// 剩余量。加载完成后 post-frame 复查一次：顶住顶部继续上拖时没有新的滚动
+  /// 事件，靠复查串起连续分页（否则要先向下滚一下再往上才触发）。
   void _maybeLoadOlder() {
     if (!_hasMoreOlder || _loadingOlder) return;
-    if (_scrollController.position.extentBefore < 200) {
+    if (_scrollController.position.extentAfter < 200) {
       _loadOlder();
     }
   }
@@ -6702,6 +6708,12 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
         _messages = [...older, ..._messages];
         if (older.length < _pageSize) _hasMoreOlder = false;
       });
+      // reverse 列表里这是尾部追加，视口不动；post-frame 复查：若仍停在顶部
+      // 附近且还有更早的，继续加载下一页（顶住上拖时没有新滚动事件可依赖）
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || !_scrollController.hasClients) return;
+        _maybeLoadOlder();
+      });
     } catch (_) {
       // 加载失败：下次滚动再试
     } finally {
@@ -6712,36 +6724,19 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
   /// 滚动到底部：让最新消息显示在最下方（老板要求"总是"）。
   /// [animate] 为 false 时直接跳转（首次载入用——进入聊天页应立即看到最新，
   /// 不播从顶部一路飞过的动画）；新消息到达用默认平滑滚动。
-  /// post-frame 里执行（ListView 重建后 maxScrollExtent 才有效）。
+  /// post-frame 里执行（ListView 重建后坐标才有效）。
+  ///
+  /// reverse: true 后贴底 = offset 0，不再有正向列表"maxScrollExtent 是懒构建
+  /// 估算值、一次 jumpTo 停在半路"的问题（原校正循环已随之删除）。
   void _scrollToLatest({bool animate = true}) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_scrollController.hasClients) return;
       if (animate) {
-        _scrollController
-            .animateTo(
-              _scrollController.position.maxScrollExtent,
-              duration: const Duration(milliseconds: 250),
-              curve: Curves.easeOut,
-            )
-            .then((_) => _jumpToBottom()); // 动画落点可能偏短（懒加载估算）：校正贴底
+        _scrollController.animateTo(0,
+            duration: const Duration(milliseconds: 250),
+            curve: Curves.easeOut);
       } else {
-        _jumpToBottom();
-      }
-    });
-  }
-
-  /// 直接跳到列表底部。懒构建列表首帧的 maxScrollExtent 是**估算值**——末尾是
-  /// 引用消息（气泡更高）时真实 extent 更大、估算偏低，一次 jumpTo 会停在半路
-  /// （老板实测 2026-09-09：发了几条引用后重启不能自动跳到底）。跳转会触发
-  /// 目标附近条目补建、extent 变准，逐帧校正直到贴底（depth 上限防极端死循环）。
-  void _jumpToBottom([int depth = 0]) {
-    if (!mounted || !_scrollController.hasClients || depth > 5) return;
-    final target = _scrollController.position.maxScrollExtent;
-    _scrollController.jumpTo(target);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || !_scrollController.hasClients) return;
-      if (_scrollController.position.maxScrollExtent > target + 1) {
-        _jumpToBottom(depth + 1);
+        _scrollController.jumpTo(0);
       }
     });
   }
@@ -6807,8 +6802,10 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
       _highlightTimer = Timer(const Duration(milliseconds: 1500), () {
         if (mounted) setState(() => _highlightMessageId = null);
       });
-      // 定位：按平均高度估算跳转（触发目标附近条目构建）
-      final estimated = (index * 120.0)
+      // 定位：按平均高度估算跳转（触发目标附近条目构建）。
+      // reverse: true：offset 0 = 最新端（列表头部），目标在倒序列表里的
+      // 下标 = (length - 1 - index)，向上（更早）offset 增大。
+      final estimated = ((_messages.length - 1 - index) * 120.0)
           .clamp(0.0, _scrollController.position.maxScrollExtent);
       _scrollController.jumpTo(estimated);
       // 目标项已构建 → GlobalKey 精确校正（居中显示；目标已在视口时 jumpTo
@@ -11361,13 +11358,21 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                 // TAB 不进气泡消息（老板 2026-11-27）：消息流整体退出焦点遍历
                 // （气泡内 SelectableText 等可聚焦控件会把 Tab 停住打断导航）；
                 // 指针交互（点气泡/链接/播放键）不受影响。
+                //
+                // **reverse: true**（最新在视觉底部）：内部坐标从"距顶部"变成
+                // "距底部"，加载更早历史 = 尾部追加，视口内容纹丝不动——修掉
+                // 正向列表头部插页后内容整体下移的"顿住"（2026-12-07）。
+                // 传入倒序数据（index 0 = 最新）与反向排布相抵，屏幕上的
+                // 时间顺序（旧上/新下）与改前逐像素等价。
+                final reversed = displayMessages.reversed.toList();
                 return ExcludeFocus(
                   child: ListView.builder(
+                  reverse: true,
                   controller: _scrollController,
                   padding: const EdgeInsets.all(12),
-                  itemCount: displayMessages.length,
+                  itemCount: reversed.length,
                   itemBuilder: (context, i) {
-                    final m = displayMessages[i];
+                    final m = reversed[i];
                 // 归属实时现算，不用加载时写死的 m.sender。归属材料
                 // （entrance→member 映射）已按空间分键持久化，开空间首帧
                 // 即正确（老板 2026-11-26；此前全 app 单键被其他空间互相
