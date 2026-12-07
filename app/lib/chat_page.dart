@@ -12127,6 +12127,11 @@ class _DropHintOverlay extends StatelessWidget {
 /// 锁屏码设置/清除弹窗的公开入口（顶栏锁屏按钮长按）：聊天页用当前会话的
 /// Space Key 包，向导页（setup_page）用当前 Vault 的活动空间包，共用这一个
 /// 弹窗。返回 true = 有设置/清除动作落盘（宿主据此刷新自己的 PIN 状态显示）。
+///
+/// 落盘后**集中回报根部执法器**（2026-12-07 P2）：PIN 有无与锁屏时长以库为准同步
+/// 给 [AppLockEnforcer]，否则向导页长按清 PIN/改时长后执法器仍持旧值——继续按旧
+/// 阈值布防，到点弹出"尚未设置锁屏码"的无效锁屏，重启 App 才恢复。回报放在这里，
+/// 任何调用方都不再需要自己记得同步（聊天页原有的回报留着也无害）。
 Future<bool> showSetLockDialogFor(
     BuildContext context, {
     required AppLockPayload payload,
@@ -12149,7 +12154,11 @@ Future<bool> showSetLockDialogFor(
       ),
     ),
   );
-  return ok == true;
+  if (ok != true) return false;
+  final service = AppLockService(database);
+  AppLockEnforcer.instance.setPinStatus(await service.isSetup);
+  AppLockEnforcer.instance.setSeconds(await service.loadLockSeconds());
+  return true;
 }
 
 /// 补设/重设启动锁弹窗（StatefulWidget）：controller 生命周期随 State 卸载同步释放，

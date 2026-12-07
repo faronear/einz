@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:einz/app_lock_enforcer.dart';
+import 'package:einz/chat_page.dart' show showSetLockDialogFor;
 import 'package:einz/data/app_lock.dart';
 import 'package:einz/data/local_database.dart';
 import 'package:einz/data/vault_session.dart';
@@ -50,6 +51,9 @@ Future<LocalDatabase> _pumpButton(
   await tester.pump(const Duration(milliseconds: 300)); // 等 PIN/时长自查完成
   return db;
 }
+
+/// 文案断言一律走 l10n 生成代码（不绑字面串）。
+final AppLocalizations _zh = lookupAppLocalizations(const Locale('zh'));
 
 void main() {
   setUp(() {
@@ -117,5 +121,69 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byIcon(Icons.lock_outline), findsNothing,
         reason: '长按回调清除 PIN 后，组件自查刷新 → 按钮消失');
+  });
+
+  testWidgets('showSetLockDialogFor：清 PIN 后根部执法器同步停锁、时长以库为准',
+      (tester) async {
+    final db = LocalDatabase.forTesting(NativeDatabase.memory());
+    addTearDown(db.close);
+    final spaceKey = await generateSpaceKey();
+    final plain = AppLockPayload(
+      spaceKeyB64: base64Encode(spaceKey),
+      spaceId: 'space-demo',
+      entranceId: 'dev-a',
+      token: 'tok',
+    );
+    final lock = AppLockService(db);
+    await lock.savePlain(plain);
+    await lock.setPin('123456', payload: plain);
+
+    final enforcer = AppLockEnforcer.instance;
+    enforcer.start(db: db);
+    await tester.pump(const Duration(milliseconds: 300)); // 等 start 的 PIN 自查
+    // 把执法器时长调到一个与库不同的值：弹窗关闭后应被集中回报纠正回库里的值。
+    // 用 1 小时避免它在弹窗交互期间真的到点布防。
+    enforcer.setSeconds(3600);
+
+    await tester.pumpWidget(MaterialApp(
+      navigatorKey: AppLockEnforcer.navigatorKey,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      locale: const Locale('zh'),
+      home: Scaffold(
+        body: Builder(builder: (context) => FilledButton(
+          onPressed: () async {
+            await showSetLockDialogFor(context, payload: plain, db: db);
+          },
+          child: const Text('open'),
+        )),
+      ),
+    ));
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+
+    // 切「清除」标签页 → 输旧码 → 点主按钮（文案走 l10n，不绑字面串）
+    await tester.tap(find.ancestor(
+      of: find.text(_zh.chatPageSetLockClearButton),
+      matching: find.byType(GestureDetector),
+    ));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+        find.descendant(
+            of: find.byType(AlertDialog), matching: find.byType(TextField)),
+        '123456');
+    await tester.tap(find.descendant(
+        of: find.byType(AlertDialog), matching: find.byType(FilledButton)));
+    await tester.pumpAndSettle();
+
+    expect(await lock.isSetup, isFalse, reason: 'PIN 应已清除');
+    expect(enforcer.lockSeconds, await lock.loadLockSeconds(),
+        reason: '弹窗落盘后执法器时长应以库为准同步');
+    // 旧代码 enforcer 仍持 _hasPin=true：此后任何重排（这里用 setSeconds 模拟）
+    // 都会布防，到点弹出"尚未设置锁屏码"的无效锁屏。
+    enforcer.setSeconds(1);
+    await tester.pump(const Duration(seconds: 2));
+    expect(find.byType(LockPage), findsNothing,
+        reason: '清 PIN 回报后执法器应停锁，不再弹无效锁屏');
   });
 }

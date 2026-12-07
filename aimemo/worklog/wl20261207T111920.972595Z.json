@@ -1,0 +1,31 @@
+{
+  "utc": "20261207T111920.972595Z",
+  "time": "2026-12-07 19:19+0800",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "评审前三个 commit 后发现 P2：向导页长按清 PIN 时根部执法器状态不更新",
+      "detail": [
+        "71ce70eb 新接入的 setup_page 顶栏锁屏按钮，长按走 showSetLockDialogFor 后只 setState 刷新自己，没有回报 AppLockEnforcer。全仓库 setPinStatus 只有 chat_page.dart:3129 一个调用点，setSeconds 只有 chat_page.dart:3139 一个——enforcer 只在 start() 时读一次库，生命周期回调不重读。",
+        "后果：多空间'再加一个空间'路径下长按清 PIN/改时长后，enforcer 仍持旧值，继续按旧阈值布防，到点弹出'尚未设置锁屏码'的无效锁屏（lock_page 因 _noLock 放开 canDismiss），重启 App 才恢复。"
+      ]
+    },
+    {
+      "brief": "修法：回报集中到 showSetLockDialogFor，两处调用方都不再自己同步",
+      "detail": [
+        "在弹窗返回 true 后以库为准 setPinStatus(await isSetup) + setSeconds(await loadLockSeconds())。理由：依赖宿主回报正是漏掉的根源，集中在共享入口则以后新增调用方也不会再漏；聊天页原有的 _refreshPinStatus/_loadLockSeconds 留着（幂等、无害），不做连带清理以控制 diff。",
+        "被否方案：只在 setup_page._showSetLockDialog 里补两行——能修当前洞，但把'记得同步'的责任继续留给调用方，下次新增入口还会再犯。"
+      ]
+    },
+    {
+      "brief": "回归测试：lock_app_bar_button_test 新增清 PIN 后执法器停锁用例",
+      "detail": [
+        "先 start(db) 并 setSeconds(3600) 造出与库不同的时长，再真实走 showSetLockDialogFor → 切'清除'页 → 输旧码 → 点主按钮；断言库里 PIN 已清、enforcer.lockSeconds 回到库值，最后 setSeconds(1) + pump 2s 断言不再弹 LockPage（旧代码此时 _hasPin 仍为 true，会弹无效锁屏）。文案断言走 l10n 生成代码。",
+        "验证：flutter analyze 0 issue；pubspec.lock 未被镜像污染。按老板一贯要求未代跑 UI 测试、未构建。"
+      ]
+    }
+  ]
+}
