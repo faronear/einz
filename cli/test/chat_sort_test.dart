@@ -63,4 +63,13 @@ void main() {
     list.sort(compareChatMessages);
     expect(list.map((m) => m.plain).toList(), ['早', 'A', '晚']);
   });
+
+  test('同 seq 的对话消息按 createdAt 决胜（撤回占位 vs 补洞消息，2026-12-07）', () {
+    final list = [
+      _msg(id: 'later', createdAt: 2000, plain: '后', seq: 7),
+      _msg(id: 'earlier', createdAt: 1000, plain: '先', seq: 7),
+    ];
+    list.sort(compareChatMessages);
+    expect(list.map((m) => m.env.messageId).toList(), ['earlier', 'later']);
+  });
 }

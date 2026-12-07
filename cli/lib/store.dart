@@ -359,7 +359,12 @@ class EntranceStore {
       if (an == null && bn == null) return 0;
       if (an == null) return 1;
       if (bn == null) return -1;
-      return an.compareTo(bn);
+      final bySeq = an.compareTo(bn);
+      // 同 seq 用消息时间决胜：撤回占位行与补洞补回的新消息可能共用被复用的 seq，
+      // 不决胜会两次加载顺序互换（2026-12-07）。
+      return bySeq != 0
+          ? bySeq
+          : (a.env.createdAt ?? 0).compareTo(b.env.createdAt ?? 0);
     });
     return list.map((e) => e.env).toList();
   }

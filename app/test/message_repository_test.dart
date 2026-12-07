@@ -6,6 +6,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:einz/data/burn_after_settings.dart';
@@ -52,6 +53,9 @@ class FakeApi extends ApiClient {
   /// 按 messageId 精确拒绝（4xx）：null = 不启用。供"一条被拒不堵队列"用例用。
   bool Function(MessageEnvelope env)? rejectWhen;
 
+  /// [rejectPostMessage]/[rejectWhen] 用哪个 HTTP 状态码（默认 400；401/429 用例用）。
+  int rejectHttpStatus = 400;
+
   /// 回执：记录的上报（delivered/read 高水位）。
   final List<({int delivered, int read})> reportedReceipts = [];
   /// 回执：GET /receipts 编排返回值。
@@ -78,9 +82,8 @@ class FakeApi extends ApiClient {
 
   @override
   Future<PostMessageResult> postMessage(MessageEnvelope env, String token) async {
-    if (rejectPostMessage ||
-        (rejectWhen != null && rejectWhen!(env))) {
-      throw ApiException('INVALID_REQUEST', 'invalid envelope', 400);
+    if (rejectPostMessage || (rejectWhen != null && rejectWhen!(env))) {
+      throw ApiException('REJECTED', 'rejected', rejectHttpStatus);
     }
     if (failPostMessage) throw Exception('post message failed');
     posted.add(env.messageId);
@@ -561,7 +564,8 @@ void main() {
           localCreatedAt: 1,
           // status 缺省即 'pending'（列默认值）
         ));
-    expect(await repo.pendingCount, 2, reason: '毒消息也计 pending（pendingCount 无空间过滤）');
+    expect(await repo.pendingCount, 1,
+        reason: 'pendingCount 只算本空间：别空间的 pending 由它自己的会话补发（2026-12-07）');
 
     repo.token = 'tok';
     await repo.sync();
@@ -569,7 +573,7 @@ void main() {
     // 修复后：只补发本空间那条；毒消息既不被投递（不 403）、也不堵队列
     expect(api.posted.length, 1, reason: '只补发本空间的消息');
     expect(api.posted.first, isNot('poison-msg'));
-    expect(await repo.pendingCount, 1, reason: '队列里只剩毒消息（它属于别空间，本空间会话不该碰它）');
+    expect(await repo.pendingCount, 0, reason: '本空间队列已清空；毒消息不占用本空间计数');
     final poison = await (db.select(db.localMessages)
           ..where((m) => m.messageId.equals('poison-msg')))
         .getSingle();
@@ -598,6 +602,76 @@ void main() {
         reason: '4xx 明确拒绝 → failed（用户可见，不占队列）');
     expect(h.firstWhere((m) => m.plaintext == '第二条正常补发').status, 'sent',
         reason: '被拒条目不堵队列：后续消息仍被补发');
+  });
+
+  test('401（会话过期/续期失败）不判死：保持 pending 等下一轮（2026-12-07）', () async {
+    final api = FakeApi();
+    final repo = makeRepo(api);
+    await repo.send('待发');
+    repo.token = 'tok';
+    api.rejectPostMessage = true;
+    api.rejectHttpStatus = 401;
+    await repo.sync();
+
+    final h = await repo.history();
+    expect(h.single.status, 'pending', reason: '401 不是"重试也没用"，不该标 failed');
+    expect(await repo.pendingCount, 1);
+  });
+
+  test('本地坏密文的 pending 行：标 failed 跳过，不挡后面的消息（2026-12-07）', () async {
+    final api = FakeApi();
+    final repo = makeRepo(api);
+    await db.into(db.localMessages).insert(LocalMessagesCompanion.insert(
+          messageId: 'broken',
+          spaceId: 'space-test',
+          senderEntranceId: 'dev-a',
+          type: 'text',
+          keyVersion: 1,
+          nonce: '',
+          ciphertext: 'not-json',
+          createdAt: 1,
+          localCreatedAt: 1,
+        ));
+    final goodId = await repo.send('好的一条');
+    repo.token = 'tok';
+    await repo.sync();
+
+    final broken = await (db.select(db.localMessages)
+          ..where((m) => m.messageId.equals('broken')))
+        .getSingle();
+    expect(broken.status, 'failed', reason: '解析不了的信封重试无望，标 failed');
+    final good = await repo.historyByMessageIds([goodId]);
+    expect(good.single.status, 'sent', reason: '坏行不堵队列，后面的消息照常补发');
+  });
+
+  test('同 seq 的行按本地落库时间决胜（撤回占位 vs 补洞消息；2026-12-07）', () async {
+    final api = FakeApi();
+    final repo = makeRepo(api);
+    final a = await _makeEnv(spaceKey, 'peer', 'm-tie-a', '先落库');
+    final b = await _makeEnv(spaceKey, 'peer', 'm-tie-b', '后落库');
+
+    Future<void> insert(MessageEnvelope e, int localCreatedAt) =>
+        db.into(db.localMessages).insert(LocalMessagesCompanion.insert(
+              messageId: e.messageId,
+              spaceId: 'space-test',
+              senderEntranceId: e.senderEntranceId,
+              type: 'text',
+              keyVersion: 1,
+              nonce: e.nonce,
+              ciphertext: jsonEncode(e.toJson()),
+              createdAt: 1000,
+              localCreatedAt: localCreatedAt,
+              status: const Value('delivered'),
+              serverSequence: const Value(2),
+            ));
+
+    await insert(b, 20); // 先插"后落库"的那条：确保结果不依赖 rowid 顺序
+    await insert(a, 10);
+
+    expect((await repo.history()).map((m) => m.env.messageId).toList(),
+        ['m-tie-a', 'm-tie-b'], reason: '同 seq 按 localCreatedAt 升序');
+    expect((await repo.historyRecent(limit: 1)).single.env.messageId, 'm-tie-b',
+        reason: 'SQL 分页同样按 localCreatedAt 决胜（取最新一条）');
   });
 
   test('撤回占位（2026-12-07）：我撤回的消息在从未同步过它的设备上补建已撤回墓碑', () async {

@@ -81,6 +81,11 @@ int compareChatMessages(ChatMessage a, ChatMessage b) {
     byTime = an.compareTo(bn);
   }
   if (byTime != 0) return byTime;
+  // 同 seq：按消息时间决胜（撤回占位行与补洞补回的新消息可能共用被复用的 seq），
+  // 再平局才用插入顺序（Dart 的 sort 不稳定，留痕顺序保证同刻系统消息不乱）。
+  if (an != null && bn != null && a.createdAt != b.createdAt) {
+    return a.createdAt.compareTo(b.createdAt);
+  }
   return a.order.compareTo(b.order);
 }
 
@@ -525,20 +530,27 @@ class ChatSession {
         if (store.removeHistory(recall.messageId)) {
           recalledMessageIds.add(recall.messageId);
         } else if (_isMyRecall(recall.memberId)) {
-          store.upsertHistory(
-            MessageEnvelope(
-              v: 1,
-              type: 'recalled',
-              keyVersion: store.keyVersion,
-              messageId: recall.messageId,
-              senderEntranceId: store.entranceId ?? '',
-              nonce: '',
-              ciphertext: '',
-              serverSequence: recall.serverSequence,
-            ),
+          // createdAt 用**当前时间**：协议里 recalls 只带 seq、没有原消息时间；
+          // 这里曾误写成 recall.serverSequence（几十/几百当作毫秒 → 显示 1970）。
+          final now = DateTime.now().millisecondsSinceEpoch;
+          final placeholder = MessageEnvelope(
+            v: 1,
+            type: 'recalled',
+            keyVersion: store.keyVersion,
+            messageId: recall.messageId,
+            senderEntranceId: store.entranceId ?? '',
+            nonce: '',
+            ciphertext: '',
             serverSequence: recall.serverSequence,
-            createdAt: recall.serverSequence,
+            createdAt: now,
           );
+          store.upsertHistory(
+            placeholder,
+            serverSequence: recall.serverSequence,
+            createdAt: now,
+          );
+          // 并入 added：当次会话就能看见墓碑，不必等重启（2026-12-07）。
+          added.add(placeholder);
         }
         store.lastRecallId = recall.id;
         recallCursor = recall.id;

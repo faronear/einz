@@ -106,8 +106,14 @@ class MessageRepository {
   /// 4xx = 信封不合法 / 未授权 / 通道被撤销 → 重试也不会成功，必须让用户看到。
   /// 其余（网络异常、连接/响应超时、5xx）都属于**不确定**：服务端可能其实已存
   /// （响应丢在回程），保持 pending 交给 [_flushPending] 幂等重试即可自动收敛。
-  static bool _isServerRejection(Object e) =>
-      e is ApiException && e.httpStatus >= 400 && e.httpStatus < 500;
+  static bool _isServerRejection(Object e) {
+    if (e is! ApiException) return false;
+    final s = e.httpStatus;
+    if (s < 400 || s >= 500) return false;
+    // 401（会话过期，通常已被 _withAutoAuth 续期）/408（超时）/429（限流）都是
+    // "稍后可能就好"，不能把消息判死——保持 pending 等下一轮（2026-12-07）。
+    return s != 401 && s != 408 && s != 429;
+  }
 
   /// 401（session 过期）时自动重新认证的回调（由上层注入：setup_page 的
   /// challenge-response 流程），返回新 token 供 [_withAutoAuth] 重试。
@@ -848,9 +854,21 @@ class MessageRepository {
     for (final row in rows) {
       // 跳过正在上传中的（如刚点按小飞机重发的）——避免同一封并发重复上传
       if (_pendingUploads.contains(row.messageId)) continue;
-      final env = MessageEnvelope.fromJson(jsonDecode(row.ciphertext) as Map<String, dynamic>);
       _pendingUploads.add(row.messageId);
       try {
+        // 信封解析放进 try（2026-12-07）：本地密文坏掉的行曾是 try 外的炸弹，
+        // 一条坏数据就让整次 sync() 抛错（连正常消息都同步不了）——重试也解不开，
+        // 标 failed 让用户看到并跳过该条，队列继续。
+        final MessageEnvelope env;
+        try {
+          env = MessageEnvelope.fromJson(jsonDecode(row.ciphertext) as Map<String, dynamic>);
+        } on FormatException {
+          await _setStatus(row.messageId, 'failed');
+          continue;
+        } on TypeError {
+          await _setStatus(row.messageId, 'failed');
+          continue;
+        }
         // 防孤儿（2026-10-09）：附件消息必须先确保 blob 在服务端，再发消息。
         // blob 上传失败（含超限 413 这类明确拒绝）→ 这条本轮不发，避免服务端
         // 收下一条永远没有附件的消息（接收端只能看到 🎬📎 文件名兜底行）。
@@ -953,7 +971,10 @@ class MessageRepository {
       if (an == null && bn == null) return a.localCreatedAt.compareTo(b.localCreatedAt);
       if (an == null) return 1;
       if (bn == null) return -1;
-      return an.compareTo(bn);
+      final bySeq = an.compareTo(bn);
+      // 同 seq 用本地落库时间决胜：撤回占位行与补洞补回的新消息可能共用被复用的
+      // seq，Dart 的 sort 不稳定，不决胜会两次加载顺序互换（2026-12-07）。
+      return bySeq != 0 ? bySeq : a.localCreatedAt.compareTo(b.localCreatedAt);
     });
     return _rowsToHistory(rows);
   }
@@ -965,7 +986,10 @@ class MessageRepository {
         .get();
     final synced = await (db.select(db.localMessages)
           ..where((m) => m.spaceId.equals(spaceId) & m.serverSequence.isNotNull())
-          ..orderBy([(t) => OrderingTerm.desc(t.serverSequence)])
+          ..orderBy([
+            (t) => OrderingTerm.desc(t.serverSequence),
+            (t) => OrderingTerm.desc(t.localCreatedAt), // 同 seq 决胜（见 history 注释）
+          ])
           ..limit(limit))
         .get();
     return _rowsToHistory([...synced.reversed, ...unsynced]);
@@ -981,7 +1005,10 @@ class MessageRepository {
               m.spaceId.equals(spaceId) &
               m.serverSequence.isNotNull() &
               m.serverSequence.isSmallerThanValue(beforeSequence))
-          ..orderBy([(t) => OrderingTerm.desc(t.serverSequence)])
+          ..orderBy([
+            (t) => OrderingTerm.desc(t.serverSequence),
+            (t) => OrderingTerm.desc(t.localCreatedAt),
+          ])
           ..limit(limit))
         .get();
     return _rowsToHistory(rows.reversed.toList());
@@ -1035,7 +1062,10 @@ class MessageRepository {
       if (an == null && bn == null) return a.localCreatedAt.compareTo(b.localCreatedAt);
       if (an == null) return 1;
       if (bn == null) return -1;
-      return an.compareTo(bn);
+      final bySeq = an.compareTo(bn);
+      // 同 seq 用本地落库时间决胜：撤回占位行与补洞补回的新消息可能共用被复用的
+      // seq，Dart 的 sort 不稳定，不决胜会两次加载顺序互换（2026-12-07）。
+      return bySeq != 0 ? bySeq : a.localCreatedAt.compareTo(b.localCreatedAt);
     });
     return _rowsToHistory(rows);
   }
@@ -1217,12 +1247,13 @@ class MessageRepository {
     return null;
   }
 
-  /// 待发送队列长度。
+  /// **本空间**待发送队列长度（与 [_flushPending] 的 spaceId 过滤对齐：墓碑消息
+  /// 若仍在补发也计入；别空间的 pending 由它自己的会话补发，不该在本空间 UI 挂着）。
   Future<int> get pendingCount async {
     final count = await (db.selectOnly(db.localMessages)
           ..addColumns([db.localMessages.messageId.count()])
-          // 与 _flushPending 对齐：墓碑消息若仍在补发，也应计入"待发送"
-          ..where(db.localMessages.status.equals('pending')))
+          ..where(db.localMessages.status.equals('pending') &
+              db.localMessages.spaceId.equals(spaceId)))
         .getSingle();
     return count.read(db.localMessages.messageId.count()) ?? 0;
   }
