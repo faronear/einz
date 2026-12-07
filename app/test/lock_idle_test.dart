@@ -274,6 +274,26 @@ void main() {
     expect(find.byType(LockPage), findsNothing);
     AppLockEnforcer.instance.resetForTest();
   });
+
+  testWidgets('广播增量有界：外部清 PIN 不产生广播回环', (tester) async {
+    // 2026-12-07 dawnWallet 评审建议：挡住"接收方在广播回调里无守卫回报"的
+    // 误改——那会把"广播→重查→回报→广播"回环放回来（真变守卫是承重墙）。
+    final db = await _pumpChat(tester, withPin: true);
+    addTearDown(db.close);
+    final revisionBefore = AppLockEnforcer.instance.configRevision.value;
+
+    // 外部路径（向导页弹窗）：写库清除 + 集中回报执法器
+    await AppLockService(db).clearPackage();
+    AppLockEnforcer.instance.setPinStatus(false);
+    await tester.pumpAndSettle();
+
+    // 增量应收敛：+1 外部回报，+1 ChatPage 自查回报（真变守卫后）。
+    // 若守卫被删，回环会让增量爆掉或 pumpAndSettle 挂起，两者都算失败。
+    final delta = AppLockEnforcer.instance.configRevision.value - revisionBefore;
+    expect(delta, inInclusiveRange(1, 2),
+        reason: '外部清 PIN 的广播应收敛（外部回报 + ChatPage 自查回报各一次）');
+    AppLockEnforcer.instance.resetForTest();
+  });
 }
 
 /// 测试里拿 Navigator 的便捷入口：MaterialApp 挂了执法器的根 key。

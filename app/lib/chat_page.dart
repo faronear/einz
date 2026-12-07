@@ -3144,6 +3144,10 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
   /// 锁配置在别处（向导页弹窗等）被改：执法器广播 → 重查 PIN/时长，
   /// 主菜单的「锁屏码 已设置 · 时长」行与顶栏徽标同步刷新。
   /// _refreshPinStatus 内部只在状态真变时才落 setPinStatus（无广播回环）。
+  ///
+  /// ⚠️ 本回调**不要**无条件回报 setPinStatus/setSeconds（见
+  /// AppLockEnforcer.configRevision 的约束注释）：接收方在回调里无守卫回报
+  /// 就是"广播→重查→回报→广播"回环。下面的守卫是承重墙，不是可删的优化。
   void _onLockConfigChanged() {
     _refreshPinStatus();
     if (AppLockEnforcer.instance.lockSeconds != _lockSeconds) {

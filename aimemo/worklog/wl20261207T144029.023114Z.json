@@ -1,0 +1,18 @@
+{
+  "utc": "20261207T144029.023114Z",
+  "time": "2026-12-07 22:40:29 +0800",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "落地 dawnWallet 反馈：configRevision 回环约束注释 + 广播增量有界回归",
+      "detail": [
+        "dawn 侧按 shared 模式互审后反馈：einz 的真变守卫（ChatPage._onLockConfigChanged/_refreshPinStatus/_loadLockSeconds 里的状态比对）是承重墙——因为 ChatPage 在广播回调里会回报 setPinStatus/setSeconds，删守卫就是'广播→重查→回报→广播'回环。同时建议把'接收方只自查、不回报'写成约束注释，并加广播增量有界的回归。",
+        "落地：① app_lock_enforcer.dart 的 configRevision 与 chat_page.dart 的 _onLockConfigChanged 两处补 ⚠️ 约束注释（接收方只自查 DB；要回报必须带真变守卫；无条件广播本身是刻意设计——缓存与库失同步时真变守卫曾让锁按钮不刷新）；② lock_idle_test 新增'广播增量有界'回归：外部清 PIN 后 configRevision 增量收敛在 1~2（外部回报 + ChatPage 自查回报各一次），守卫被删时回环会让增量爆掉或 pumpAndSettle 挂起，两者都算失败。",
+        "验证：analyze 0；锁相关 9 个测试文件 99 项全过（新增 1 项）。"
+      ]
+    }
+  ]
+}

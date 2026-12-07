@@ -72,6 +72,12 @@ class AppLockEnforcer with WidgetsBindingObserver {
   /// 设/清 PIN 有两条路径（顶栏徽标长按、菜单「锁屏码」行），只靠宿主回调
   /// 通知按钮会漏——聊天页菜单清 PIN 后徽标仍在、点开是"尚未设置锁屏码"
   /// 页（老板 2026-12-07 实测）。统一由执法器广播，按钮监听后自查 DB。
+  ///
+  /// ⚠️ 约束（2026-12-07 与 dawnWallet 评审对齐）：**广播接收方只自查 DB，
+  /// 不回报**。接收方若在回调里再调 setPinStatus/setSeconds，必须带真变守卫
+  /// （如 ChatPage._refreshPinStatus 的状态比对），否则"广播→重查→回报→广播"
+  /// 无限回环。无条件广播是刻意设计：缓存与库失同步时，真变守卫（拿缓存值
+  /// 没变当配置没变）曾让锁按钮不刷新——照搬回旧 bug 前先读这段。
   final ValueNotifier<int> configRevision = ValueNotifier<int>(0);
 
   /// 启动执法：挂生命周期监听 + 读用户自选时长 + 自查 PIN 状态。
