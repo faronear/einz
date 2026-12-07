@@ -1,0 +1,20 @@
+{
+  "utc": "20261207T052240.487646Z",
+  "time": "2026-12-07 13:22+0800",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "修复：新建秘境欢迎弹窗后卡死在向导页（真机）",
+      "detail": [
+        "根因：addSpace 落 PIN 密文包后 clearPlain() 要删 Keychain 里的明文副本，该副本是旧 bundle id 构建写入的（老板前两天改了 debug app bundle id 并手动拷数据），delete 报 PlatformException -25244 'Invalid attempt to change the owner of this item'；异常沿 addSpace → onCompleted → _finish 炸穿，而 _finish 是 unawaited fire-and-forget，被静默吞掉——弹窗关了、pop 没执行，卡在渐变空页",
+        "修复：clearPlain 的 Keychain 删除改尽力而为——catch PlatformException 记日志不阻断；PIN 密文包是唯一真相源，无安全影响；残留条目可由用户在钥匙串访问里手动删",
+        "真机验证（DoomBase dev app 热重载后）：DBG 探针全链走完，正常进新空间聊天页",
+        "过程收获：① _finish unawaited 吞异常导致此类故障无感知，后续可考虑失败时给用户提示；② dev 与正式版分 id 后不要再手动拷容器数据，Keychain 条目跨属主读得到删不掉",
+        "同批提交：add_space_pin_flow_test（PIN+onCompleted 闭包回归，须 mock device_info 平台通道）与 chat_page_empty_space_test（空空间聊天页冒烟）两个测试已在上一 commit"
+      ]
+    }
+  ]
+}

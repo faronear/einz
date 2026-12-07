@@ -3,6 +3,8 @@ import 'dart:math';
 
 import 'package:drift/drift.dart';
 import 'package:einz_shared/einz_shared.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 
 import 'local_database.dart';
 import 'lock_timer.dart';
@@ -417,8 +419,19 @@ class AppLockService {
   }
 
   /// 清除无锁配置（补设 PIN 成功后调用：不再保留明文副本）。
+  ///
+  /// Keychain 删除按**尽力而为**处理：真机遇到过明文副本是很久前的构建写入的
+  /// （签名/属主不同），delete 报 -25244 "Invalid attempt to change the owner
+  /// of this item"——清理失败不该炸掉补设 PIN/新增空间的主流程（曾经把
+  /// addSpace 整个炸断、欢迎弹窗后卡死在向导页）。密文包才是 PIN 模式的真相源。
   Future<void> clearPlain() async {
-    await SecureStore.delete(_securePlain);
+    try {
+      await SecureStore.delete(_securePlain);
+    } on PlatformException catch (e) {
+      // 删不动（如属主是旧 bundle id 的构建）只告警：密文包才是 PIN 模式真相源，
+      // 明文残留可由用户在"钥匙串访问"里手动清理
+      debugPrint('clearPlain: Keychain 明文副本删除失败，跳过（不阻断主流程）: $e');
+    }
     await _deletePlainFromDb();
     await (db.delete(db.appState)..where((s) => s.key.equals(_kSkipped))).go();
   }
