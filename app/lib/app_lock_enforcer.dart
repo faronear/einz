@@ -135,6 +135,7 @@ class AppLockEnforcer with WidgetsBindingObserver {
     lockSeconds = seconds;
     _lockTimer.backgroundLockSeconds = seconds;
     _arm();
+    // 与 setPinStatus 同款无条件广播：缓存值没变不代表库状态没变（别的路径可能已直写库），监听方自查 DB 才是唯一真相源。
     configRevision.value++;
   }
 
