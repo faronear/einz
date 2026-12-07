@@ -1,0 +1,20 @@
+{
+  "utc": "20261207T100540.293469Z",
+  "time": "2026-12-07 18:05+0800",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "向导页内容限宽 640（含上一步/下一步）+ 邀请码等宽 18px",
+      "detail": [
+        "问题：桌面宽窗口下向导白卡随窗口无限变宽。与 PIN 输入区同理需要上限，但邀请码 e1_... 是 47 字符，480 装不下（等宽 20px 需约 564px 文本宽 + 80px 输入框开销）。",
+        "方案：整列（进度点 + 白卡 + 底部上一步/下一步）一起包 Align(topCenter) + ConstrainedBox(maxWidth: 640)——只限白卡的话宽屏上按钮会留在窗口两端、与卡片脱节。上限 640 与底部弹层内容区上限 _kSheetMaxWidth 同值；窄屏（<640）不受影响。",
+        "字号取舍：老板先要求不降字号、改等宽；等宽 20px 下 640 白卡可用宽约 520px，只能显示 43/47 字符。改 18px 后 47×0.6em×18≈508px < 520px，刚好完整显示。Linux 无扫码按钮还多 48px 余量。",
+        "邀请码 TextField style: TextStyle(fontSize: 18, fontFamily: 'monospace')，注释记下 20px 会差约 44px 的原因。",
+        "验证：flutter analyze 0 issues。按惯例界面改动不代跑 UI 测试、不代构建，留老板自测。"
+      ]
+    }
+  ]
+}

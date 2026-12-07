@@ -377,6 +377,21 @@ class _SetupPageState extends State<SetupPage> {
     });
   }
 
+  /// 桌面宽窗口下把向导内容（进度点 + 白卡 + 上一步/下一步）一起限宽并横向居中。
+  /// 只限白卡的话，宽屏上底部按钮会留在窗口两端、与卡片脱节（老板 2026-12-07）。
+  /// 上限 640：邀请码 47 字符（等宽 20px）需要比 480/560 更宽；与底部弹层
+  /// 内容区上限同值（space_switcher.dart 的 _kSheetMaxWidth）。窄屏（<640）
+  /// 不受影响，照旧吃满。
+  Widget _constrainWizardWidth(Widget child) {
+    return Align(
+      alignment: Alignment.topCenter,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 640),
+        child: child,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     _focusFirstFieldOfStep();
@@ -502,7 +517,7 @@ class _SetupPageState extends State<SetupPage> {
           child: Padding(
             // 与聊天页内容边距统一（EdgeInsets.all(12)，老板 2026-12-07）
             padding: const EdgeInsets.all(12),
-            child: Column(
+            child: _constrainWizardWidth(Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 // extendBodyBehindAppBar 下 AppBar 浮动于渐变上：内容从工具栏
@@ -618,7 +633,7 @@ class _SetupPageState extends State<SetupPage> {
                     ],
                   ),
               ],
-            ),
+            )),
           ),
         ),
       )),
@@ -1623,7 +1638,10 @@ class _SetupPageState extends State<SetupPage> {
         TextField(
           controller: _joinTokenCtrl,
           focusNode: _inviteFocus,
-          style: const TextStyle(fontSize: 20),
+          // 邀请码是 47 字符等宽串（e1_ 前缀 + base64url）：等宽字体逐字对齐。
+          // 18px（0.6em/字 ≈ 507px）刚好在 640 白卡的 520px 可用宽内放全，
+          // 20px 会差约 44px（老板 2026-12-07）。
+          style: const TextStyle(fontSize: 18, fontFamily: 'monospace'),
           // 已验证通过 → 锁为只读：token 后续会被 joinSpace 消费，回到本页再改/再校验
           // 都会失败（老板 2026-09-12）；只读时不 autofocus（没东西可输，键盘不该弹）
           readOnly: _joinTokenVerified,
