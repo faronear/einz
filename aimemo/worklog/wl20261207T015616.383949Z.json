@@ -1,0 +1,31 @@
+{
+  "utc": "20261207T015616.383949Z",
+  "time": "2026-12-07 09:56+0800",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "CLI/TUI 同款补洞（方案A）",
+      "detail": [
+        "新增 cli/lib/sync_repair.dart：collectReusedSeqRepairs() 纯逻辑（锚点>0 → 翻页取全部 recalls 收 seq<=锚点 的候选 → 逐个 sync(after=S-1,limit=1) → 只认恰好落在 S 且本机无该 message_id 的那条）。不落盘、不推进锚点，便于单测。",
+        "cli/lib/chat_core.dart sync()：在正常增量拉取前跑一次（from != null 的定向补拉不跑）；命中后 upsertHistory + upsertAttachment，并入 added 让本轮展示缓存按 seq 排序插入正确位置；成功后置 store 标记，失败不置标记下次再试。",
+        "cli/lib/store.dart：新增 sync_repair_reused_seq_v1 字段（JSON 往返，旧 store 缺键=false → 升级后补跑一次）。",
+        "测试：cli/test/sync_repair_test.dart 5 条（补回/锚点0 零请求/已有 message_id 跳过/候选 seq 空着不补/500 条撤回翻页）；store_anchor_test 补标记往返与旧 store 默认值。"
+      ]
+    },
+    {
+      "brief": "验证",
+      "detail": "npm run testAll cli 全绿（34 passed，含新 6 条）。"
+    },
+    {
+      "brief": "设计权衡（spaces.next_sequence，待老板定，本次未实现）",
+      "detail": [
+        "利：①序号分配不再依赖表内容，将来加保留期清理/裁剪 recalls 也不会再退回复用；②不变式写进 schema，好测好读；③不再依赖“recalls append-only”这条隐性前提（现在它是承重的，容易被后人破坏）。",
+        "弊：①要加列 + 回填迁移（next_sequence = max(messages.seq, recalls.seq)），备份/恢复要带上且不能归零；②分配必须与插入同事务/用 UPDATE ... RETURNING 原子递增，否则将来多进程会撞号；③大量 server 测试直接用 SQL 种 messages（绕过分配器）→ 要么测试同步维护计数器，要么分配器保留 max(计数器, 表内 MAX) 做兜底（兜底就不完全“与表解耦”）。",
+        "结论：若短期不做保留期清理，现有 recalls 高水位够了；一旦要做任何删行/裁剪，必须先换成计数器（推荐混合式：计数器权威 + max() 兜底）。"
+      ]
+    }
+  ]
+}

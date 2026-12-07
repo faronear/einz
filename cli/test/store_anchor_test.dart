@@ -26,4 +26,15 @@ void main() {
     store.advanceAnchor(10); // 相同 → 无变化
     expect(store.lastServerSequence, 10);
   });
+
+  test('序号回收补洞标记：随 store JSON 往返；旧 store 缺键按未跑过处理', () {
+    final store = EntranceStore(publicKey: 'pk', privateKey: 'sk')
+      ..syncRepairReusedSeqDone = true;
+    expect(EntranceStore.fromJson(store.toJson()).syncRepairReusedSeqDone, isTrue);
+
+    final legacy = EntranceStore(publicKey: 'pk', privateKey: 'sk').toJson()
+      ..remove('sync_repair_reused_seq_v1');
+    expect(EntranceStore.fromJson(legacy).syncRepairReusedSeqDone, isFalse,
+        reason: '旧 store 没有该键 → 升级后补跑一次');
+  });
 }

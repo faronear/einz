@@ -11,6 +11,7 @@ import 'dart:io';
 import 'package:crypto/crypto.dart' as crypto;
 import 'package:einz_shared/einz_shared.dart';
 import 'package:einz_cli/store.dart';
+import 'package:einz_cli/sync_repair.dart';
 
 /// 附件解密缓存目录（`~/.einz/cache`）：下载的附件明文落在这里，用系统默认应用打开。
 /// 抽成函数是为了让"撤销自毁"和下载两处共用同一个路径（TUI 撤销时要连同它一起清掉）。
@@ -456,6 +457,50 @@ class ChatSession {
     var cursor = from ?? store.lastServerSequence;
     var recallCursor = store.lastRecallId;
     final added = <MessageEnvelope>[];
+
+    // 一次性补洞（2026-12-07）：同 App——服务端曾回收过 server_sequence（撤回删行
+    // 后 MAX+1 复用旧 seq），锚点已越过该 seq 的本 store 永远拉不到那条新消息。
+    // 只按候选 seq 精确补拉，不推进锚点、不整页重拉；每 store 只跑一次，失败不置
+    // 标记（下次 sync 再试，已补的行按 message_id 幂等）。补回的信封并入 [added]，
+    // 于是本轮的展示缓存会按 seq 排序把它们插到正确位置。
+    if (from == null && !store.syncRepairReusedSeqDone && store.lastServerSequence > 0) {
+      try {
+        final repairApi = ApiClient(server);
+        final hits = await collectReusedSeqRepairs(
+          anchor: store.lastServerSequence,
+          fetch: (after, afterRecall) async {
+            final page = await _withAutoAuth((token) => repairApi.sync(token,
+                after: after, limit: 1, afterRecall: afterRecall));
+            return (
+              messages: page.messages,
+              attachmentsMeta: page.attachmentsMeta,
+              recalls: page.recalls,
+              lastRecallId: page.lastRecallId,
+            );
+          },
+          hasMessage: (messageId) => store.history.any((m) => m['message_id'] == messageId),
+        );
+        for (final hit in hits) {
+          store.upsertHistory(hit.env,
+              serverSequence: hit.seq, createdAt: hit.env.createdAt ?? hit.seq);
+          for (final meta in hit.attachmentsMeta) {
+            store.upsertAttachment(
+              attachmentId: meta['attachment_id'] as String,
+              messageId: meta['message_id'] as String,
+              keyVersion: meta['key_version'] as int,
+              size: meta['size'] as int,
+              sha256: meta['sha256'] as String,
+              nonce: meta['nonce'] as String,
+              createdAt: meta['created_at'] as int,
+            );
+          }
+          added.add(hit.env);
+        }
+        store.syncRepairReusedSeqDone = true;
+      } catch (_) {
+        // 离线/服务端未升级：不置标记，下次 sync 再试
+      }
+    }
     final recalledMessageIds = <String>[];
     while (true) {
       final result = await _withAutoAuth(
