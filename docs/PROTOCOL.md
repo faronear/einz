@@ -211,6 +211,12 @@ Server 从不解析 ciphertext，所以载荷形状是**客户端约定**，编�
 - `after` 为客户端 `last_server_sequence`；返回大于该值的消息，按 `server_sequence` 升序。
 - `has_more=true` 时客户端继续翻页；避免一次性拉取全量历史。
 - 客户端把消息写入本地 SQLite 后，才推进 `last_server_sequence`。
+- **锚点不变式**（2026-12-07 取证固化，回归钉死见 `server/test/sync_anchor.test.ts`）：
+  `has_more=false` 时 `last_sequence` 必须等于本空间真实 `MAX(server_sequence)`——
+  实现取"本页最后一条的 seq"，在同步单写者（better-sqlite3 同一请求内无交错）与
+  完整翻页（`has_more` 由页外探测行决定，探测行下一页必重拉）下与真实最大值恒等。
+  **若改动查询/翻页结构，必须重新验证该等价**——锚点一旦跳过未拉取的 seq，那些
+  消息将永远不再下发（客户端锚点只前进；这正是"部分设备消息永久缺失"的形状）。
 - **撤回标记增量**（2026-11-07 第二期）：`recalls` 为 `id > after_recall` 的撤回标记
   （每空间过滤，上限 500 条；`after_recall` 是查询参数，缺省 0）。客户端逐条把本地
   副本移除/墓碑后推进自己的 `after_recall` 水位（按空间各存各的）——WS

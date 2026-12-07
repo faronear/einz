@@ -1,0 +1,46 @@
+{
+  "utc": "20261207T001019.755531Z",
+  "time": "2026-12-07 08:10+0800",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "消息部分同步取证：三个缺口定位（本地从不复现是关键线索）",
+      "detail": [
+        "老板报生产环境多设备消息部分同步（自己发的消息没到自己其他设备 + 对方消息一台全收一台只收一部分），但本地测试版从不复现 → 根因不在协议设计，在生产特有触发条件（多空间 + fake-ip 代理网络）。",
+        "缺口①（最嫌疑）：_flushPending 补发队列不按 spaceId 过滤 + 任何异常（含 4xx）都 break 整条队列 → 一条别空间的毒消息把本设备所有空间的补发永久堵死。本地单空间从不触发。",
+        "缺口②：api_client._withRetry 只重试 SocketException/HandshakeException/TimeoutException，fake-ip 代理在 TLS 建连后掐断抛的 HttpException 不在名单 → 单轮 sync 易失败。本机实测四域名全部解析到 198.18.x.x fake-ip。",
+        "缺口③：服务端 last_sequence 取'本页最后 seq'——深挖后确认在同步单写者 + 完整翻页下与真实 MAX(server_sequence) 恒等（has_more 由页外探测行决定、探测行下一页必重拉），不是真 bug；改为回归测试钉死该不变式，防将来改动查询结构破坏等价。",
+        "已排除：多入口分叉（单 origin 多入口设计，中国机唯一数据源）；服务端 seq 空洞（同步写无并发缝隙）；撤回丢失（recalls 表随 sync 下发，2026-11-07 第二期已修）。"
+      ]
+    },
+    {
+      "brief": "修复落地：缺口①② + 缺口③回归钉死",
+      "detail": [
+        "app/lib/data/message_repository.dart _flushPending：查询加 spaceId 过滤 + localCreatedAt 升序；catch 分支区分 _isServerRejection（4xx → 标 failed 并 continue 跳过该条）与网络异常（break 等下轮）——毒消息不再堵队列。",
+        "shared/lib/src/protocol/api_client.dart _withRetry：纳入 HttpException（幂等契约保证重发安全，PROTOCOL.md §5.1）。",
+        "server/test/sync_anchor.test.ts 新增 4 用例：单页拉全/250 条多页收敛无漏无重/撤回删尾部/撤回删中间小页翻页——钉死 has_more=false 时 last_sequence = 真实 MAX(server_sequence)。",
+        "docs/PROTOCOL.md §5.2 补'锚点不变式'条目：写明等价前提（同步单写者 + 完整翻页）与改动警示。",
+        "踩坑：新测试第一版断言写错字段名（TS 对象属性是 has_more 蛇形，断言 r.hasMore 恒 undefined）+ 锚点记账漏末页推进——两处都是测试自身 bug，生产代码无问题。"
+      ]
+    },
+    {
+      "brief": "验证结果",
+      "detail": [
+        "app message_repository_test 29/29 过；shared dart test 92/92 过；dart analyze 改动文件 0 issue。",
+        "server 新增 sync_anchor 4/4 过；既有 recall/recall_sync/two_space_isolation 全过。",
+        "未做：服务端旧版本排查（老板对方安卓还在 10 月初版本——旧版客户端的已知 sync bug 仍会活着，建议升级）；本地多空间端到端复现未做（修复按代码证据落地，有回归测试守护）。"
+      ]
+    },
+    {
+      "brief": "老板补充信息（影响归因）",
+      "detail": [
+        "对方=安卓版 10 月初版本（旧）；老板自己=最新版 ios+mac。对方旧版可能仍带已修复的 sync bug（P2 锚点时序等），是'部分设备缺消息'的另一候选解释。",
+        "缺消息设备上自己发的消息都显示'已发送'（无卡住消息）——发送端落库正常，缺的是对方设备的拉取/补发路径。",
+        "老板实际使用多空间，不确定丢消息是否总在切换空间后（缺口①的触发条件）。"
+      ]
+    }
+  ]
+}

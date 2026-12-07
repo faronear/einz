@@ -39,7 +39,12 @@ class ApiClient {
   HttpClient get _client =>
       createPinnedHttpClient(connectionTimeout: const Duration(seconds: 10));
 
-  /// 对瞬时网络错误（握手/连接/超时）自动重试；业务错误（4xx/5xx）不重试。
+  /// 对瞬时网络错误（握手/连接/超时/协议层断连）自动重试；业务错误（4xx/5xx）不重试。
+  ///
+  /// [HttpException] 也纳入（2026-12-07）：fake-ip/中间代理在 TLS 建连**之后**掐断
+  /// 连接时 Dart 抛的是 HttpException 而非 SocketException——生产环境（多入口 +
+  /// 代理分流）间歇性断连的主形态。重发安全性由服务端幂等契约保证（PROTOCOL.md
+  /// §5.1：同 message_id 重复上传返回原记录）。
   Future<T> _withRetry<T>(Future<T> Function() fn) async {
     Object? last;
     for (var attempt = 0; attempt < retryCount; attempt++) {
@@ -48,6 +53,8 @@ class ApiClient {
       } on SocketException catch (e) {
         last = e;
       } on HandshakeException catch (e) {
+        last = e;
+      } on HttpException catch (e) {
         last = e;
       } on TimeoutException catch (e) {
         last = e;

@@ -736,7 +736,13 @@ class MessageRepository {
         .length;
   }
 
-  /// 补发 pending 队列（成功后置 sent 并推进锚点）。
+  /// 补发 pending 队列（成功后置 sent）。
+  ///
+  /// **只补发本空间的消息**（2026-12-07 修复）：原实现不按 spaceId 过滤，会捞到
+  /// 其他空间的 pending——但 token/会话绑定的是本空间的通道，投别空间的消息必被
+  /// 服务端 403（sender_entrance_id 与会话通道不符），而原 `on Exception { break; }`
+  /// 会停掉整个队列 → **一条别空间的毒消息把本设备所有空间的补发永久堵死**（生产
+  /// 上「消息部分同步」的根因之一；本地单空间测试从不复现）。
   Future<int> _flushPending() async {
     final t = token;
     if (t == null) return 0;
@@ -744,7 +750,8 @@ class MessageRepository {
     // 注意：**不排除**墓碑（删除/焚毁）——删除是"本设备隐藏正文"，不改变消息在
     // 服务器与对方的路径（老板 2026-09-13 定），所以尚未确认的消息仍应继续补发。
     final rows = await (db.select(db.localMessages)
-          ..where((m) => m.status.equals('pending')))
+          ..where((m) => m.status.equals('pending') & m.spaceId.equals(spaceId))
+          ..orderBy([(t) => OrderingTerm.asc(t.localCreatedAt)]))
         .get();
     var flushed = 0;
     for (final row in rows) {
@@ -763,8 +770,16 @@ class MessageRepository {
         final result = await _withAutoAuth((tok) => api.postMessage(env, tok));
         await _markSent(env.messageId, result.serverSequence, result.createdAt);
         flushed++;
-      } on Exception {
-        break; // 网络层问题：停止本轮补发，下次再试
+      } on Exception catch (e) {
+        // 服务端明确拒绝（4xx，如换通道后的旧信封）：标 failed 让用户看到，并
+        // **跳过这一条继续补发后面的**——原实现在这里 break 整个队列，一条毒消息
+        // 堵死全部补发（2026-12-07 修复）。其余网络层异常：停止本轮补发，下次
+        // 再试（服务端是否已存不确定，幂等重投会收敛）。
+        if (_isServerRejection(e)) {
+          await _setStatus(row.messageId, 'failed');
+          continue;
+        }
+        break;
       } finally {
         _pendingUploads.remove(row.messageId);
       }
