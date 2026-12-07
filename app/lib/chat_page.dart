@@ -6483,6 +6483,10 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
 
     // 2) 同步全量 → 清理到期 → 用最新本地历史覆盖
     try {
+      // 一次性补洞（2026-12-07）：服务端曾回收过 server_sequence，锚点已越过的设备
+      // 永久缺那几条新消息。按本机锚点精确补回（不重拉历史、不推进锚点）。每空间每
+      // 设备只跑一次；失败（离线）不阻塞首屏，下次进本空间再试。
+      await _repo.repairReusedSequences();
       await _repo.sync();
       // 到期焚毁：媒体缓存定点删（尽力而为、不等待——测试/主流程不被文件 I/O 阻塞）
       for (final id in await _repo.tombstoneExpired()) {

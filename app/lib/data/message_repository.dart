@@ -624,6 +624,89 @@ class MessageRepository {
     return (added: added, recalledIds: recalledIds);
   }
 
+  /// **一次性补洞**：补回「服务端序号回收」造成的永久缺失消息（2026-12-07）。
+  ///
+  /// 背景：服务端曾按 `MAX(server_sequence)+1` 分配序号，而撤回是真删消息行 →
+  /// 撤回尾部后下一条新消息复用了**已发放**的旧 seq。客户端锚点只前进，若它已
+  /// 越过那个 seq，这条新消息就永远拉不到（各设备锚点不同 → 各设备缺的条不同）。
+  /// 服务端已改成"序号永不回收"，但**已发生的缺口**只能由各设备按自己的锚点补。
+  ///
+  /// 做法只碰"可能缺的那几个 seq"，**不重拉历史、不推进锚点、不复活本机已删内容**：
+  /// 1) 翻页取本空间全部撤回标记，收集 `seq <= 本机锚点` 的候选 seq（只有被撤回
+  ///    删掉的 seq 才可能被复用）；
+  /// 2) 对每个候选 S 请求 `after=S-1&limit=1`——若该 seq 现在确实有消息、且本地
+  ///    没有这条 message_id，就落库（状态/焚毁与正常 sync 同规则）；
+  /// 3) 成功后记 `space.<id>.sync_repair_reused_seq_v1`，每空间每设备只跑一次。
+  ///
+  /// 返回 true=已完成（含"本来就无需补"）；false=本次失败（离线等），调用方下次
+  /// 进空间再试。已插入的行按 message_id 幂等，重复跑安全。
+  Future<bool> repairReusedSequences() async {
+    final t = token;
+    if (t == null) return false;
+    if (await _repairFlagDone()) return true;
+    final anchor = await lastSequence;
+    // 锚点 0（新装/从没同步过）：正常 sync 会从头发，不存在缺口。**不置标记**——
+    // 等锚点真前进以后再判，免得服务端还没升级时提前把机会用掉。
+    if (anchor <= 0) return true;
+    try {
+      // 1) 撤回标记 → 候选 seq。分页取全（每页 500，id 水位推进），只看 <= 锚点的。
+      final candidates = <int>{};
+      var recallCursor = 0;
+      while (true) {
+        final page = await _withAutoAuth(
+          (tok) => api.sync(tok, after: anchor, limit: 1, afterRecall: recallCursor),
+        );
+        for (final recall in page.recalls) {
+          if (recall.serverSequence <= anchor) candidates.add(recall.serverSequence);
+        }
+        if (page.recalls.length < 500) break;
+        recallCursor = page.recalls.last.id;
+      }
+      // 2) 逐个候选 seq 精确补拉（只认恰好落在该 seq 的那一条）
+      for (final seq in candidates.toList()..sort()) {
+        final page = await _withAutoAuth((tok) => api.sync(tok, after: seq - 1, limit: 1));
+        final matches = page.messages.where((m) => m.serverSequence == seq);
+        if (matches.isEmpty) continue; // 该 seq 现在空着（只撤没复用）
+        final env = matches.first;
+        final existing = await (db.select(db.localMessages)
+              ..where((m) => m.messageId.equals(env.messageId)))
+            .getSingleOrNull();
+        if (existing != null) continue; // 正常同步已拿到（或已墓碑）：不重复落库
+        final bs = await _burnState();
+        await _insertLocal(
+          env,
+          status: env.senderEntranceId == entranceId ? 'sent' : 'delivered',
+          burnAfterSeconds: bs.burn,
+          expiresAt: bs.expiresAt,
+        );
+        for (final meta in page.attachmentsMeta) {
+          await _insertAttachmentMeta(meta);
+        }
+      }
+      await _markRepairDone();
+      return true;
+    } on Exception {
+      // 离线/服务端未升级/鉴权失败：不置标记，下次进空间再试
+      return false;
+    }
+  }
+
+  /// 补洞标记（每空间每设备一次）。带版本号，将来若有新形态的修复可换 v2 重跑。
+  String get _repairFlagKey => 'space.$spaceId.sync_repair_reused_seq_v1';
+
+  Future<bool> _repairFlagDone() async {
+    final row = await (db.select(db.appState)
+          ..where((s) => s.key.equals(_repairFlagKey)))
+        .getSingleOrNull();
+    return row?.value == '1';
+  }
+
+  Future<void> _markRepairDone() async {
+    await db.into(db.appState).insertOnConflictUpdate(
+          AppStateCompanion.insert(key: _repairFlagKey, value: '1'),
+        );
+  }
+
   /// 自愈某条消息缺失的附件元数据（接收端 sync 竞态修复，2026-10-09）。
   ///
   /// 背景：两阶段上传下服务端附件行偶尔**晚于**消息行建好约 1~2 秒；若接收端

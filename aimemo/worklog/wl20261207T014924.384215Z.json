@@ -1,0 +1,46 @@
+{
+  "utc": "20261207T014924.384215Z",
+  "time": "2026-12-07 09:49+0800",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "方案A落地：客户端按锚点精确补回被复用的那几条消息",
+      "detail": [
+        "app/lib/data/message_repository.dart 新增 repairReusedSequences()：①翻页取本空间全部召回标记（recalls），收集 seq <= 本机锚点 的候选；②对每个候选 S 请求 sync(after=S-1, limit=1)，只在返回的那条 seq==S 且本地无该 message_id 时落库（状态/焚毁同正常 sync）；③成功后写 app_state key `space.<id>.sync_repair_reused_seq_v1`。",
+        "关键边界：不推进锚点、不整页重拉历史、不复活本机已删/已墓碑内容（按 message_id 去重跳过）、失败不置标记可重试、每空间每设备只跑一次。",
+        "入口：chat_page._loadInitial 在首次 sync 之前调用——此时本地缓存已秒开，补洞插进来的旧消息随后被 historyRecent 载入，用户开空间的第一次加载就能看到。",
+        "测试 4 条（message_repository_test）：补回且不动锚点/不重拉；幂等（标记后零请求）；已有 message_id 跳过；失败不置标记可重试。",
+        "用户体验：开该空间时之前永久缺失的那几条直接出现在原位（时间戳正确），无重复、无整表重拉、无删除内容复活；对方旧的 10 月初安卓版仍需升级 App 才会带上此修复。"
+      ]
+    },
+    {
+      "brief": "npm run testAll 暴露另一 agent 提交 c8cb67e8 的漏改（27 个测试文件）",
+      "detail": [
+        "c8cb67e8 把 sync 的 recalls 记录类型加了 String? memberId，但只改了部分 FakeApi 签名，27 个 widget 测试里的字面量仍是 `({int id, String messageId, int serverSequence})` → app analyze 30 error、全量 flutter test 直接加载失败（单跑 message_repository_test 是过的，所以当时没被发现）。",
+        "批量补齐这 27 个文件的字面量类型后 app analyze 0 issue、全量 430 通过。教训：以 `npm run testAll` 为准，单文件测试通过不代表全量可编译。"
+      ]
+    },
+    {
+      "brief": "验证",
+      "detail": "npm run testAll app / shared / cli / server 全绿（app 430 passed、shared 92、cli 28、server 7/7 含 sync_anchor）。"
+    },
+    {
+      "brief": "设计问答（为什么撤回不直接在 messages 表登记状态）",
+      "detail": [
+        "现在的撤回是服务端真删消息行 + recalls 只留元数据；墓碑是客户端本地的 deleted_at。这样服务端撤回后**不留任何密文**（隐私/存储最小化），代价是 MAX(seq) 会倒退 —— 已用 recalls 高水位补上。",
+        "若改成 messages 表留一行 status=recalled（清空 ciphertext/nonce），序号天然不倒退、召回也幂等；但要改 sync 过滤、回执 MAX(seq)、备份/审计等多处查询，风险更大，且仍需 recalls 做增量下发水位。",
+        "更稳的长期方案是 spaces 表上显式 next_sequence 计数器（与任何删行/保留期清理解耦）。本次不迁移 schema，等真要加数据保留期时再换。"
+      ]
+    },
+    {
+      "brief": "遗留",
+      "detail": [
+        "CLI/TUI 的本地 store 有自己的锚点与 sync（cli/lib/chat_core.dart:462），同样可能卡住，本次未做补洞。",
+        "对方 10 月初安卓版：需安装包含本次修复的版本才有补洞逻辑；服务端序号修复已保证不再产生新缺口。"
+      ]
+    }
+  ]
+}

@@ -26,6 +26,19 @@ class FakeApi extends ApiClient {
   /// 编排的 /space 通道列表（member 映射测试用）。
   List<SpaceEntrance> spaceEntrances = [];
 
+  /// 补洞用例（2026-12-07）：模拟"服务端按 seq 存着的消息"（key=server_sequence）。
+  /// 非空时 sync 走"按 after 过滤"的真实语义，不再消耗 [pages] 队列。
+  final Map<int, MessageEnvelope> messageAtSeq = {};
+
+  /// 补洞用例：服务端撤回标记（append-only，id 自增；按 id > afterRecall 返回）。
+  final List<({int id, String messageId, String? memberId, int serverSequence})> recallRows = [];
+
+  /// 每次 sync 的请求参数（断言"只补候选 seq、不整页重拉历史"）。
+  final List<({int after, int limit, int afterRecall})> syncRequests = [];
+
+  /// 让 sync 抛网络类异常（补洞失败重试用例）。
+  bool failSync = false;
+
   /// 是否让附件上传抛异常（模拟服务端 500 等上传失败）。
   bool failAttachmentUpload = false;
 
@@ -96,6 +109,25 @@ class FakeApi extends ApiClient {
     int limit = 100,
     int afterRecall = 0,
   }) async {
+    syncRequests.add((after: after, limit: limit, afterRecall: afterRecall));
+    if (failSync) throw Exception('sync failed');
+    // 补洞用例的服务端语义：按 seq 过滤（撤回标记照常下发）
+    if (messageAtSeq.isNotEmpty || recallRows.isNotEmpty) {
+      final seqs = messageAtSeq.keys.where((s) => s > after).toList()..sort();
+      final pageSeqs = seqs.take(limit).toList();
+      final recalls = recallRows.where((r) => r.id > afterRecall).toList();
+      return (
+        messages: [
+          for (final s in pageSeqs)
+            MessageEnvelope.fromJson({...messageAtSeq[s]!.toJson(), 'server_sequence': s}),
+        ],
+        attachmentsMeta: const <Map<String, dynamic>>[],
+        lastSequence: pageSeqs.isEmpty ? after : pageSeqs.last,
+        hasMore: seqs.length > limit,
+        recalls: recalls.take(500).toList(),
+        lastRecallId: recallRows.isEmpty ? 0 : recallRows.last.id,
+      );
+    }
     final page = pages.isEmpty
         ? (
             messages: <MessageEnvelope>[],
@@ -623,6 +655,94 @@ void main() {
         .get();
     expect(rows, isEmpty, reason: '对方撤回的未见消息不落占位行（保持现状隐私语义）');
     expect(await repo.lastRecallId, 2, reason: '水位照常推进');
+  });
+
+  test('补洞：锚点越过被复用的 seq 时补回那一条，不推进锚点、不重拉历史（2026-12-07）', () async {
+    final api = FakeApi();
+    final repo = makeRepo(api);
+    final m1 = await _makeEnv(spaceKey, 'peer', 'm-1', '一');
+    final m2 = await _makeEnv(spaceKey, 'peer', 'm-2', '二');
+    api.pages.add((messages: [m1, m2],
+        attachmentsMeta: const [], lastSequence: 2, hasMore: false,
+        recalls: const [], lastRecallId: 0));
+    repo.token = 'tok';
+    await repo.sync();
+    expect(await repo.lastSequence, 2, reason: '前提：本机锚点已到 2');
+
+    // 服务端：seq 2 上的 m-2 被撤回真删，随后一条新消息（m-3）复用了 seq 2
+    api.recallRows.add((id: 1, messageId: 'm-2', memberId: 'member-peer', serverSequence: 2));
+    api.messageAtSeq[2] = await _makeEnv(spaceKey, 'peer', 'm-3', '漏掉的那条');
+    api.syncRequests.clear();
+
+    expect(await repo.repairReusedSequences(), isTrue);
+
+    final ids = (await repo.history()).map((h) => h.env.messageId).toList();
+    expect(ids, contains('m-3'), reason: '复用了旧 seq 的新消息被精确补回');
+    expect(ids, contains('m-2'), reason: '本机原有消息不受影响（不重拉、不删行）');
+    expect(await repo.lastSequence, 2, reason: '补洞不推进锚点');
+    expect(api.syncRequests.any((r) => r.after == 1 && r.limit == 1), isTrue,
+        reason: '按候选 seq 精确补拉（after=seq-1, limit=1）');
+    expect(api.syncRequests.every((r) => r.limit <= 1), isTrue,
+        reason: '绝不整页重拉历史');
+  });
+
+  test('补洞幂等：标记后不再发请求、不重复插入', () async {
+    final api = FakeApi();
+    final repo = makeRepo(api);
+    final m1 = await _makeEnv(spaceKey, 'peer', 'm-1', '一');
+    api.pages.add((messages: [m1],
+        attachmentsMeta: const [], lastSequence: 1, hasMore: false,
+        recalls: const [], lastRecallId: 0));
+    repo.token = 'tok';
+    await repo.sync();
+
+    api.recallRows.add((id: 1, messageId: 'm-1', memberId: 'member-peer', serverSequence: 1));
+    api.messageAtSeq[1] = await _makeEnv(spaceKey, 'peer', 'm-2', '漏掉的');
+    expect(await repo.repairReusedSequences(), isTrue);
+    expect((await repo.history()).where((h) => h.env.messageId == 'm-2').length, 1);
+
+    api.syncRequests.clear();
+    expect(await repo.repairReusedSequences(), isTrue);
+    expect(api.syncRequests, isEmpty, reason: '已标记完成，不再发任何请求');
+    expect((await repo.history()).where((h) => h.env.messageId == 'm-2').length, 1,
+        reason: '重复调用不产生重复行');
+  });
+
+  test('补洞不碰本机已同步的消息：同 seq 的 message_id 已存在则跳过', () async {
+    final api = FakeApi();
+    final repo = makeRepo(api);
+    final mine = await _makeEnv(spaceKey, 'peer', 'm-1', '本机已有');
+    api.pages.add((messages: [mine],
+        attachmentsMeta: const [], lastSequence: 1, hasMore: false,
+        recalls: const [], lastRecallId: 0));
+    repo.token = 'tok';
+    await repo.sync();
+
+    // 候选 seq 1 上现存的就是本机已有那条 → 不该再落一行
+    api.recallRows.add((id: 1, messageId: 'm-1', memberId: 'member-peer', serverSequence: 1));
+    api.messageAtSeq[1] = mine;
+    expect(await repo.repairReusedSequences(), isTrue);
+    expect((await repo.history()).length, 1, reason: '按 message_id 去重');
+  });
+
+  test('补洞失败不置标记：下次进空间可重试', () async {
+    final api = FakeApi();
+    final repo = makeRepo(api);
+    final m1 = await _makeEnv(spaceKey, 'peer', 'm-1', '一');
+    api.pages.add((messages: [m1],
+        attachmentsMeta: const [], lastSequence: 1, hasMore: false,
+        recalls: const [], lastRecallId: 0));
+    repo.token = 'tok';
+    await repo.sync();
+
+    api.recallRows.add((id: 1, messageId: 'm-1', memberId: 'member-peer', serverSequence: 1));
+    api.messageAtSeq[1] = await _makeEnv(spaceKey, 'peer', 'm-2', '漏掉的');
+    api.failSync = true;
+    expect(await repo.repairReusedSequences(), isFalse, reason: '网络失败如实返回 false');
+
+    api.failSync = false;
+    expect(await repo.repairReusedSequences(), isTrue, reason: '失败未置标记，可重试成功');
+    expect((await repo.history()).map((h) => h.env.messageId), contains('m-2'));
   });
 
   test('锚点只前进不倒退：重复 sync 不重复计数', () async {
