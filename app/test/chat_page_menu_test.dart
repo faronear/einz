@@ -695,6 +695,53 @@ void main() {
     );
   });
 
+  testWidgets('外部路径（向导弹窗）清 PIN → 菜单开着也即时刷新「已设置 · 时长」行', (tester) async {
+    // 2026-12-07 老板实测：向导页弹窗清 PIN 后回聊天页，主菜单里锁屏码行
+    // 还挂着「已设置 · 时长」旧值——ChatPage 需监听执法器配置广播。
+    final db = LocalDatabase.forTesting(NativeDatabase.memory());
+    addTearDown(db.close);
+    final spaceKey = await generateSpaceKey();
+    await AppLockService(db).setPin('123456',
+        payload: AppLockPayload(
+          spaceKeyB64: base64Encode(spaceKey),
+          spaceId: 'space-demo',
+          entranceId: 'dev-a',
+          token: 'tok',
+        ));
+
+    await tester.pumpWidget(MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      locale: const Locale('zh'),
+      home: ChatPage(
+        spaceId: 'space-demo',
+        entranceId: 'dev-a',
+        spaceKey: spaceKey,
+        keyVersion: 1,
+        token: 'tok',
+        db: db,
+        api: _FakeApi(),
+        enableWs: false,
+      ),
+    ));
+    await tester.pump(const Duration(milliseconds: 300));
+
+    // 外部路径清 PIN（向导页弹窗：clearPackage 落盘 + showSetLockDialogFor
+    // 集中回报执法器）→ 广播后 ChatPage._hasPin 重查；随后再开菜单，
+    // 行应已不含「已设置 · 时长」尾缀（弹层内容在打开瞬间构建，打开中不刷新）
+    await AppLockService(db).clearPackage();
+    AppLockEnforcer.instance.setPinStatus(false);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byIcon(Icons.menu));
+    await tester.pumpAndSettle();
+    expect(
+      find.text(_zh.chatPagePinMenuValue(formatBurnDuration(kLockSeconds, _zh))),
+      findsNothing,
+      reason: '外部清 PIN 后菜单行应即时去掉「已设置 · 时长」尾缀',
+    );
+  });
+
   testWidgets('锁屏时长轴：拖到中点 + 两空提交（验老 PIN）→ 时长落盘且 PIN 不动', (WidgetTester tester) async {
     // 2026-10-19 起：时长也是锁配置的一部分，只调时长（新码两空）提交同样
     // 要验老 PIN（防他人短暂拿到手机把自动锁改到永不/极短）；通过才写盘。

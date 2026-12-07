@@ -1,0 +1,20 @@
+{
+  "utc": "20261207T142855.171672Z",
+  "time": "2026-12-07 22:28:55 +0800",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "修复：向导页清 PIN 后聊天页主菜单仍显示「锁屏码 已设置 · 时长」",
+      "detail": [
+        "老板实测：在向导页弹窗里清掉 PIN，回到聊天页开主菜单，锁屏码行还挂着「已设置 · 时长」旧值。",
+        "根因：b8d5f96f 的 configRevision 广播只被 LockAppBarButton（顶栏徽标）监听；聊天页主菜单那行由 ChatPage 自己的 _hasPin/_lockSeconds 渲染，而 ChatPage 不听广播——向导路径清 PIN 后它的状态变陈旧。",
+        "修法：ChatPage initState 监听 enforcer.configRevision（dispose 退订），广播时重查 PIN/时长。回环防护：_refreshPinStatus 内部只在状态真变时才落 setPinStatus；_loadLockSeconds 改为仅在 enforcer.lockSeconds != 新值时才回报 setSeconds（否则'广播→回报→广播'无限回环）。",
+        "测试语义注意：PopupMenu 的行在打开瞬间构建，打开期间不随 setState 刷新——回归用例按真实场景写：清 PIN（写库+回报执法器）→ 再开菜单 → 断言行已不含尾缀。菜单开着时清 PIN 的即时刷新属另一个议题（弹层架构使然）。",
+        "验证：analyze 0；新增回归 1 项，chat_page_menu/lock_app_bar_button/lock_idle/lock_background_resume/lock_timer/app_lock/lock_page/lock_page_keyboard/lock_dialog_width 共 98 项全过。"
+      ]
+    }
+  ]
+}

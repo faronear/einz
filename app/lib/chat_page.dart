@@ -1055,6 +1055,9 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
     _loadVoiceTranscriptSettings(); // 语音转写设置（方式+自动，方案 D'，更多设置里可改）
     _refreshPinStatus();
     _loadLockSeconds(); // 恢复用户自选的锁屏时长（默认 1 分钟；两个计时器共用）
+    // 锁配置可能在别处（向导页弹窗等）被改：执法器广播 → 重查，主菜单的
+    // 「锁屏码 已设置 · 时长」行才不会留旧值（2026-12-07 老板实测）
+    AppLockEnforcer.instance.configRevision.addListener(_onLockConfigChanged);
     // 前台无操作锁屏已上收根部（AppLockEnforcer，2026-12-07 方案 A）：交互信号由
     // main.dart 的根 Listener/滚动通知 + 本页输入框监听（打字）喂给 enforcer。
     if (!widget.isDemo) _refreshNotifyEmail(); // 菜单项「邮件通知」的当前值（拉不到就保持 null，不显示）
@@ -3136,7 +3139,21 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
     final seconds = await AppLockService(widget.db ?? LocalDatabase.shared).loadLockSeconds();
     if (!mounted) return;
     setState(() => _lockSeconds = seconds);
-    AppLockEnforcer.instance.setSeconds(seconds);
+    // 只在时长真的变了才回报：setSeconds 每次都广播 configRevision，
+    // 无条件回报会让"广播 → 本方法 → 回报 → 广播"成回环（2026-12-07）
+    if (AppLockEnforcer.instance.lockSeconds != seconds) {
+      AppLockEnforcer.instance.setSeconds(seconds);
+    }
+  }
+
+  /// 锁配置在别处（向导页弹窗等）被改：执法器广播 → 重查 PIN/时长，
+  /// 主菜单的「锁屏码 已设置 · 时长」行与顶栏徽标同步刷新。
+  /// _refreshPinStatus 内部只在状态真变时才落 setPinStatus（无广播回环）。
+  void _onLockConfigChanged() {
+    _refreshPinStatus();
+    if (AppLockEnforcer.instance.lockSeconds != _lockSeconds) {
+      _loadLockSeconds();
+    }
   }
 
   /// 「邮件通知」菜单项右侧的当前值（没设置/没拉到 → null，不显示）。
@@ -6265,6 +6282,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
     _notifyTicker?.cancel(); // 邮件通知"待确认"期间的那一路轮询
     _recordTimer?.cancel();
     _input.removeListener(_onInputInteraction);
+    AppLockEnforcer.instance.configRevision.removeListener(_onLockConfigChanged);
     _highlightTimer?.cancel(); // 跳转高亮定时清除（防 dispose 后 setState）
     _ampSub?.cancel();
     serverRevision.removeListener(_onServerChanged);
