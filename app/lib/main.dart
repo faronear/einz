@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:einz_shared/einz_shared.dart' show onDnsPoisonDetected;
 
 import 'brand_logo.dart';
+import 'app_lock_enforcer.dart';
 import 'chat_entry.dart';
 import 'data/app_lock.dart';
 import 'data/dns_poison_notice.dart';
@@ -74,6 +75,9 @@ class _EinzAppState extends State<EinzApp> {
     _initLocale();
     // 语言切换（聊天页 🌐）即时生效
     localeNotifier.addListener(_onLocaleChanged);
+    // 根部锁屏执法器（2026-12-07 方案 A）：闲置计时/后台重锁不再依赖 ChatPage，
+    // 到点在根 Navigator 上盖 LockPage——向导、任何弹窗/弹层上都照锁。
+    AppLockEnforcer.instance.start();
   }
 
   @override
@@ -100,6 +104,25 @@ class _EinzAppState extends State<EinzApp> {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Einz',
+      // 根部锁屏执法器用它抓根 Navigator push 锁屏覆盖页
+      navigatorKey: AppLockEnforcer.navigatorKey,
+      // 根部交互信号（2026-12-07 方案 A）：点/滑由根 Listener 抓（含二级页、
+      // 弹窗、弹层——都在 Navigator 之上），滚轮/触控板滚动由滚动通知抓（指针
+      // 事件抓不到滚轮）。打字没有指针事件，由 ChatPage 的输入框监听补喂。
+      builder: (context, child) {
+        child = NotificationListener<ScrollUpdateNotification>(
+          onNotification: (_) {
+            AppLockEnforcer.instance.notifyInteraction();
+            return false;
+          },
+          child: Listener(
+            behavior: HitTestBehavior.translucent,
+            onPointerDown: (_) => AppLockEnforcer.instance.notifyInteraction(),
+            child: child!,
+          ),
+        );
+        return child;
+      },
       // 关掉 Flutter 默认的 DEBUG 角标（右上角斜条）：该角标只是 debug 模式
       // 提示，正式 App Store 截图/提审不允许出现（有被拒先例）；
       // debug 与正式包的其他差异（性能、断言）不受影响。

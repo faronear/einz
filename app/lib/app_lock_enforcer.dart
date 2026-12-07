@@ -1,0 +1,186 @@
+/// 根部锁屏执法器（2026-12-07，方案 A）：
+///
+/// 此前锁屏逻辑（前台闲置计时 + 后台超时重锁）全部住在 ChatPage 里，且到点时
+/// "被弹层/二级页盖着就重排新窗口不硬锁"——后果：进入向导、停留在任何以路由
+/// 形式弹出的弹窗（含"验证锁屏码"）上都**永不锁屏**，他人点返回即可看到聊天
+/// 历史（老板 2026-12-07 实测报的安全洞）。本类把执法上收到 App 根部：
+///
+/// - 闲置计时 + 生命周期监听（WidgetsBindingObserver）都挂在这里，与页面无关；
+/// - 到点直接在**根 Navigator**（[navigatorKey]）push `LockPage(asOverlay:
+///   canDismiss:false)`，无论当前是聊天页、向导还是任何弹窗/弹层，一律盖住；
+/// - 交互信号由 main.dart 在 MaterialApp.builder 里包的根 Listener（点/滑）
+///   + NotificationListener（滚轮滚动）喂给 [notifyInteraction]；打字仍由
+///   ChatPage 的输入框监听补喂（软键盘输入没有指针事件）；
+/// - 通话中不锁：[held]（ChatPage 按通话状态翻转）；
+/// - 没设锁屏码不锁（老板 2026-09-20 硬规则）：[setPinStatus] 由 PIN 状态
+///   确定处（ChatPage._refreshPinStatus / SetupPage 首设）回报。
+///
+/// 推翻 2026-10-17 的"被盖着不硬锁、重排新窗口"决定：那个取向只考虑了
+/// 体验，同时是个安全洞——任何人停在弹层里即可无限期绕过自动锁。
+library;
+
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+
+import 'data/app_lock.dart';
+import 'data/local_database.dart';
+import 'data/lock_timer.dart';
+import 'lock_page.dart';
+
+/// 根部锁屏执法器（单例：一个 App 只有一个根 Navigator / 一份计时）。
+class AppLockEnforcer with WidgetsBindingObserver {
+  AppLockEnforcer._();
+
+  static final AppLockEnforcer instance = AppLockEnforcer._();
+
+  /// 根 Navigator：main.dart 的 MaterialApp.navigatorKey 传入本 key，
+  /// 到点锁屏从这里 push，盖住当前任何页面/弹窗/弹层。
+  static final GlobalKey<NavigatorState> navigatorKey =
+      GlobalKey<NavigatorState>(debugLabel: 'lockEnforcer');
+
+  final LockTimer _lockTimer = LockTimer();
+  Timer? _idleTimer;
+  bool _overlayShown = false; // 锁屏覆盖页是否已 push（防重复 push 竞态）
+  bool _appResumed = true;
+  bool _started = false;
+
+  LocalDatabase? _db;
+
+  /// 本机是否已设置锁屏码。由 PIN 状态确定处回报（[setPinStatus]）；
+  /// start 时异步自查一次兜底。
+  bool _hasPin = false;
+
+  /// 通话保持豁免：通话中（贴耳息屏）不自动锁。ChatPage 按通话状态翻转。
+  bool held = false;
+
+  /// 前台无操作阈值（秒），与后台锁共用一个用户自选值。
+  int lockSeconds = kLockSeconds;
+
+  /// 启动执法：挂生命周期监听 + 读用户自选时长 + 自查 PIN 状态。
+  /// 幂等（重复调用无害）。
+  void start({LocalDatabase? db}) {
+    _db = db;
+    if (_started) return;
+    _started = true;
+    WidgetsBinding.instance.addObserver(this);
+    final state = WidgetsBinding.instance.lifecycleState;
+    // 未知（启动极早期/测试环境未发过生命周期事件）按前台算：第一个真实的
+    // 生命周期回调会立即校正，宁在启动一瞬多锁一次，不可默认不锁。
+    _appResumed =
+        state == null || state == AppLifecycleState.resumed;
+    _loadSeconds();
+    _loadPinStatus();
+    _arm();
+  }
+
+  /// 仅测试用：清空全部内部状态（单例跨测试互染）。
+  void resetForTest() {
+    if (_started) WidgetsBinding.instance.removeObserver(this);
+    _started = false;
+    _idleTimer?.cancel();
+    _idleTimer = null;
+    _overlayShown = false;
+    _appResumed = true;
+    held = false;
+    _hasPin = false;
+    lockSeconds = kLockSeconds;
+    _lockTimer.clear();
+  }
+
+  Future<void> _loadSeconds() async {
+    final seconds = await AppLockService(_db ?? LocalDatabase.shared)
+        .loadLockSeconds();
+    lockSeconds = seconds;
+    _lockTimer.backgroundLockSeconds = seconds;
+    _arm(); // 阈值可能变了：重排当前窗口
+  }
+
+  Future<void> _loadPinStatus() async {
+    final has = await AppLockService(_db ?? LocalDatabase.shared).isSetup;
+    _hasPin = has;
+    _arm();
+  }
+
+  /// PIN 状态确定/变化（聊天页刷新、向导首设、清除）时回报。
+  void setPinStatus(bool has) {
+    _hasPin = has;
+    _arm();
+  }
+
+  /// 用户自选时长变化（「设置锁屏码」弹窗的滚动轴写入）时回报。
+  void setSeconds(int seconds) {
+    lockSeconds = seconds;
+    _lockTimer.backgroundLockSeconds = seconds;
+    _arm();
+  }
+
+  /// 交互信号（点/滑/滚/打字）：重排闲置窗口到"现在+lockSeconds"。
+  void notifyInteraction() {
+    _arm();
+  }
+
+  /// 立即锁屏（聊天页顶栏按钮等手动锁入口）。
+  void lockNow() {
+    _pushOverlay();
+  }
+
+  /// 安排/重排 idle 计时器。不满足锁条件时直接清掉（不排）。
+  void _arm() {
+    _idleTimer?.cancel();
+    _idleTimer = null;
+    if (!_started) return;
+    if (!_hasPin) return; // 没设 PIN 不锁（与后台锁同一条硬规则）
+    if (!_appResumed) return; // 后台中：交给后台锁路径，回前台再排
+    if (held) return; // 通话中不锁
+    if (_overlayShown) return; // 锁屏已盖着：等解锁 pop 再排
+    _idleTimer = Timer(Duration(seconds: lockSeconds), _fire);
+  }
+
+  void _fire() {
+    // 兜底复查：布防后才进通话（held 翻转不重排旧 Timer）的，到点也不锁；
+    // 通话结束后由 notifyInteraction 重排新窗口。
+    if (held) return;
+    _pushOverlay();
+  }
+
+  void _pushOverlay() {
+    if (_overlayShown) return;
+    final navigator = navigatorKey.currentState;
+    if (navigator == null) return;
+    _overlayShown = true;
+    _idleTimer?.cancel(); // 锁屏盖着期间不计时
+    _idleTimer = null;
+    navigator
+        .push(MaterialPageRoute(
+            builder: (_) => const LockPage(asOverlay: true, canDismiss: false)))
+        .whenComplete(() {
+      _overlayShown = false;
+      _arm(); // 解锁成功：重新计时，给一个完整的新窗口
+    });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final wasResumed = _appResumed;
+    _appResumed = state == AppLifecycleState.resumed;
+    if (wasResumed && state != AppLifecycleState.resumed) {
+      // 出向前台：记录后台开始时刻（paused 才算真正离开，2026-10-17 的教训：
+      // iOS 回前台序列 inactive→resumed，把 inactive 也记时会覆写后台开始时刻
+      // → 永不锁）。同时停掉 idle 计时，后台由后台锁接管。
+      _lockTimer.recordBackgrounded(DateTime.now());
+      _idleTimer?.cancel();
+      _idleTimer = null;
+      return;
+    }
+    if (state == AppLifecycleState.resumed) {
+      final relock = _lockTimer.shouldRelock(now: DateTime.now());
+      _lockTimer.clear();
+      if (relock && _hasPin) {
+        _pushOverlay();
+        return;
+      }
+      _arm(); // 未超时回前台：给一个完整的 idle 窗口
+    }
+  }
+}

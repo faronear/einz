@@ -1,0 +1,21 @@
+{
+  "utc": "20261207T091026.293329Z",
+  "time": "2026-12-07 17:10:26 +0800",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "修复锁屏安全洞：向导/弹窗/弹层上永不自动锁屏",
+      "detail": [
+        "老板实测报的 bug：从聊天页进向导后停留、或停在以路由形式弹出的弹窗（含'验证锁屏码'）上，无论多久都不自动锁屏；他人点返回即可看到聊天历史。有的弹层会锁、有的不会，看似无规律——实际按弹层实现方式分：Overlay 式（无路由）照锁，路由式（showDialog/showModalBottomSheet/整页 push）全漏。",
+        "根因：锁屏执法（前台闲置计时 + 后台超时重锁）全部住在 ChatPage 局部，_fireIdleLock 里 'ModalRoute.isCurrent != true → 只重排不硬锁'（2026-10-17 评审定的体验取向），被任何路由盖住即永不锁。",
+        "修法（方案 A，老板 2026-12-07 选定）：锁屏执法上收根部。新建 lib/app_lock_enforcer.dart 单例 AppLockEnforcer：WidgetsBindingObserver（后台计时只认 paused 出向，回前台超阈值→根 Navigator push LockPage(asOverlay,canDismiss:false)）+ idle 一次性 Timer；MaterialApp 挂 navigatorKey=AppLockEnforcer.navigatorKey，builder 里包根 Listener（点/滑）+ ScrollNotification（滚轮）喂交互信号，打字由 ChatPage 输入框监听补喂。",
+        "豁免口：无 PIN 不锁（setPinStatus 由 ChatPage._refreshPinStatus 回报）；通话中不锁（held 由 ChatPage 通话状态翻转，_fire 兜底复查——布防后才进通话的旧 Timer 到点也不锁）；时长 setSeconds/setPinStatus 即时生效并重排。这条推翻 2026-10-17 的'被盖着不硬锁'决定（当时只考虑体验，实际是安全洞）。",
+        "ChatPage 拆除：_lockTimer/_idleTimer/_lockOverlayShown/_armIdleLock/_fireIdleLock/_pushLockOverlay 全删；生命周期回调只留 WS 断连/回连、补同步、补报已读；手动锁 _lockNow 改走 enforcer.lockNow()；向导（2026-10-19 起）无 PIN 步骤，SetupPage 无需接线。",
+        "测试：lock_idle_test 改挂执法器并新增 3 个安全洞回归（整页路由盖住照锁、路由式弹窗盖住照锁、通话 held 不锁/结束恢复）；lock_background_resume_test/chat_page_menu_test 手动锁用例补 navigatorKey+start；enforcer 加 resetForTest（单例跨测试互染 + 测试末尾挂起 Timer 会触发 '!timersPending' 断言，未锁用例须复位）。锁相关 30 项全过，analyze 0。"
+      ]
+    }
+  ]
+}

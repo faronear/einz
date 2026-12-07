@@ -1,20 +1,25 @@
-// 回归：设 PIN 后，前台闲置超过默认锁屏时长（无点/滑/打字）必须弹覆盖锁屏。
+// 回归：设 PIN 后，前台闲置超过锁屏时长（无点/滑/打字）必须弹覆盖锁屏。
 //
-// 实现（chat_page.dart _armIdleLock）：一次性 Timer 每次交互重排到
-// "现在+kLockSeconds"，Timer 由测试的 FakeAsync 逻辑时钟驱动，所以这里直接
-// tester.pump 推进即可，无需 runAsync 实睡（对比 lock_background_resume_test）。
+// 2026-12-07 方案 A：计时/触发已上收根部 AppLockEnforcer（单例）。idle Timer
+// 由测试的 FakeAsync 逻辑时钟驱动，tester.pump 推进即可，无需 runAsync 实睡。
 // 时长全部以 kLockSeconds 表达（默认 60s，2026-10-27 由 30 秒改来），默认值
 // 再调也不破测试。
 //
-// 覆盖三个场景：
+// 覆盖场景：
 // 1. 闲置到阈值 → 弹严格锁屏（canDismiss=false，无返回箭头）；
 // 2. 闲置中有交互（pointer 事件）→ 重排，不锁；
-// 3. 没设 PIN → 永不锁。
+// 3. 没设 PIN → 永不锁；
+// 4. **被整页路由（向导）盖着 → 照锁**（老板 2026-12-07 安全洞回归：原
+//    ChatPage 局部实现在被盖着时只重排不锁，停在向导上永不锁屏）；
+// 5. **被弹窗/弹层盖着 → 照锁**（同上：路由式对话框盖住也不漏）；
+// 6. 通话中（held）→ 不锁；通话结束 → 恢复计时。
+import 'dart:async';
 import 'dart:convert';
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:einz/app_lock_enforcer.dart';
 import 'package:einz/chat_page.dart';
 import 'package:einz/data/app_lock.dart';
 import 'package:einz/data/local_database.dart';
@@ -44,7 +49,9 @@ Future<LocalDatabase> _pumpChat(WidgetTester tester,
     await lock.savePlain(plain);
     await lock.setPin('123456', payload: plain);
   }
+  AppLockEnforcer.instance.start(db: db);
   await tester.pumpWidget(MaterialApp(
+    navigatorKey: AppLockEnforcer.navigatorKey,
     localizationsDelegates: AppLocalizations.localizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
     locale: const Locale('zh'),
@@ -67,6 +74,10 @@ void main() {
   setUp(() {
     FlutterSecureStorage.setMockInitialValues({});
     VaultSession.publish(null);
+    AppLockEnforcer.instance.resetForTest();
+    // 测试结束时执法器的 idle Timer 可能还挂着（未到点/未锁的用例）：
+    // 复位掉，避免 "Timer is still pending" 断言失败。
+    addTearDown(AppLockEnforcer.instance.resetForTest);
   });
 
   testWidgets('前台闲置达到默认时长 → 弹严格锁屏', (tester) async {
@@ -110,4 +121,60 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(LockPage), findsNothing);
   });
+
+  testWidgets('被整页路由（向导）盖着 → 闲置到点照锁（安全洞回归）', (tester) async {
+    final db = await _pumpChat(tester, withPin: true);
+    addTearDown(db.close);
+
+    // 模拟从聊天页进入向导：ChatPage 被整页路由盖住（原实现在这条路径上
+    // 因 ModalRoute.isCurrent=false 只重排不锁，向导上停留永不锁屏）
+    unawaited(Navigator.of(testStateContext(tester))
+        .push(MaterialPageRoute(builder: (_) => const Scaffold())));
+    await tester.pumpAndSettle();
+
+    await tester.pump(const Duration(seconds: kLockSeconds + 1));
+    await tester.pumpAndSettle();
+    expect(find.byType(LockPage), findsOneWidget,
+        reason: '被整页路由盖着也必须照锁（2026-12-07 安全洞）');
+  });
+
+  testWidgets('被路由式弹窗盖着（如验证锁屏码）→ 闲置到点照锁（安全洞回归）', (tester) async {
+    final db = await _pumpChat(tester, withPin: true);
+    addTearDown(db.close);
+
+    unawaited(showDialog<void>(
+      context: testStateContext(tester),
+      builder: (_) => const AlertDialog(title: Text('弹窗占位')),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text('弹窗占位'), findsOneWidget);
+
+    await tester.pump(const Duration(seconds: kLockSeconds + 1));
+    await tester.pumpAndSettle();
+    expect(find.byType(LockPage), findsOneWidget,
+        reason: '被路由式弹窗盖着也必须照锁（2026-12-07 安全洞）');
+  });
+
+  testWidgets('通话中不锁；通话结束恢复计时', (tester) async {
+    final db = await _pumpChat(tester, withPin: true);
+    addTearDown(db.close);
+
+    AppLockEnforcer.instance.held = true;
+    await tester.pump(const Duration(seconds: kLockSeconds + 5));
+    await tester.pumpAndSettle();
+    expect(find.byType(LockPage), findsNothing);
+
+    // 通话结束（ChatPage 按通话状态翻转 held 并重排）→ 给完整新窗口后照锁
+    AppLockEnforcer.instance.held = false;
+    AppLockEnforcer.instance.notifyInteraction();
+    await tester.pump(const Duration(seconds: kLockSeconds - 1));
+    expect(find.byType(LockPage), findsNothing);
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+    expect(find.byType(LockPage), findsOneWidget);
+  });
 }
+
+/// 测试里拿 Navigator 的便捷入口：MaterialApp 挂了执法器的根 key。
+BuildContext testStateContext(WidgetTester tester) =>
+    AppLockEnforcer.navigatorKey.currentState!.context;

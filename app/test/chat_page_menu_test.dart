@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:einz/brand_logo.dart';
+import 'package:einz/app_lock_enforcer.dart';
 import 'package:einz/widgets/about_sheet.dart';
 import 'package:einz/chat_page.dart';
 import 'package:einz/data/app_lock.dart';
@@ -1637,7 +1638,9 @@ void main() {
           token: 'tok',
         ));
 
+    // 锁屏执法已上收根部（2026-12-07 方案 A）：lockNow 走根 Navigator
     await tester.pumpWidget(MaterialApp(
+      navigatorKey: AppLockEnforcer.navigatorKey,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       locale: const Locale('zh'),

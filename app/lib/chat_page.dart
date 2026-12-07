@@ -30,6 +30,7 @@ import 'package:video_thumbnail/video_thumbnail.dart';
 
 import 'widgets/about_sheet.dart';
 import 'widgets/cancel_button.dart';
+import 'app_lock_enforcer.dart';
 import 'brand_logo.dart';
 import 'widgets/burn_duration_sheet.dart';
 import 'widgets/version_gate.dart';
@@ -56,7 +57,6 @@ import 'data/ui_style_settings.dart';
 import 'data/ws_realtime_service.dart';
 import 'data/voice_call_service.dart';
 import 'l10n/app_localizations.dart';
-import 'lock_page.dart';
 import 'setup_page.dart';
 import 'voice_call_sheet.dart';
 import 'widgets/reset_entrance.dart';
@@ -312,20 +312,13 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
   late final SpaceSession _session;
   final _input = TextEditingController();
   final _inputFocusNode = FocusNode(); // 回车发送后重新聚焦（与图标发送一致保持焦点）
-  final _lockTimer = LockTimer();
-  // —— 锁屏（前台无操作 + 后台超时，共用一个用户可调阈值）——
-  // 阈值默认 kLockSeconds；initState 异步读用户自选值（AppLockService.loadLockSeconds，
-  // 「设置锁屏码」弹窗的滚动轴写入）后回填 _lockSeconds / _lockTimer 并重排。
+  // —— 锁屏 ——
+  // 闲置计时/后台重锁已于 2026-12-07（方案 A）上收到根部 AppLockEnforcer：
+  // 被向导/弹窗/弹层盖着时 ChatPage 的计时器永远"重排不硬锁"，成了安全洞。
+  // 本页只保留：PIN 状态/自选时长的回报（enforcer.setPinStatus/setSeconds）、
+  // 打字交互补喂（enforcer.notifyInteraction）与手动锁入口（_lockNow）。
+  // _lockSeconds 仅作锁屏码弹窗时长轴的初始值/顶栏展示。
   int _lockSeconds = kLockSeconds;
-  // 前台无操作锁屏：超过阈值没任何交互（点/滑/滚/打字）也进锁屏。
-  // 一次性 Timer：每次交互 cancel+重排到"现在+阈值"；空闲时 Timer 睡着零唤醒，
-  // 且用 Dart 逻辑时钟，widget 测试可 tester.pump(30s) 推进（无需 runAsync 实睡）。
-  // 「聊天页在栈顶」用 ModalRoute.isCurrent 判（真实路由状态），**不用** FocusNode
-  // hasFocus——后者只在焦点链经过本子树时为 true，手机上无输入焦点时恒 false，
-  // 会漏锁。到点若被弹层/锁屏盖着：不硬锁，重排一个新窗口（关掉弹层后最多
-  // 30s 内必锁，安全方向不变）。锁屏页 pop 回聊天（Future 完成）重排新窗口。
-  Timer? _idleTimer; // 一次性：每次交互重排到"现在+kLockSeconds"，空闲时睡着零唤醒
-  bool _lockOverlayShown = false; // 锁屏覆盖页是否已 push（防重复 push 竞态）
   // 插件懒构造：AudioRecorder()/AudioPlayer() 构造即触发原生平台通道，
   // 仅在实际录音/播放时才实例化（widget 测试环境无原生实现，渲染路径不触碰）。
   AudioRecorder? _recorder;
@@ -1060,11 +1053,8 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
     _loadVoiceTranscriptSettings(); // 语音转写设置（方式+自动，方案 D'，更多设置里可改）
     _refreshPinStatus();
     _loadLockSeconds(); // 恢复用户自选的锁屏时长（默认 1 分钟；两个计时器共用）
-    // 前台无操作锁屏：一次性 Timer，每次交互重排到"现在+阈值"（见 _armIdleLock）。
-    // 交互信号由 build 根的 Listener（点/滑）+ 滚动通知（滚轮）+ 输入框监听（打字）
-    // 喂给 _armIdleLock；解锁/关弹层 pop 回聊天时由 push Future（_pushLockOverlay）
-    // 重排。
-    _armIdleLock();
+    // 前台无操作锁屏已上收根部（AppLockEnforcer，2026-12-07 方案 A）：交互信号由
+    // main.dart 的根 Listener/滚动通知 + 本页输入框监听（打字）喂给 enforcer。
     if (!widget.isDemo) _refreshNotifyEmail(); // 菜单项「邮件通知」的当前值（拉不到就保持 null，不显示）
     // 首帧同步取值（同进程内延续上次选择，避免首帧 LateInitializationError），
     // 随后用持久化值校正（_loadUiStyle 异步）
@@ -1105,6 +1095,13 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
     final call = _voiceCall;
     final s = call?.state.value;
     if (call == null || s == null) return;
+    // 通话保持豁免：通话中（贴耳息屏）根部锁屏执法器不自动锁（同原
+    // _armIdleLock 的"通话中不锁"）。结束后恢复计时并给完整新窗口。
+    final inCall = s.inCall;
+    if (AppLockEnforcer.instance.held != inCall) {
+      AppLockEnforcer.instance.held = inCall;
+      AppLockEnforcer.instance.notifyInteraction();
+    }
     final shouldShow =
         s.phase == VoiceCallPhase.calling || s.phase == VoiceCallPhase.ringing;
     if (!shouldShow || _callSheetShown) return;
@@ -3149,20 +3146,19 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
     final has = await AppLockService(widget.db ?? LocalDatabase.shared).isSetup;
     if (!mounted || has == _hasPin) return;
     setState(() => _hasPin = has);
-    // PIN 状态刚确定（如 initState 首读完成）→ 重排 idle 计时器：
-    // 设了 PIN 才开始计（_armIdleLock 内会判 _hasPin），没设则清空
-    _armIdleLock();
+    // PIN 状态刚确定（如 initState 首读完成）→ 回报根部锁屏执法器：
+    // 设了 PIN 才开始计闲置/后台锁，清除后彻底停锁
+    AppLockEnforcer.instance.setPinStatus(has);
   }
 
   /// 恢复用户自选的锁屏时长（「设置锁屏码」弹窗的滚动轴写入；默认 1 分钟）。
-  /// 前台闲置锁与后台锁共用同一阈值：回填 [_lockSeconds]（idle Timer 下次重排生效）
-  /// 与 [_lockTimer.backgroundLockSeconds]（回前台判定即时生效），并重排 idle。
+  /// 前台闲置锁与后台锁共用同一阈值：本页只留展示用 [_lockSeconds]，
+  /// 真正的计时阈值在根部 AppLockEnforcer（setSeconds 即时生效并重排）。
   Future<void> _loadLockSeconds() async {
     final seconds = await AppLockService(widget.db ?? LocalDatabase.shared).loadLockSeconds();
     if (!mounted) return;
     setState(() => _lockSeconds = seconds);
-    _lockTimer.backgroundLockSeconds = seconds;
-    _armIdleLock();
+    AppLockEnforcer.instance.setSeconds(seconds);
   }
 
   /// 「邮件通知」菜单项右侧的当前值（没设置/没拉到 → null，不显示）。
@@ -6290,7 +6286,6 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
     _peerTicker?.cancel();
     _notifyTicker?.cancel(); // 邮件通知"待确认"期间的那一路轮询
     _recordTimer?.cancel();
-    _idleTimer?.cancel(); // 前台无操作锁屏
     _input.removeListener(_onInputInteraction);
     _highlightTimer?.cancel(); // 跳转高亮定时清除（防 dispose 后 setState）
     _ampSub?.cancel();
@@ -6320,34 +6315,17 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
   /// canDismiss=false：返回手势/返回键都被挡，必须输对锁屏码才能回聊天
   /// （老板 2026-09-16 要求"强化安全性"）。
   void _lockNow() {
-    _pushLockOverlay();
+    AppLockEnforcer.instance.lockNow();
   }
 
-  /// App 生命周期：切后台记时，回前台超过阈值 → 覆盖锁屏（保留聊天页状态）。
+  /// App 生命周期：进后台主动断 WS（离线可见性），回前台接回并补同步/补报已读。
   ///
-  /// **计时认「离开 resumed」**（inactive/hidden/paused 出向都记，2026-10-17 评审）：
-  /// 只认 paused 会漏掉 iOS app 切换器/通知下拉等「只到 inactive、不到 paused」的
-  /// 覆盖路径——聊天界面躺在切换器快照里几小时，回来却不用输 PIN（安全绕过）。
-  /// 而 iOS 回前台序列 `paused → inactive → resumed` 里**回程的 inactive 不可再
-  /// 记**（老板 2026-10-17 实测 bug：它会把后台开始时刻覆写成"刚回来"→ 永不锁），
-  /// 用 `_wasResumed` 区分：出向（之前还在前台）记、回程（之前已离场）不记。
-  ///
-  /// 两条硬规则（老板 2026-09-20 实测报的 bug）：
-  /// 1. **没设锁屏码就不要锁**：`_hasPin=false` 时锁屏页只会显示"尚未设置锁屏码"
-  ///    提示页，既没意义又让人以为 App 出了问题——直接不锁，并照常补报已读。
-  /// 2. **锁上就不能一点退回**：原先走的是默认 `canDismiss: true`，覆盖锁屏左上角
-  ///    有返回箭头、点一下就绕过锁屏回到对话（安全漏洞）。改 `canDismiss: false`
-  ///    与手动锁屏同口径：必须输对 PIN 才回聊天。
+  /// 后台超时重锁已上收根部 AppLockEnforcer（2026-12-07 方案 A），本回调只管
+  /// WS/同步/回执这些"页面职责"。
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    final wasResumed = _appResumed;
     _appResumed = state == AppLifecycleState.resumed; // 回执：只有前台才允许标已读
-    if (wasResumed && state != AppLifecycleState.resumed) {
-      // 出向前台：记录后台开始时刻（含 app 切换器/通知下拉/息屏等一切覆盖路径）
-      _lockTimer.recordBackgrounded(DateTime.now());
-      // idle 锁计时器同步停掉：后台由后台锁接管，避免到点在后台触发
-      _idleTimer?.cancel();
-      _idleTimer = null;
+    if (state != AppLifecycleState.resumed) {
       // 进后台（含息屏）：**主动**断开 WS，让对端几秒内就看到离线。
       // 不这么做的话要等服务端的 30s 心跳超时、再等对端 30s 轮询，最长约 90 秒里
       // 对方还以为你在线（老板 2026-09-26）。
@@ -6376,94 +6354,33 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
       unawaited(_refreshOtherUnread());
       // 邮件通知：确认链接是在 App 外面（浏览器）点的，回前台正是最该重查的时刻
       unawaited(_refreshNotifyEmail());
-      final relock = _lockTimer.shouldRelock(now: DateTime.now());
-      _lockTimer.clear();
-      // 不需要锁的两条路径：没离开够久（用户一直在看）、或本机压根没设锁屏码。
-      // 两种都照常补报已读——别把"未超时不锁"顺手吞掉（原逻辑就在这个分支里报已读）
-      if (!relock || !_hasPin || !mounted) {
-        _scheduleReadReport();
-        // 前台无操作锁屏：回到前台重新计时（给一个完整的 idle 窗口）
-        _armIdleLock();
-        return;
-      }
-      _pushLockOverlay();
+      // 后台超时是否重锁由根部 AppLockEnforcer 判定并 push 覆盖锁屏；这里
+      // 照常补报已读（别把"未超时不锁"顺手吞掉，原逻辑就在这个分支里报已读）
+      _scheduleReadReport();
     }
   }
 
   // ==================== 前台无操作锁屏（老板 2026-10-17）====================
-  // 一直前台亮屏、但超过 [kLockSeconds] 秒没任何交互（点/滑/滚/打字）也进锁屏。
-  // 与后台锁共用同一阈值（kLockSeconds，将来统一做成用户可调菜单项）。
-  //
-  // 用「一次性 Timer + 每次交互重排」而非周期 Timer：
-  //  · 空闲时 Timer 睡着，零唤醒——比每秒醒一次查墙钟更省资源（老板关注点）；
-  //  · 用 Dart 逻辑时钟（Timer 由 FakeAsync 驱动），widget 测试可直接
-  //    tester.pump(Duration(seconds: 30)) 推进到触发点，无需 runAsync 实睡。
-  // 交互信号：build 根的 Listener（点/滑/拖，onPointerDown）+ 根 ScrollNotification
-  //（桌面滚轮/触控板滚动，不产生 pointer down）+ 输入框控制器监听（打字）。
-  // 「在栈顶」信号：ModalRoute.isCurrent（真实路由状态），**不用** FocusNode
-  // hasFocus——后者只在焦点链经过本子树时为 true，手机上无输入焦点时恒 false，
-  // 会漏锁（2026-10-17 评审揪出）。到点若被弹层/锁屏盖着：不硬锁，重排一个
-  // 新窗口——关掉弹层后最多 30s 内必锁，安全方向不变，也免去弹层期间误锁。
-  // 锁屏页 pop 回聊天：push Future 完成（_pushLockOverlay）重排新窗口。
-
-  /// 安排/重排 idle 锁屏计时器到"现在+[kLockSeconds]"。交互、回前台、解锁回
-  /// 聊天、PIN 状态确定后都调它。不满足锁条件时直接清掉计时器（不排）。
-  void _armIdleLock() {
-    _idleTimer?.cancel();
-    _idleTimer = null;
-    if (!_hasPin) return; // 没设 PIN 不锁（与后台锁同一条硬规则）
-    if (!_appResumed) return; // 后台中：交给后台锁路径，回前台再排
-    if (_voiceCall?.state.value.inCall == true) return; // 通话中不锁
-    if (_lockOverlayShown) return; // 锁屏已盖着：等解锁 pop 再排
-    _idleTimer = Timer(Duration(seconds: _lockSeconds), _fireIdleLock);
-  }
+  // 计时与触发已上收根部 AppLockEnforcer（2026-12-07 方案 A：被弹层/二级页
+  // 盖着也照锁，修"停在弹窗上永不锁屏"的安全洞）。本页只留交互信号转发：
+  // 点/滑/滚由 build 根的 Listener/滚动通知喂 enforcer，打字由输入框监听补喂
+  //（软键盘输入没有指针事件）。
 
   /// 交互信号刷新：点/滑/拖都走这里（build 根 Listener）。滚动走
-  /// [_onScrollInteraction]，打字走 [_onInputInteraction]，都落到 _armIdleLock。
+  /// [_onScrollInteraction]，打字走 [_onInputInteraction]，都落到 enforcer。
   void _onPointerInteraction() {
-    _armIdleLock();
+    AppLockEnforcer.instance.notifyInteraction();
   }
 
   /// 滚动（桌面滚轮/触控板、移动端惯性滚动）也算交互——只看消息列表持续滚动
   /// 的用户不该被锁。
   void _onScrollInteraction() {
-    _armIdleLock();
+    AppLockEnforcer.instance.notifyInteraction();
   }
 
   /// 输入框文本变化 → 也算交互（打字）。
   void _onInputInteraction() {
-    _armIdleLock();
-  }
-
-  /// 推严格锁屏覆盖页（手动锁/后台锁/idle 锁共用入口）。防重复 push 竞态；
-  /// pop 回聊天（解锁成功）后重排 idle 计时，给一个完整的新窗口。
-  void _pushLockOverlay() {
-    if (_lockOverlayShown) return;
-    _lockOverlayShown = true;
-    _idleTimer?.cancel(); // 锁屏盖着期间不计时
-    _idleTimer = null;
-    Navigator.of(context)
-        .push(MaterialPageRoute(
-            builder: (_) => const LockPage(asOverlay: true, canDismiss: false)))
-        .whenComplete(() {
-      _lockOverlayShown = false;
-      _armIdleLock(); // 解锁成功回到聊天：重新计时
-    });
-  }
-
-  /// 到点触发：前置条件在 _armIdleLock 已挡过；这里兜底复查"期间状态是否变了"
-  ///（如来电、被弹层盖住、切后台）。被盖着时重排新窗口而非硬锁——弹层关闭后
-  /// 自然触发下一次判定，安全方向不变。
-  void _fireIdleLock() {
-    if (!mounted) return;
-    if (!_appResumed || !_hasPin) return;
-    if (_voiceCall?.state.value.inCall == true) return;
-    if (ModalRoute.of(context)?.isCurrent != true) {
-      // 被弹层/对话框盖着：重排新窗口，等它关掉后自然重判
-      _armIdleLock();
-      return;
-    }
-    _pushLockOverlay();
+    AppLockEnforcer.instance.notifyInteraction();
   }
 
   /// 首次载入：先用本地缓存秒开（离线/慢网也能立刻看到历史）→ 再同步全量 →
@@ -12105,7 +12022,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
     //    打字由输入框控制器监听兜底（软键盘在 Flutter 视图外，点不到）。
     // ② 通知：滚轮/触控板/惯性滚动不产生 pointer down，用 ScrollNotification
     //    兜住（持续滚动看消息的用户不该被锁）。
-    // 「在栈顶」守卫不在 build：用 ModalRoute.isCurrent（见 _fireIdleLock）。
+    // 计时/触发在根部 AppLockEnforcer（见文件头锁屏说明），这里只喂交互信号。
     page = NotificationListener<ScrollUpdateNotification>(
       onNotification: (_) {
         _onScrollInteraction();

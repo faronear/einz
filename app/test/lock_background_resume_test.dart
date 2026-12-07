@@ -19,6 +19,7 @@ import 'package:einz/data/local_database.dart';
 import 'package:einz/data/lock_timer.dart';
 import 'package:einz/data/vault_session.dart';
 import 'package:einz/l10n/app_localizations.dart';
+import 'package:einz/app_lock_enforcer.dart';
 import 'package:einz/lock_page.dart';
 import 'package:einz_shared/einz_shared.dart';
 
@@ -30,6 +31,9 @@ void main() {
   setUp(() {
     FlutterSecureStorage.setMockInitialValues({});
     VaultSession.publish(null);
+    AppLockEnforcer.instance.resetForTest();
+    // 测试结束时执法器的 idle Timer 可能还挂着：复位掉，避免 pending Timer 断言失败
+    addTearDown(AppLockEnforcer.instance.resetForTest);
   });
 
   testWidgets(
@@ -52,7 +56,10 @@ void main() {
     await lock.saveLockSeconds(kLockMinSeconds);
     expect(await lock.isSetup, true); // 确认锁包已就位（_hasPin 的来源）
 
+    // 锁屏执法已上收根部（2026-12-07 方案 A）：挂执法器 + 根 Navigator key
+    AppLockEnforcer.instance.start(db: db);
     await tester.pumpWidget(MaterialApp(
+      navigatorKey: AppLockEnforcer.navigatorKey,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       locale: const Locale('zh'),
@@ -114,7 +121,10 @@ void main() {
     // 最短阈值（10s）：验证判定逻辑，不必真等默认的 60s
     await lock.saveLockSeconds(kLockMinSeconds);
 
+    // 锁屏执法已上收根部（2026-12-07 方案 A）：挂执法器 + 根 Navigator key
+    AppLockEnforcer.instance.start(db: db);
     await tester.pumpWidget(MaterialApp(
+      navigatorKey: AppLockEnforcer.navigatorKey,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       locale: const Locale('zh'),
@@ -164,7 +174,10 @@ void main() {
     // 最短阈值（10s）：验证判定逻辑，不必真等默认的 60s
     await lock.saveLockSeconds(kLockMinSeconds);
 
+    // 锁屏执法已上收根部（2026-12-07 方案 A）：挂执法器 + 根 Navigator key
+    AppLockEnforcer.instance.start(db: db);
     await tester.pumpWidget(MaterialApp(
+      navigatorKey: AppLockEnforcer.navigatorKey,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       locale: const Locale('zh'),
@@ -198,5 +211,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(LockPage), findsNothing);
+    // 回前台后执法器会重排一个完整的 idle 窗口（挂起 Timer）：
+    // 复位掉再收尾，避免 "Timer is still pending" 断言失败。
+    AppLockEnforcer.instance.resetForTest();
   }, timeout: const Timeout(Duration(minutes: 3)));
 }
