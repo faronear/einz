@@ -1095,13 +1095,9 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
     final call = _voiceCall;
     final s = call?.state.value;
     if (call == null || s == null) return;
-    // 通话保持豁免：通话中（贴耳息屏）根部锁屏执法器不自动锁（同原
-    // _armIdleLock 的"通话中不锁"）。结束后恢复计时并给完整新窗口。
-    final inCall = s.inCall;
-    if (AppLockEnforcer.instance.held != inCall) {
-      AppLockEnforcer.instance.held = inCall;
-      AppLockEnforcer.instance.notifyInteraction();
-    }
+    // 通话保持豁免：通话中（贴耳息屏）根部执法器不自动锁，结束重排完整
+    // idle 窗口。翻转统一走 enforcer.setHeld（内含重排）；dispose 里有兜底回报。
+    AppLockEnforcer.instance.setHeld(s.inCall);
     final shouldShow =
         s.phase == VoiceCallPhase.calling || s.phase == VoiceCallPhase.ringing;
     if (!shouldShow || _callSheetShown) return;
@@ -6294,6 +6290,9 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
     _ws?.stop();
     _voiceCall?.state.removeListener(_onVoiceCallStateChanged);
     _voiceCall?.dispose();
+    // 兜底：通话中页面被销毁（切空间/回向导/通道被撤销）时状态回调不会再
+    // 触发，held 会永久留在 true → 根部执法器再不布防（2026-12-07 评审）。
+    AppLockEnforcer.instance.setHeld(false);
     _unreadTimer?.cancel();
     _scrollController.removeListener(_maybeLoadOlder);
     _scrollController.removeListener(_onScrollForRead);

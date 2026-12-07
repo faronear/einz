@@ -41,7 +41,16 @@ class AppLockEnforcer with WidgetsBindingObserver {
 
   final LockTimer _lockTimer = LockTimer();
   Timer? _idleTimer;
-  bool _overlayShown = false; // 锁屏覆盖页是否已 push（防重复 push 竞态）
+  /// enforcer push 的覆盖锁屏是否已显示（防重复 push 竞态）。
+  bool _overlayShown = false;
+  /// 冷启动锁屏页（StartupGate.home，asOverlay=false）是否显示。它不经过
+  /// [_pushOverlay]，但同样是"屏幕已锁"——不纳入状态机的话，idle 计时从 App
+  /// 启动就开始，停在冷启动锁屏页上会再叠一层锁屏（2026-12-07 评审）。
+  bool _coldStartLockShown = false;
+  bool get _lockVisible => _overlayShown || _coldStartLockShown;
+
+  /// 是否已 start（LockPage 用它避免在没挂执法器的普通 widget 测试里改状态）。
+  bool get isStarted => _started;
   bool _appResumed = true;
   bool _started = false;
 
@@ -81,6 +90,7 @@ class AppLockEnforcer with WidgetsBindingObserver {
     _idleTimer?.cancel();
     _idleTimer = null;
     _overlayShown = false;
+    _coldStartLockShown = false;
     _appResumed = true;
     held = false;
     _hasPin = false;
@@ -115,6 +125,30 @@ class AppLockEnforcer with WidgetsBindingObserver {
     _arm();
   }
 
+  /// 冷启动锁屏页（StartupGate.home，asOverlay=false）出现/消失时由 LockPage 回报。
+  /// 它和 enforcer push 的覆盖页一样算"屏幕已锁"：期间不排 idle timer；
+  /// 解锁进聊天（home 被 pushReplacement）后给一个完整的新窗口。
+  void setColdStartLockVisible(bool visible) {
+    if (visible) {
+      _coldStartLockShown = true;
+      _idleTimer?.cancel();
+      _idleTimer = null;
+      return;
+    }
+    if (!_coldStartLockShown) return;
+    _coldStartLockShown = false;
+    _arm();
+  }
+
+  /// 通话保持状态变化：由 ChatPage 回报。ChatPage 被销毁时也必须回报 false——
+  /// 否则 held 会永久留在 true，idle 计时从此再不布防（2026-12-07 评审；
+  /// 原代码只在 ChatPage 的状态回调里翻转，没有兜底）。
+  void setHeld(bool value) {
+    if (held == value) return;
+    held = value;
+    _arm();
+  }
+
   /// 交互信号（点/滑/滚/打字）：重排闲置窗口到"现在+lockSeconds"。
   void notifyInteraction() {
     _arm();
@@ -133,7 +167,7 @@ class AppLockEnforcer with WidgetsBindingObserver {
     if (!_hasPin) return; // 没设 PIN 不锁（与后台锁同一条硬规则）
     if (!_appResumed) return; // 后台中：交给后台锁路径，回前台再排
     if (held) return; // 通话中不锁
-    if (_overlayShown) return; // 锁屏已盖着：等解锁 pop 再排
+    if (_lockVisible) return; // 锁屏已盖着（覆盖页或冷启动 home）：等解锁再排
     _idleTimer = Timer(Duration(seconds: lockSeconds), _fire);
   }
 
@@ -145,7 +179,8 @@ class AppLockEnforcer with WidgetsBindingObserver {
   }
 
   void _pushOverlay() {
-    if (_overlayShown) return;
+    // 冷启动锁屏页（home）已经显示时就别再 push 第二层了
+    if (_lockVisible) return;
     final navigator = navigatorKey.currentState;
     if (navigator == null) return;
     _overlayShown = true;

@@ -5,6 +5,7 @@ import 'dart:io' show exit;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'app_lock_enforcer.dart';
 import 'widgets/about_sheet.dart';
 import 'widgets/cancel_button.dart';
 import 'widgets/dialog_keyboard.dart';
@@ -18,6 +19,11 @@ import 'data/local_database.dart';
 import 'data/locale_settings.dart';
 import 'l10n/app_localizations.dart';
 import 'setup_page.dart';
+
+/// 锁屏页内容宽度上限（老板 2026-12-07）：桌面窗口拉宽时输入区不再跟着无限变宽，
+/// PIN 不需要很宽——上限与「设置锁屏码」弹窗一致（chat_page.dart 的
+/// [_kLockDialogWidthMax] = 480）。**改一处要改两处**：那边调了这里也要跟着调。
+const double _kLockContentMaxWidth = 480;
 
 /// 锁屏页：输入 PIN 解密 Space Key 包 → 进入聊天页。
 /// 连续错误锁定倒计时（恢复码功能已按老板决策删除）。
@@ -63,6 +69,12 @@ class _LockPageState extends State<LockPage> {
   @override
   void initState() {
     super.initState();
+    // 冷启动锁屏（asOverlay=false，StartupGate.home）也是"屏幕已锁"：
+    // 期间别让根部执法器排 idle timer，否则停在锁屏页上会再叠一层锁屏。
+    // 没挂执法器的普通 widget 测试不参与（避免单例状态跨用例互染）。
+    if (!widget.asOverlay && AppLockEnforcer.instance.isStarted) {
+      AppLockEnforcer.instance.setColdStartLockVisible(true);
+    }
     _lock = AppLockService(widget.db ?? LocalDatabase.shared);
     // 锁屏仅在设置过 PIN（有锁包）时激活：无锁包（向导跳过 PIN 的明文配置）
     // 不显示解锁表单，避免"无法解锁、跳不出去"的死锁
@@ -75,6 +87,11 @@ class _LockPageState extends State<LockPage> {
 
   @override
   void dispose() {
+    // 冷启动锁屏离场（解锁 pushReplacement 进聊天 / 无空间回向导）：
+    // 回报执法器，给解锁后的聊天一个完整的新 idle 窗口。
+    if (!widget.asOverlay && AppLockEnforcer.instance.isStarted) {
+      AppLockEnforcer.instance.setColdStartLockVisible(false);
+    }
     _ticker?.cancel();
     _pin.dispose();
     _pinFocus.dispose();
@@ -353,6 +370,26 @@ class _LockPageState extends State<LockPage> {
     }
   }
 
+  /// 锁屏内容统一限宽 + 横向居中（老板 2026-12-07）：
+  /// [Align] 只管横向居中，纵向仍贴顶（Alignment.topCenter）——保持原来的上下布局；
+  /// 窄屏（宽度 < [_kLockContentMaxWidth]）时 [ConstrainedBox] 不起限幅作用，
+  /// 内容照旧吃满可用宽（与旧行为一致）。
+  Widget _lockBody({required List<Widget> children}) {
+    return Align(
+      alignment: Alignment.topCenter,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: _kLockContentMaxWidth),
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: children,
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -364,20 +401,13 @@ class _LockPageState extends State<LockPage> {
       return _lockGradient(MenuScrim(visible: _menuOpen, child: Scaffold(
         backgroundColor: Colors.transparent, // 露出最外层渐变
         appBar: _lockAppBar(l10n),
-        body: Padding(
-          // 与聊天页内容边距统一（EdgeInsets.all(12），老板 2026-12-07）
-          padding: const EdgeInsets.all(12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const Icon(Icons.lock_open, size: 56),
-              const SizedBox(height: 12),
-              Text(l10n.lockPageNoPinSet,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 16)),
-            ],
-          ),
-        ),
+        body: _lockBody(children: [
+          const Icon(Icons.lock_open, size: 56),
+          const SizedBox(height: 12),
+          Text(l10n.lockPageNoPinSet,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 16)),
+        ]),
       )));
     }
     final locked = _lockSeconds > 0;
@@ -388,80 +418,73 @@ class _LockPageState extends State<LockPage> {
       child: Scaffold(
         backgroundColor: Colors.transparent, // 露出最外层渐变
         appBar: _lockAppBar(l10n, implyLeading: canDismiss),
-        body: Padding(
-          // 与聊天页内容边距统一（EdgeInsets.all(12），老板 2026-12-07）
-          padding: const EdgeInsets.all(12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(l10n.lockPagePinPrompt,
+        body: _lockBody(children: [
+          Text(l10n.lockPagePinPrompt,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
+          const SizedBox(height: 24),
+          // 连续错误锁定：倒计时提示（原来挂在输入框的 labelText 上，现已移除 label）
+          if (locked) ...[
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Text(l10n.lockPageLockedSeconds(_lockSeconds),
                   textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
-              const SizedBox(height: 24),
-              // 连续错误锁定：倒计时提示（原来挂在输入框的 labelText 上，现已移除 label）
-              if (locked) ...[
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: Text(l10n.lockPageLockedSeconds(_lockSeconds),
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(color: Colors.red, fontSize: 13)),
-                ),
-                // 冻结期间才提示「忘记锁屏码」的恢复路径（老板 2026-10-23）：
-                // 忘 PIN = 本设备密钥包密码学上报废（无恢复副本），唯一路径是
-                // 卸载重装 + 邀请码 + 共享口令重新加入（服务端判重按 install_uid，
-                // 卸载重装换新 uid 才不再撞 ENTRANCE_ALREADY_EXISTS）。
-                // 只在冻结时出现：连续输错正说明用户可能真忘了，此刻告知不打断、
-                // 不误导；平时挂着反而会暗示"忘 PIN 有捷径"，削弱 PIN 威慑。
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: Text(l10n.lockPageForgotPinHint,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                          fontSize: 12,
-                          color: Theme.of(context).colorScheme.onSurfaceVariant)),
-                ),
-              ],
-              TextField(
-                controller: _pin,
-                // 进入锁屏页即聚焦输入框 → 直接弹键盘等待输入（老板要求 2026-09-14：
-                // 此前要手动点一下输入框才出键盘）；冷启动锁屏与后台切回覆盖锁屏都生效
-                focusNode: _pinFocus,
-                autofocus: true,
-                obscureText: true,
-                enabled: !locked,
-                keyboardType: TextInputType.number,
-                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                // 居中 + 大字号 + 字距（老板 2026-09-15）：像输手机验证码那样——
-                // PIN 是短数字串，靠左小字既不明显也不好确认位数
-                textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 24, letterSpacing: 8),
-                decoration: const InputDecoration(
-                  // 无 labelText（老板 2026-09-15）：上边框里不再挂"锁屏码"提示——
-                  // 提示已在上方 lockPagePinPrompt 说过一遍，输入框只管输数字
-                  border: OutlineInputBorder(),
-                  // 白底（老板 2026-12-07 最小方案）：渐变上 PIN 输入清晰可见
-                  filled: true,
-                  fillColor: Colors.white,
-                  // 上下加高，字大之后不至于挤边
-                  contentPadding: EdgeInsets.symmetric(vertical: 18),
-                ),
-                onSubmitted: (_) => _unlock(),
-              ),
-              const SizedBox(height: 12),
-              FilledButton(
-                onPressed: locked || _busy ? null : _unlock,
-                child: Text(l10n.lockPageUnlock),
-              ),
-              if (_error != null) ...[
-                const SizedBox(height: 12),
-                // 红字错误居中（老板 2026-12-07：与上方提示文字一致）
-                Text(_error!,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(color: Colors.red, fontSize: 13)),
-              ],
-            ],
+                  style: const TextStyle(color: Colors.red, fontSize: 13)),
+            ),
+            // 冻结期间才提示「忘记锁屏码」的恢复路径（老板 2026-10-23）：
+            // 忘 PIN = 本设备密钥包密码学上报废（无恢复副本），唯一路径是
+            // 卸载重装 + 邀请码 + 共享口令重新加入（服务端判重按 install_uid，
+            // 卸载重装换新 uid 才不再撞 ENTRANCE_ALREADY_EXISTS）。
+            // 只在冻结时出现：连续输错正说明用户可能真忘了，此刻告知不打断、
+            // 不误导；平时挂着反而会暗示"忘 PIN 有捷径"，削弱 PIN 威慑。
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Text(l10n.lockPageForgotPinHint,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                      fontSize: 12,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant)),
+            ),
+          ],
+          TextField(
+            controller: _pin,
+            // 进入锁屏页即聚焦输入框 → 直接弹键盘等待输入（老板要求 2026-09-14：
+            // 此前要手动点一下输入框才出键盘）；冷启动锁屏与后台切回覆盖锁屏都生效
+            focusNode: _pinFocus,
+            autofocus: true,
+            obscureText: true,
+            enabled: !locked,
+            keyboardType: TextInputType.number,
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+            // 居中 + 大字号 + 字距（老板 2026-09-15）：像输手机验证码那样——
+            // PIN 是短数字串，靠左小字既不明显也不好确认位数
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 24, letterSpacing: 8),
+            decoration: const InputDecoration(
+              // 无 labelText（老板 2026-09-15）：上边框里不再挂"锁屏码"提示——
+              // 提示已在上方 lockPagePinPrompt 说过一遍，输入框只管输数字
+              border: OutlineInputBorder(),
+              // 白底（老板 2026-12-07 最小方案）：渐变上 PIN 输入清晰可见
+              filled: true,
+              fillColor: Colors.white,
+              // 上下加高，字大之后不至于挤边
+              contentPadding: EdgeInsets.symmetric(vertical: 18),
+            ),
+            onSubmitted: (_) => _unlock(),
           ),
-        ),
+          const SizedBox(height: 12),
+          FilledButton(
+            onPressed: locked || _busy ? null : _unlock,
+            child: Text(l10n.lockPageUnlock),
+          ),
+          if (_error != null) ...[
+            const SizedBox(height: 12),
+            // 红字错误居中（老板 2026-12-07：与上方提示文字一致）
+            Text(_error!,
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: Colors.red, fontSize: 13)),
+          ],
+        ]),
       ),
     );
     return _lockGradient(MenuScrim(visible: _menuOpen, child: lockedPage));

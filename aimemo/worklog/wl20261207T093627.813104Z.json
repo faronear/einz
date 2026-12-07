@@ -1,0 +1,22 @@
+{
+  "utc": "20261207T093627.813104Z",
+  "time": "2026-12-07 17:36+0800",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "评审 81ecc137 后修两个边角问题：冷启动叠锁屏 + held 卡死",
+      "detail": [
+        "问题1（成立，中）：冷启动 LockPage 是 StartupGate.home（main.dart:516），不经过 enforcer._pushOverlay，所以 _overlayShown 永远是 false。enforcer 从 App 启动就 arm idle Timer：停在冷启动锁屏页超过阈值会再 push 一层 LockPage（实测 skipOffstage:false 从 1 变 2，用户要输两次 PIN）；用户在锁屏页停留 50s 才解锁的话，进聊天 10s 就被锁。",
+        "修法1：enforcer 加 _coldStartLockShown + _lockVisible = _overlayShown || _coldStartLockShown；_arm/_pushOverlay 都改判 _lockVisible；新增 setColdStartLockVisible(bool)，LockPage 在 initState/dispose（仅 asOverlay=false 且 enforcer.isStarted）回报。锁屏期间不排 idle，解锁离场 dispose 时给完整新窗口。resetForTest 同步复位 _coldStartLockShown。",
+        "问题2（成立，低-中）：held 只在 ChatPage._onVoiceCallStateChanged 翻转，dispose 只 removeListener + VoiceCallService.dispose（后者不发 idle 状态）。通话中 ChatPage 被销毁（切空间 pushReplacement / 通道被撤销 pushAndRemoveUntil）→ held 永久 true → _arm 一直 early-return，自动锁静默失效。",
+        "修法2：enforcer 加 setHeld(bool) 统一翻转+重排；ChatPage 状态回调改调 setHeld(s.inCall)，dispose 兜底 setHeld(false)。",
+        "测试：lock_idle_test 新增 3 条（冷启动闲置不叠层、解锁后 idle 窗口重置、通话中 ChatPage 销毁后 held 复位仍照锁）；原通话用例改走 setHeld 而不是直接改字段。新测试末尾显式 resetForTest——LockPage.dispose 会重新布防，否则树销毁后仍挂 pending Timer 触发断言。",
+        "验证：flutter analyze 0 issues；lock_idle/lock_background_resume/lock_page/lock_page_keyboard/chat_page_menu/app_lock 共 85 项全过；pubspec.lock 未被镜像污染。",
+        "同批提交：上一轮未提交的锁屏页 PIN 输入区限宽 480（与设置锁屏码弹窗 _kLockDialogWidthMax 一致，Align.topCenter + ConstrainedBox，窄屏不变）一并提交。"
+      ]
+    }
+  ]
+}

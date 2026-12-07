@@ -33,6 +33,31 @@ class _FakeApi extends ApiClient {
   _FakeApi() : super('http://fake');
 }
 
+/// 冷启动锁屏（StartupGate.home 同款：LockPage asOverlay=false）的测试夹具。
+Future<LocalDatabase> _pumpColdStartLock(WidgetTester tester) async {
+  final db = LocalDatabase.forTesting(NativeDatabase.memory());
+  final spaceKey = await generateSpaceKey();
+  final lock = AppLockService(db);
+  final plain = AppLockPayload(
+    spaceKeyB64: base64Encode(spaceKey),
+    spaceId: 'space-demo',
+    entranceId: 'dev-a',
+    token: 'tok',
+  );
+  await lock.savePlain(plain);
+  await lock.setPin('123456', payload: plain);
+  AppLockEnforcer.instance.start(db: db);
+  await tester.pumpWidget(MaterialApp(
+    navigatorKey: AppLockEnforcer.navigatorKey,
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
+    locale: const Locale('zh'),
+    home: LockPage(canDismiss: false, db: db),
+  ));
+  await tester.pump(const Duration(milliseconds: 500)); // 等 _hasPin 刷新
+  return db;
+}
+
 Future<LocalDatabase> _pumpChat(WidgetTester tester,
     {required bool withPin}) async {
   final db = LocalDatabase.forTesting(NativeDatabase.memory());
@@ -159,17 +184,68 @@ void main() {
     final db = await _pumpChat(tester, withPin: true);
     addTearDown(db.close);
 
-    AppLockEnforcer.instance.held = true;
+    AppLockEnforcer.instance.setHeld(true);
     await tester.pump(const Duration(seconds: kLockSeconds + 5));
     await tester.pumpAndSettle();
     expect(find.byType(LockPage), findsNothing);
 
     // 通话结束（ChatPage 按通话状态翻转 held 并重排）→ 给完整新窗口后照锁
-    AppLockEnforcer.instance.held = false;
-    AppLockEnforcer.instance.notifyInteraction();
+    AppLockEnforcer.instance.setHeld(false);
     await tester.pump(const Duration(seconds: kLockSeconds - 1));
     expect(find.byType(LockPage), findsNothing);
     await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+    expect(find.byType(LockPage), findsOneWidget);
+  });
+
+  testWidgets('冷启动锁屏页闲置到点 → 不叠第二层锁屏', (tester) async {
+    final db = await _pumpColdStartLock(tester);
+    addTearDown(db.close);
+    expect(find.byType(LockPage, skipOffstage: false), findsOneWidget);
+
+    await tester.pump(Duration(seconds: kLockSeconds + 2));
+    await tester.pumpAndSettle();
+    expect(find.byType(LockPage, skipOffstage: false), findsOneWidget,
+        reason: '冷启动 home 锁屏页也算"屏幕已锁"，不能再 push 一层');
+    // dispose 会重新布防：显式复位，避免 widget tree 销毁后仍挂 pending Timer
+    AppLockEnforcer.instance.resetForTest();
+  });
+
+  testWidgets('冷启动锁屏解锁离场 → idle 窗口重置', (tester) async {
+    final db = await _pumpColdStartLock(tester);
+    addTearDown(db.close);
+    await tester.pump(Duration(seconds: kLockSeconds - 5));
+    expect(find.byType(LockPage, skipOffstage: false), findsOneWidget);
+
+    // 解锁离场（真实路径由 LockPage.dispose 回报 setColdStartLockVisible(false)）
+    AppLockEnforcer.instance.setColdStartLockVisible(false);
+    // 这里正好是旧计时器本该到点的时刻：重置后不该锁
+    await tester.pump(Duration(seconds: kLockSeconds - 5));
+    expect(find.byType(LockPage, skipOffstage: false), findsOneWidget,
+        reason: '解锁后给完整新窗口，不能沿用启动时的旧计时');
+    await tester.pump(const Duration(seconds: 10));
+    await tester.pumpAndSettle();
+    expect(find.byType(LockPage, skipOffstage: false), findsNWidgets(2));
+    AppLockEnforcer.instance.resetForTest();
+  });
+
+  testWidgets('通话中 ChatPage 被销毁 → held 复位，仍会照锁', (tester) async {
+    final db = await _pumpChat(tester, withPin: true);
+    addTearDown(db.close);
+
+    // 通话中：状态回调把 held 翻到 true，闲置再久也不锁
+    AppLockEnforcer.instance.setHeld(true);
+    await tester.pump(Duration(seconds: kLockSeconds + 5));
+    expect(find.byType(LockPage), findsNothing);
+
+    // 页面被销毁（切空间/回向导/通道被撤销的真实路径）——dispose 兜底清 held
+    unawaited(Navigator.of(testStateContext(tester)).pushReplacement(
+      MaterialPageRoute(builder: (_) => const Scaffold(body: Text('away'))),
+    ));
+    await tester.pumpAndSettle();
+    expect(AppLockEnforcer.instance.held, isFalse);
+
+    await tester.pump(Duration(seconds: kLockSeconds + 2));
     await tester.pumpAndSettle();
     expect(find.byType(LockPage), findsOneWidget);
   });
