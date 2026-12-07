@@ -36,6 +36,9 @@ class FakeApi extends ApiClient {
   /// 是否让 postMessage 被**服务端明确拒绝**（4xx → 应标 failed）。
   bool rejectPostMessage = false;
 
+  /// 按 messageId 精确拒绝（4xx）：null = 不启用。供"一条被拒不堵队列"用例用。
+  bool Function(MessageEnvelope env)? rejectWhen;
+
   /// 回执：记录的上报（delivered/read 高水位）。
   final List<({int delivered, int read})> reportedReceipts = [];
   /// 回执：GET /receipts 编排返回值。
@@ -62,7 +65,8 @@ class FakeApi extends ApiClient {
 
   @override
   Future<PostMessageResult> postMessage(MessageEnvelope env, String token) async {
-    if (rejectPostMessage) {
+    if (rejectPostMessage ||
+        (rejectWhen != null && rejectWhen!(env))) {
       throw ApiException('INVALID_REQUEST', 'invalid envelope', 400);
     }
     if (failPostMessage) throw Exception('post message failed');
@@ -503,6 +507,64 @@ void main() {
     expect(await repo.pendingCount, 0, reason: '队列已清空');
     // P2 修复：补发不推进锚点（本场景服务端无其他消息，锚点保持 0）
     expect(await repo.lastSequence, 0, reason: '补发不应推进锚点（锚点只随 /sync 推进）');
+  });
+
+  test('补发只发本空间：别空间的毒 pending 不被投递、也不堵本空间队列（2026-12-07）', () async {
+    final api = FakeApi();
+    final repo = makeRepo(api); // 无 token：先离线入队
+    await repo.send('本空间的正常消息');
+
+    // 造一条"别空间"的毒 pending：同一本地库、不同 spaceId——旧版 _flushPending
+    // 不按 spaceId 过滤，会用本空间会话投它（服务端必 403），且 break 堵死整条队列。
+    await db.into(db.localMessages).insert(LocalMessagesCompanion.insert(
+          messageId: 'poison-msg',
+          spaceId: 'space-other',
+          senderEntranceId: 'dev-a',
+          type: 'text',
+          keyVersion: 1,
+          nonce: 'bm9uY2U=',
+          ciphertext: '{}',
+          createdAt: 1,
+          localCreatedAt: 1,
+          // status 缺省即 'pending'（列默认值）
+        ));
+    expect(await repo.pendingCount, 2, reason: '毒消息也计 pending（pendingCount 无空间过滤）');
+
+    repo.token = 'tok';
+    await repo.sync();
+
+    // 修复后：只补发本空间那条；毒消息既不被投递（不 403）、也不堵队列
+    expect(api.posted.length, 1, reason: '只补发本空间的消息');
+    expect(api.posted.first, isNot('poison-msg'));
+    expect(await repo.pendingCount, 1, reason: '队列里只剩毒消息（它属于别空间，本空间会话不该碰它）');
+    final poison = await (db.select(db.localMessages)
+          ..where((m) => m.messageId.equals('poison-msg')))
+        .getSingle();
+    expect(poison.status, 'pending', reason: '别空间 pending 原样保留（由其自己空间的会话补发）');
+    final mine = await (db.select(db.localMessages)
+          ..where((m) => m.spaceId.equals('space-test'))
+          ..where((m) => m.status.equals('sent')))
+        .get();
+    expect(mine.length, 1, reason: '本空间消息已补发为 sent');
+  });
+
+  test('补发遇 4xx：该条标 failed 并继续补发后续消息，不堵队列（2026-12-07）', () async {
+    final api = FakeApi();
+    final repo = makeRepo(api); // 无 token：先离线入队两条
+    final first = await repo.send('第一条会被拒绝');
+    await repo.send('第二条正常补发');
+    expect(await repo.pendingCount, 2);
+
+    // 让第一条被服务端拒绝：postMessage 对 poison 首条返回 400（FakeApi 按内容拒绝）
+    api.rejectWhen = (env) => env.messageId == first;
+    repo.token = 'tok';
+    await repo.sync();
+
+    final h = await repo.history();
+    expect(h.firstWhere((m) => m.env.messageId == first).status, 'failed',
+        reason: '4xx 明确拒绝 → failed（用户可见，不占队列）');
+    expect(h.firstWhere((m) => m.plaintext == '第二条正常补发').status, 'sent',
+        reason: '被拒条目不堵队列：后续消息仍被补发');
   });
 
   test('锚点只前进不倒退：重复 sync 不重复计数', () async {

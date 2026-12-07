@@ -80,9 +80,9 @@ test('多页翻页收敛：无漏无重，逐页推进的锚点最终到达真�
   withDb(() => {
     seed(250)
     const seen: number[] = []
-    var after = 0 // 请求游标（after 参数）
-    var anchor = 0 // 客户端锚点：忠实模拟 message_repository.sync()——非空页即推进（含末页），再判 has_more
-    var rounds = 0
+    let after = 0 // 请求游标（after 参数）
+    let anchor = 0 // 客户端锚点：忠实模拟 message_repository.sync()——非空页即推进（含末页），再判 has_more
+    let rounds = 0
     for (;;) {
       const r = syncMessages('tok-a1', after, 100, 0)
       seen.push(...r.messages.map(m => m.server_sequence))
@@ -118,7 +118,7 @@ test('撤回删除中间消息：小页多轮翻页仍完整有序拉全现存�
     seed(5)
     recallMessage('tok-a1', 'm-3') // 删中间 seq 3 → 现存 1,2,4,5 有洞
     const seen: number[] = []
-    var after = 0
+    let after = 0
     for (;;) {
       const r = syncMessages('tok-a1', after, 2, 0) // 小页强制多轮 + 页外探测行
       seen.push(...r.messages.map(m => m.server_sequence))
