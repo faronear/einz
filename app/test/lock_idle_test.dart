@@ -233,8 +233,10 @@ void main() {
     final db = await _pumpChat(tester, withPin: true);
     addTearDown(db.close);
 
-    // 通话中：状态回调把 held 翻到 true，闲置再久也不锁
-    AppLockEnforcer.instance.setHeld(true);
+    // 通话中：状态回调把 held 翻到 true（owner=页面实例，真实路径同款），
+    // 闲置再久也不锁
+    AppLockEnforcer.instance
+        .setHeld(true, owner: tester.state(find.byType(ChatPage)));
     await tester.pump(Duration(seconds: kLockSeconds + 5));
     expect(find.byType(LockPage), findsNothing);
 
@@ -248,6 +250,29 @@ void main() {
     await tester.pump(Duration(seconds: kLockSeconds + 2));
     await tester.pumpAndSettle();
     expect(find.byType(LockPage), findsOneWidget);
+  });
+
+  testWidgets('未置过 held 的 ChatPage 销毁 → 不清他人的通话豁免（归属 P3）', (tester) async {
+    final db = await _pumpChat(tester, withPin: true);
+    addTearDown(db.close);
+
+    // 另一共存实例（真实路径：pushReplacement 过渡期两个 ChatPage 短暂共存）
+    // 已把豁免置 true（owner=那个页面）；本页从未通话、没置过 held。
+    AppLockEnforcer.instance.setHeld(true, owner: Object());
+
+    // 本页销毁（pushReplacement 走 dispose 兜底）→ 不得误清他人的豁免
+    unawaited(Navigator.of(testStateContext(tester)).pushReplacement(
+      MaterialPageRoute(builder: (_) => const Scaffold(body: Text('away'))),
+    ));
+    await tester.pumpAndSettle();
+    expect(AppLockEnforcer.instance.held, isTrue,
+        reason: 'dispose 只清自己置过的 held（_reportedHeld 归属）');
+
+    // 豁免仍在 → 闲置到点照旧不锁
+    await tester.pump(Duration(seconds: kLockSeconds + 2));
+    await tester.pumpAndSettle();
+    expect(find.byType(LockPage), findsNothing);
+    AppLockEnforcer.instance.resetForTest();
   });
 }
 

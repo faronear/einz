@@ -20,10 +20,10 @@ import 'data/locale_settings.dart';
 import 'l10n/app_localizations.dart';
 import 'setup_page.dart';
 
-/// 锁屏页内容宽度上限（老板 2026-12-07）：桌面窗口拉宽时输入区不再跟着无限变宽，
-/// PIN 不需要很宽——上限与「设置锁屏码」弹窗一致（chat_page.dart 的
-/// [_kLockDialogWidthMax] = 480）。**改一处要改两处**：那边调了这里也要跟着调。
-const double _kLockContentMaxWidth = 480;
+/// 锁屏内容宽度上限（老板 2026-12-07）：桌面窗口拉宽时输入区不再跟着无限变宽，
+/// PIN 不需要很宽。锁屏页与「设置锁屏码」弹窗（chat_page.dart 的
+/// _kLockDialogWidthMax）共用这一个源，改这里即可，无需两处同步。
+const double kLockContentMaxWidth = 480;
 
 /// 锁屏页：输入 PIN 解密 Space Key 包 → 进入聊天页。
 /// 连续错误锁定倒计时（恢复码功能已按老板决策删除）。
@@ -372,13 +372,13 @@ class _LockPageState extends State<LockPage> {
 
   /// 锁屏内容统一限宽 + 横向居中（老板 2026-12-07）：
   /// [Align] 只管横向居中，纵向仍贴顶（Alignment.topCenter）——保持原来的上下布局；
-  /// 窄屏（宽度 < [_kLockContentMaxWidth]）时 [ConstrainedBox] 不起限幅作用，
+  /// 窄屏（宽度 < [kLockContentMaxWidth]）时 [ConstrainedBox] 不起限幅作用，
   /// 内容照旧吃满可用宽（与旧行为一致）。
   Widget _lockBody({required List<Widget> children}) {
     return Align(
       alignment: Alignment.topCenter,
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: _kLockContentMaxWidth),
+        constraints: const BoxConstraints(maxWidth: kLockContentMaxWidth),
         child: Padding(
           padding: const EdgeInsets.all(12),
           child: Column(

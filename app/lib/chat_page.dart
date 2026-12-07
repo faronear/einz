@@ -57,6 +57,7 @@ import 'data/ui_style_settings.dart';
 import 'data/ws_realtime_service.dart';
 import 'data/voice_call_service.dart';
 import 'l10n/app_localizations.dart';
+import 'lock_page.dart' show kLockContentMaxWidth;
 import 'setup_page.dart';
 import 'voice_call_sheet.dart';
 import 'widgets/reset_entrance.dart';
@@ -1096,8 +1097,9 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
     final s = call?.state.value;
     if (call == null || s == null) return;
     // 通话保持豁免：通话中（贴耳息屏）根部执法器不自动锁，结束重排完整
-    // idle 窗口。翻转统一走 enforcer.setHeld（内含重排）；dispose 里有兜底回报。
-    AppLockEnforcer.instance.setHeld(s.inCall);
+    // idle 窗口。owner=this：执法器据此在 dispose 兜底清理时防误清
+    //（导航栈共存两个 ChatPage 的过渡期，见 setHeld 注释）。
+    AppLockEnforcer.instance.setHeld(s.inCall, owner: this);
     final shouldShow =
         s.phase == VoiceCallPhase.calling || s.phase == VoiceCallPhase.ringing;
     if (!shouldShow || _callSheetShown) return;
@@ -6292,7 +6294,8 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
     _voiceCall?.dispose();
     // 兜底：通话中页面被销毁（切空间/回向导/通道被撤销）时状态回调不会再
     // 触发，held 会永久留在 true → 根部执法器再不布防（2026-12-07 评审）。
-    AppLockEnforcer.instance.setHeld(false);
+    // owner=this：只清本实例置上的豁免，防误清过渡期新页面的（评审 P3）。
+    AppLockEnforcer.instance.setHeld(false, owner: this);
     _unreadTimer?.cancel();
     _scrollController.removeListener(_maybeLoadOlder);
     _scrollController.removeListener(_onScrollForRead);
@@ -12194,8 +12197,9 @@ class _SetLockDialog extends StatefulWidget {
 /// 锁屏码弹窗的水平 inset（与 AlertDialog.insetPadding 同源）。
 const double _kLockDialogInsetH = 40;
 
-/// 锁屏码弹窗的宽度上限（桌面端不再更宽）。
-const double _kLockDialogWidthMax = 480;
+/// 锁屏码弹窗的宽度上限（桌面端不再更宽）：与锁屏页内容限宽同源
+/// （lock_page.dart 的 kLockContentMaxWidth，2026-12-07 评审后合并为单一常量）。
+const double _kLockDialogWidthMax = kLockContentMaxWidth;
 
 /// 锁屏码弹窗实际宽度：可用宽（屏宽 - 两侧 inset）封顶 480。
 ///

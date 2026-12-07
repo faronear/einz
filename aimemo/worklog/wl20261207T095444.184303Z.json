@@ -1,0 +1,19 @@
+{
+  "utc": "20261207T095444.184303Z",
+  "time": "2026-12-07 17:54:44 +0800",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "落地 code-review 两条 P3：held 归属 owner 化 + 480 限宽常量单一源",
+      "detail": [
+        "对 ac64bdfb（另一 agent 的锁屏改进）的深度审查回报 2 条 P3，老板拍板修掉。我的总体结论：该 commit 正确有益，两条均为打磨项。",
+        "① held 归属（correctness）：导航栈可短暂共存两个 ChatPage（pushReplacement 过渡期离场页 dispose 晚于进场页 build），ac64bdfb 的 dispose 无条件 setHeld(false) 会误清新页面的通话豁免。最终实现取审查建议的'执法器侧追踪'：AppLockEnforcer.setHeld(value, {owner}) 置 true 记 owner，清 false 时仅当 _heldOwner==owner 才清（owner=null 为测试后门不清归属校验）；ChatPage 回调与 dispose 都带 owner=this，_reportedHeld 方案弃用。regression：lock_idle_test 新增'未置过 held 的 ChatPage 销毁不清他人豁免'用例，原'通话中销毁复位'用例改传 owner=页面实例。",
+        "② 480 常量双处重复（maintainability）：lock_page 的 _kLockContentMaxWidth 公开为 kLockContentMaxWidth 作唯一源，chat_page 的 _kLockDialogWidthMax 改为引用它（import lock_page.dart show kLockContentMaxWidth），删掉'改一处要改两处'注释。",
+        "验证：analyze 0；锁相关 7 个测试文件 45 项全过（新增 1 项归属回归）。chat_initial_scroll/member_profile 的 4 项失败为 HEAD 既有（此前已对照确认）。"
+      ]
+    }
+  ]
+}

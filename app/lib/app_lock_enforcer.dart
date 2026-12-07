@@ -93,6 +93,7 @@ class AppLockEnforcer with WidgetsBindingObserver {
     _coldStartLockShown = false;
     _appResumed = true;
     held = false;
+    _heldOwner = null;
     _hasPin = false;
     lockSeconds = kLockSeconds;
     _lockTimer.clear();
@@ -143,11 +144,26 @@ class AppLockEnforcer with WidgetsBindingObserver {
   /// 通话保持状态变化：由 ChatPage 回报。ChatPage 被销毁时也必须回报 false——
   /// 否则 held 会永久留在 true，idle 计时从此再不布防（2026-12-07 评审；
   /// 原代码只在 ChatPage 的状态回调里翻转，没有兜底）。
-  void setHeld(bool value) {
-    if (held == value) return;
-    held = value;
+  ///
+  /// [owner] = 回报方身份（页面实例）：导航栈可短暂共存两个 ChatPage
+  /// （pushReplacement 过渡期离场页 dispose 晚于进场页 build），清豁免
+  /// （value=false 且 owner 非 null）时只清**该 owner 自己置上的**，防止
+  /// 离场页误清新页面的通话豁免（2026-12-07 评审 P3）。owner=null（测试）
+  /// 清除时不校验归属。
+  void setHeld(bool value, {Object? owner}) {
+    if (value) {
+      held = true;
+      _heldOwner = owner;
+      _arm();
+      return;
+    }
+    if (owner != null && _heldOwner != owner) return; // 不是我置的，不清
+    held = false;
+    _heldOwner = null;
     _arm();
   }
+
+  Object? _heldOwner;
 
   /// 交互信号（点/滑/滚/打字）：重排闲置窗口到"现在+lockSeconds"。
   void notifyInteraction() {
