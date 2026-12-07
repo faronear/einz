@@ -195,7 +195,7 @@ void main() {
       attachmentsMeta: <Map<String, dynamic>>[],
       lastSequence: 2,
       hasMore: false,
-      recalls: const <({int id, String messageId, int serverSequence})>[],
+      recalls: const <({int id, String messageId, String? memberId, int serverSequence})>[],
       lastRecallId: 0,
     ));
 

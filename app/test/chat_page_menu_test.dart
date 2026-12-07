@@ -86,7 +86,7 @@ class _FakeApi extends ApiClient {
       attachmentsMeta: attachmentsMeta,
       lastSequence: seq,
       hasMore: false,
-      recalls: const <({int id, String messageId, int serverSequence})>[],
+      recalls: const <({int id, String messageId, String? memberId, int serverSequence})>[],
       lastRecallId: 0,
     );
   }

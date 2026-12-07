@@ -44,7 +44,7 @@ class _InviteFakeApi extends ApiClient {
       attachmentsMeta: const <Map<String, dynamic>>[],
       lastSequence: 0,
       hasMore: false,
-      recalls: const <({int id, String messageId, int serverSequence})>[],
+      recalls: const <({int id, String messageId, String? memberId, int serverSequence})>[],
       lastRecallId: 0,
     );
   }

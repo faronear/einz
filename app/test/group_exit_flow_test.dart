@@ -99,7 +99,7 @@ class _ExitApi extends ApiClient {
             attachmentsMeta: <Map<String, dynamic>>[],
             lastSequence: after,
             hasMore: false,
-            recalls: const <({int id, String messageId, int serverSequence})>[],
+            recalls: const <({int id, String messageId, String? memberId, int serverSequence})>[],
             lastRecallId: 0,
           );
 

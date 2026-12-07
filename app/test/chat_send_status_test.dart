@@ -71,7 +71,7 @@ class _StatusFakeApi extends ApiClient {
       attachmentsMeta: const <Map<String, dynamic>>[],
       lastSequence: last,
       hasMore: false,
-      recalls: const <({int id, String messageId, int serverSequence})>[],
+      recalls: const <({int id, String messageId, String? memberId, int serverSequence})>[],
       lastRecallId: 0,
     );
   }
