@@ -3111,15 +3111,10 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
       publicKeyB64: widget.publicKeyB64,
       privateKeyB64: widget.privateKeyB64,
     );
-    final ok = await showSetLockDialogFor(context, payload: payload, db: widget.db);
-    if (ok == true && mounted) {
-      // 设置或清空成功：不再猜结果（此前写死 _hasPin=true，清空后菜单仍显示
-      // 「已设置」——老板 2026-09-15 实测），按落盘后的真实状态刷新菜单
-      await _refreshPinStatus();
-      // 时长也可能刚被改（弹窗里的时长轴；只调时长也会回 true）——重载一遍，
-      // 菜单右侧「已设置 · 时长」的显示随弹窗关闭即时刷新（老板 2026-10-18）
-      await _loadLockSeconds();
-    }
+    await showSetLockDialogFor(context, payload: payload, db: widget.db);
+    // 落盘后 showSetLockDialogFor 已集中回报执法器并广播 configRevision——
+    // 本页监听器（_onLockConfigChanged）会自查刷新菜单行，无需手工重刷
+    // （借鉴 dawnWallet 2026-12-07：删冗余回调链，避免同一次落盘重复读库）。
   }
 
   /// 刷新本机 PIN 状态（菜单项「PIN: 已设置/未设置」；initState 时读取）。

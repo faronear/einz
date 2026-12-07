@@ -1,0 +1,19 @@
+{
+  "utc": "20261207T143559.665602Z",
+  "time": "2026-12-07 22:35:59 +0800",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "借鉴 dawnWallet 同类 bug 修复意见：隐藏期少读库 + 删冗余回调链",
+      "detail": [
+        "老板分享了 dawn 项目同类 bug 的修复意见（WalletMainMenuButton 改监听 configRevision 自查 DB、删 onPinChanged 回调链、showPin=false 跳过读库），问 einz 有无可借鉴处。评估结论：广播模式两边已互相印证；可借鉴两点，本次落地。",
+        "① LockAppBarButton 隐藏期少读库：_reload 里确认仍无 PIN（hasPin 与 _hasPin 均 false）时不再读时长——向导/启动页等隐藏场景少一半无谓 DB I/O，也减少在未注入 db 的测试里实例化 LocalDatabase.shared 的机会（此前测试输出中 drift 的 multiple-databases 警告即同类来源）。",
+        "② 删冗余回调链：showSetLockDialogFor 落盘后已集中回报执法器并广播 configRevision，ChatPage 的监听器会自查刷新——_showSetLockDialog 弹窗关闭后原来手工调的 _refreshPinStatus/_loadLockSeconds 与广播触发的自查重复（同一次落盘 2~3 轮 DB 读），删除，完全依赖广播。",
+        "验证：analyze 0；锁相关 9 个测试文件 98 项全过（含'外部清 PIN 后菜单行即时刷新'与'长按回调后自动重查'两条既有回归）。"
+      ]
+    }
+  ]
+}

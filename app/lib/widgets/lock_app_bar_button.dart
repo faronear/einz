@@ -62,7 +62,13 @@ class _LockAppBarButtonState extends State<LockAppBarButton> {
   Future<void> _reload() async {
     final service = AppLockService(widget.db ?? LocalDatabase.shared);
     final hasPin = await service.isSetup;
-    final seconds = await service.loadLockSeconds();
+    // 借鉴 dawnWallet（2026-12-07）：确认仍无 PIN（按钮隐藏中）时不再读时长——
+    // 向导/启动页等隐藏场景少一半无谓 DB I/O，也少在未注入 db 的测试里
+    // 实例化 LocalDatabase.shared 的机会。
+    var seconds = _lockSeconds;
+    if (hasPin || _hasPin) {
+      seconds = await service.loadLockSeconds();
+    }
     if (!mounted) return;
     setState(() {
       _hasPin = hasPin;
