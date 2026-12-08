@@ -881,7 +881,7 @@
   "resetEntrancePinLabel": "PIN",
   "resetEntrancePinHint": "Enter PIN to proceed",
   "resetEntranceServerResidualHint": "⚠️ Local data erased, but retiring it on the server failed; the others may still see this device",
-  "spaceListHint": "Tap to switch space, long-press & drag to re-order",
+  "spaceListHint": "Tap to switch space, long-press to drag & sort",
   "spaceListTitle": "My Einz spaces",
   "spaceListEmpty": "No spaces joined yet",
   "spaceListAdd": "Add another space",

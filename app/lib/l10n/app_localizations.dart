@@ -2423,7 +2423,7 @@ abstract class AppLocalizations {
   /// No description provided for @spaceListHint.
   ///
   /// In en, this message translates to:
-  /// **'Tap to switch space, long-press & drag to re-order'**
+  /// **'Tap to switch space, long-press to drag & sort'**
   String get spaceListHint;
 
   /// No description provided for @spaceListTitle.

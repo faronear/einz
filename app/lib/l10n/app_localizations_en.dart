@@ -1419,8 +1419,7 @@ class AppLocalizationsEn extends AppLocalizations {
       '⚠️ Local data erased, but retiring it on the server failed; the others may still see this device';
 
   @override
-  String get spaceListHint =>
-      'Tap to switch space, long-press & drag to re-order';
+  String get spaceListHint => 'Tap to switch space, long-press to drag & sort';
 
   @override
   String get spaceListTitle => 'My Einz spaces';

@@ -1,0 +1,19 @@
+{
+  "utc": "20261208T133935.707807Z",
+  "time": "2026-12-08 21:39+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "输入条左右间距重分配 + 弹层提示文案微调",
+      "detail": [
+        "老板要求：发送键与输入胶囊之间 8→4，匀 4 给加号按钮与输入胶囊之间（输入条左右对称各 4）",
+        "查证发送键尺寸：IconButton.filled 默认约束最小 48×48（kMinInteractiveDimension），桌面端 visualDensity compact 收到 44×44，可见实心圆即 44——与加号自绘 40 并不一致，老板暂未要求统一，先记录",
+        "文案：spaceListHint 中英文微调为『点击切换秘境，长按拖拽排序』（原'长按并拖拽'）",
+        "flutter analyze 0 issue"
+      ]
+    }
+  ]
+}

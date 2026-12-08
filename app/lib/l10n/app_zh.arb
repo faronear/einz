@@ -832,7 +832,7 @@
   "resetEntrancePinLabel": "锁屏码",
   "resetEntrancePinHint": "请输入锁屏码",
   "resetEntranceServerResidualHint": "⚠️ 本地数据已清空，但服务端退役未完成，同伴的设备列表里可能仍留有这台设备",
-  "spaceListHint": "点击切换秘境，长按并拖拽排序",
+  "spaceListHint": "点击切换秘境，长按拖拽排序",
   "spaceListTitle": "我的秘境",
   "spaceListEmpty": "还没有加入任何秘境",
   "spaceListAdd": "添加另一个秘境",

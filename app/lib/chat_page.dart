@@ -11771,7 +11771,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                     children: [
                       // 附件：拍照 / 相册（图像、视频共用入口）。
                       // 微调（老板 2026-12-08）：40 圆形热区（默认透明、悬浮/按住
-                      // 显色）、悬浮食指光标；与输入胶囊之间不留间距。
+                      // 显色）、悬浮食指光标；与输入胶囊之间留 4 间距。
                       Material(
                         // 默认透明：常态无背景阴影（老板 2026-12-08），悬浮/点按
                         // 才显色——hover 5% / 按住 10%，与全 app 三态口径同源
@@ -11800,6 +11800,9 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                           ),
                         ),
                       ),
+                      // 加号与输入胶囊之间 4（老板 2026-12-08：发送侧收紧到 4，
+                      // 匀 4 给这里）
+                      const SizedBox(width: 4),
                       // 输入盒（老板 2026-10-25）：麦克风/键盘入口合并成一枚图标，放盒内左侧，
                       // 右侧是正式输入区（文字框/录音条）。点它=文字态 ↔ 语音态互换（只切模式、
                       // 不开录）；录音中/预览态点它切回键盘，已录内容保留。
@@ -11980,7 +11983,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                           ),
                         ),
                       ),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: 4),
                       // 发送键：文字态发文字；预览态发录音；提示/录音态禁用（无可发
                       // 内容——录音中先松手或点合并图标停录，进预览态后再发）
                       // 纸飞机**朝上**（老板 2026-09-14）——消息流在输入框上方，朝上才
