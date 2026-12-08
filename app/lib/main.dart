@@ -150,6 +150,9 @@ class _EinzAppState extends State<EinzApp> {
           surfaceContainerHighest: const Color(0xFFFAE4EE),
         ),
         scaffoldBackgroundColor: const Color(0xFFFFF5FA), // 浅粉白纸感背景（图标浅粉底同系）
+        // 全局关闭水波纹（老板 2026-12-08）：InkWell/IconButton 等一切墨水
+        // 效果不再扩散圆纹；悬浮/按压的变色反馈（hoverColor/highlightColor）保留
+        splashFactory: NoSplash.splashFactory,
         appBarTheme: const AppBarTheme(
           backgroundColor: Color(0xFFFFF5FA),
           elevation: 0,

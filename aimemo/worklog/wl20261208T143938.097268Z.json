@@ -1,0 +1,18 @@
+{
+  "utc": "20261208T143938.097268Z",
+  "time": "2026-12-08 22:39+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "全局关闭水波纹效果",
+      "detail": [
+        "老板要求：全局关闭水波纹——main.dart 全局 ThemeData 加 splashFactory: NoSplash.splashFactory，一处配置全 app 生效",
+        "保留悬浮/按住的变色反馈（hoverColor/highlightColor，如加号按钮 5%/10% 显色），只去掉波纹扩散动画",
+        "flutter analyze 0 issue"
+      ]
+    }
+  ]
+}
