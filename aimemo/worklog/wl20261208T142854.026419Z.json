@@ -1,0 +1,19 @@
+{
+  "utc": "20261208T142854.026419Z",
+  "time": "2026-12-08 22:28+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "CI 修复：附件弹层探针测试的加号图标定位",
+      "detail": [
+        "CI run 48079931742（f538ee40）失败：attach_sheet_probe_test 找不到 Icons.add_circle_outline（StateError: No element）——输入条添加按钮上一轮已换成纯 Icons.add",
+        "修法：测试 finder 改为 find.byIcon(Icons.add)；探针本意（附件弹层高度自适应不顶天立地）不变，PROBE sheetH=220 < 420 上限",
+        "教训：改输入条/工具栏图标时 grep 一下 test/ 里的 byIcon 引用，图标即测试的定位锚点",
+        "flutter analyze 0 issue，attach_sheet_probe_test 1/1 通过"
+      ]
+    }
+  ]
+}

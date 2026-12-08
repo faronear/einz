@@ -53,7 +53,8 @@ void main() {
     ));
     await tester.pump(const Duration(milliseconds: 100));
     await tester.pumpAndSettle();
-    await tester.tap(find.byIcon(Icons.add_circle_outline));
+    // 加号按钮（老板 2026-12-08 微调后为纯 Icons.add，圆环版已退役）
+    await tester.tap(find.byIcon(Icons.add));
     await tester.pumpAndSettle();
     final screenH =
         tester.view.physicalSize.height / tester.view.devicePixelRatio;
