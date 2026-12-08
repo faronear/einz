@@ -1,0 +1,19 @@
+{
+  "utc": "20261208T091816.324863Z",
+  "time": "2026-12-08 17:18+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "长按拖拽期间桌面鼠标换抓手",
+      "detail": [
+        "老板要求：长按激发拖拽后鼠标光标换抓手（grabbing）",
+        "实现：_SpacePickerSheetState 加 _dragActive 状态，LongPressDraggable 的 onDragStarted/onDragEnd/onDraggableCanceled 维护；光标参数挂在 _SpaceCard 新增的 mouseCursor 字段上——不能只在祖先套 MouseRegion，拖动中指针划过其他卡时卡片自带 InkWell 的 click 光标（最内层优先）会盖掉 grabbing",
+        "_buildCard 按状态传 grabbing/click；拖影卡不用管（feedback 不参与鼠标命中）",
+        "flutter analyze 0 issue，space_picker_scroll_test 2/2 通过"
+      ]
+    }
+  ]
+}

@@ -442,13 +442,18 @@ class _SpacePickerSheetState extends State<_SpacePickerSheet> {
       unread: _unread[space.spaceId] ?? 0,
       current: space.spaceId == _activeId,
       onTap: () => Navigator.of(context).pop(SpacePick.space(space.spaceId)),
+      // 拖拽中指针会划过其他卡：全部换抓手（grabbing），拖完回 click
+      mouseCursor: _dragActive ? SystemMouseCursors.grabbing : SystemMouseCursors.click,
     );
   }
 
+  /// 拖拽排序进行中（长按已激发拖拽）：桌面端鼠标换抓手（grabbing）。
+  bool _dragActive = false;
+
   /// 第 i 张卡的拖拽包装（dawnWallet 钱包卡同款，老板 2026-12-08）：
-  /// 每张卡 = DragTarget + Draggable 叠加——**点住移动即拖**（不用长按），
+  /// 每张卡 = DragTarget + Draggable 叠加——**长按激发拖拽**，
   /// 拖经其他卡时实时挪位（只动 [spaces] 工作副本），松手持久化顺序；
-  /// 原地松手被手势裁决为单击 → 照常切换空间（与 dawnWallet 468731e0 同款）。
+  /// 原地松手被手势裁决为单击 → 照常切换空间。
   Widget _dragCard(List<AppLockPayload> spaces, int i, double size) {
     final space = spaces[i];
     return DragTarget<String>(
@@ -470,7 +475,14 @@ class _SpacePickerSheetState extends State<_SpacePickerSheet> {
         return LongPressDraggable<String>(
           data: space.spaceId,
           delay: const Duration(milliseconds: 150),
-          onDragEnd: (_) => _persistOrder(),
+          // 拖拽期间桌面鼠标换抓手（光标参数挂在 _SpaceCard 上：拖动中指针
+          // 划过其他卡，只有卡片自带的 click 光标让位，grabbing 才全程生效）
+          onDragStarted: () => setState(() => _dragActive = true),
+          onDragEnd: (_) {
+            setState(() => _dragActive = false);
+            _persistOrder();
+          },
+          onDraggableCanceled: (_, _) => setState(() => _dragActive = false),
           // 拖影缩小一档 + 浮起阴影（dawnWallet 钱包卡同款，老板 2026-12-08）：
           // 本体卡多大都按 0.8 倍等比缩，"拎起来"的感觉；不带未读角标
           // （拖动时未读数无关，还省一次头像加载）
@@ -582,6 +594,7 @@ class _SpaceCard extends StatelessWidget {
     required this.unread,
     required this.current,
     required this.onTap,
+    this.mouseCursor = SystemMouseCursors.click,
   });
 
   /// 卡片边长（正方形，含内边距）——由 [_cardSizeFor] 按弹层宽度算出。
@@ -607,6 +620,10 @@ class _SpaceCard extends StatelessWidget {
   final int unread;
   final bool current;
   final VoidCallback onTap;
+
+  /// 桌面鼠标光标：常态 click（食指）；长按拖拽期间由 [_dragCard] 传 grabbing
+  /// （抓手），拖动中指针划过其他卡时也是抓手。
+  final MouseCursor mouseCursor;
 
   /// 卡片底色（规则见顶层 [spaceCardColor]）：当前空间用深色，其余用同色淡 tint。
   Color get _background => spaceCardColor(
@@ -870,7 +887,7 @@ class _SpaceCard extends StatelessWidget {
         ),
         child: Material(
           type: MaterialType.transparency,
-          child: InkWell(mouseCursor: SystemMouseCursors.click,
+          child: InkWell(mouseCursor: mouseCursor,
             borderRadius: BorderRadius.circular(12),
             onTap: onTap,
             child: Padding(
