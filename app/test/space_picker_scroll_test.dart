@@ -68,9 +68,12 @@ Future<void> _pumpPicker(
   await tester.pumpAndSettle();
 }
 
-/// 卡片区自己的滚动位置（`Scrollable` 上没 position，要取它的 State）。
+/// 卡片自己的滚动位置（`Scrollable` 上没 position，要取它的 State）。
+/// 锚点是 [AnimatedPositioned]（"一路补位"后卡片用它绝对定位，Wrap 已退役）。
 ScrollPosition _cardArea(WidgetTester tester) => tester.state<ScrollableState>(find
-        .ancestor(of: find.byType(Wrap).first, matching: find.byType(Scrollable))
+        .ancestor(
+            of: find.byType(AnimatedPositioned).first,
+            matching: find.byType(Scrollable))
         .first)
     .position;
 

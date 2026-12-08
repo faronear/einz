@@ -1,0 +1,20 @@
+{
+  "utc": "20261208T123146.102624Z",
+  "time": "2026-12-08 20:31+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "秘境卡片拖拽改'一路补位'（参照 dawnWallet 8e9f486a）",
+      "detail": [
+        "老板要求参照 dawnWallet 最新 commit 优化拖拽：拖拽期间 spaces 数据不动，只记 _draggingFrom/_dragTargetIndex；其他卡按 _displayedSlot 让位（AnimatedPositioned 平滑滑动）；DragTarget.onMove 只更新目标槽位；松手 onDragEnd 才提交顺序并 _persistOrder——对齐系统 ReorderableListView 体验",
+        "布局从 Wrap 换成 SizedBox+Stack（AnimatedPositioned 需要绝对定位，Wrap 回流无动画）；行数算高度喂给 ScrollableCardArea",
+        "坑：ScrollableCardArea 内部 Flexible 的 ParentData 链再次确认脆弱——MouseRegion 仍留在其内部；测试 _cardArea 锚点从 Wrap 换成 AnimatedPositioned（结构变了，测试意图不变：卡片区内滚必须可用）",
+        "教训：编辑长 return 链时括号收口（DragTarget 是 AnimatedPositioned 的 child: 参数值，闭合后跟逗号不是分号）——用 python 逐行扫描累计深度定位失衡，比肉眼数快",
+        "flutter analyze 0 issue，space_picker_scroll_test 2/2 通过"
+      ]
+    }
+  ]
+}

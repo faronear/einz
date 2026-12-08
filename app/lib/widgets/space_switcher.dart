@@ -384,15 +384,20 @@ class _SpacePickerSheetState extends State<_SpacePickerSheet> {
                   child: LayoutBuilder(
                   builder: (context, constraints) {
                     final size = _cardSizeFor(constraints.maxWidth);
-                    return Wrap(
-                      spacing: _kCardSpacing,
-                      runSpacing: _kCardSpacing,
-                      children: [
-                        // 拖拽排序（老板 2026-12-08，参照 dawnWallet 钱包卡）：
-                        // 长按拖拽、拖经实时挪位、松手持久化（见 _dragCard）。
-                        for (var i = 0; i < spaces.length; i++)
-                          _dragCard(spaces, i, size),
-                      ],
+                    // Stack（不再 Wrap）："一路补位"的 AnimatedPositioned 需要
+                    // 卡片按**视觉槽位**绝对定位，回流/补位才有平滑动画。
+                    final rows = ((spaces.length - 1) ~/ _kCardsPerRow) + 1;
+                    return SizedBox(
+                      width: constraints.maxWidth,
+                      height: rows * size + (rows - 1) * _kCardSpacing,
+                      child: Stack(
+                        children: [
+                          // 拖拽排序（老板 2026-12-08）：长按拖拽、悬停让位、
+                          // 松手提交（见 _dragCard）。
+                          for (var i = 0; i < spaces.length; i++)
+                            _dragCard(spaces, i, size),
+                        ],
+                      ),
                     );
                   },
                 ),
@@ -455,39 +460,82 @@ class _SpacePickerSheetState extends State<_SpacePickerSheet> {
   /// 拖拽排序进行中（长按已激发拖拽）：桌面端鼠标换抓手（grabbing）。
   bool _dragActive = false;
 
-  /// 第 i 张卡的拖拽包装（dawnWallet 钱包卡同款，老板 2026-12-08）：
-  /// 每张卡 = DragTarget + Draggable 叠加——**长按激发拖拽**，
-  /// 拖经其他卡时实时挪位（只动 [spaces] 工作副本），松手持久化顺序；
-  /// 原地松手被手势裁决为单击 → 照常切换空间。
+  /// 拖拽中的原始槽位与当前悬停目标槽位（老板 2026-12-08：拖到哪补到哪的
+  /// "一路补位"，参照 dawnWallet 8e9f486a）。拖拽期间 spaces 不动，只让其他
+  /// 卡按让位后的视觉槽位动画滑动，松手才提交顺序——与系统
+  /// ReorderableListView 同款体验（此前拖经即改写顺序，补位动画断链）。
+  int? _draggingFrom;
+  int? _dragTargetIndex;
+
+  /// 卡 [cardIndex] 在拖拽中的**视觉槽位**：被拖卡显示在目标槽位，其间的卡依次让位。
+  int _displayedSlot(int cardIndex) {
+    final o = _draggingFrom;
+    final t = _dragTargetIndex;
+    if (o == null || t == null) return cardIndex;
+    if (cardIndex == o) return t;
+    if (t < o && cardIndex >= t && cardIndex < o) return cardIndex + 1;
+    if (t > o && cardIndex > o && cardIndex <= t) return cardIndex - 1;
+    return cardIndex;
+  }
+
+  /// 第 i 张卡的拖拽包装（老板 2026-12-08"一路补位"，参照 dawnWallet 8e9f486a）：
+  /// 卡片用 AnimatedPositioned 摆在**视觉槽位**（[_displayedSlot]）上，拖拽期间
+  /// spaces 数据不动，悬停只更新目标槽位，其他卡平滑滑动让位；松手才提交顺序。
   Widget _dragCard(List<AppLockPayload> spaces, int i, double size) {
     final space = spaces[i];
-    return DragTarget<String>(
-      onWillAcceptWithDetails: (details) => details.data != space.spaceId,
-      onAcceptWithDetails: (details) {
-        final fromId = details.data;
-        final from = spaces.indexWhere((s) => s.spaceId == fromId);
-        if (from < 0 || from == i) return;
-        setState(() {
-          final moved = spaces.removeAt(from);
-          spaces.insert(i, moved);
-        });
-      },
-      builder: (context, candidate, rejected) {
-        // 用**长按**启动拖拽（150ms）而不是点住即拖：这块卡片区在矮窗口下要能
-        // 内部滚动（test/space_picker_scroll_test.dart 钉住），点住即拖的手势
-        // 仲裁会抢走竖向滑动，触屏上永远滚不动。长按期间竖滑照常滚动；
-        // 按住不动画圈拖拽（可跨行）；原地松手仍是单击切换。
-        return LongPressDraggable<String>(
-          data: space.spaceId,
-          delay: const Duration(milliseconds: 150),
-          // 拖拽期间桌面鼠标换抓手（光标参数挂在 _SpaceCard 上：拖动中指针
-          // 划过其他卡，只有卡片自带的 click 光标让位，grabbing 才全程生效）
-          onDragStarted: () => setState(() => _dragActive = true),
-          onDragEnd: (_) {
-            setState(() => _dragActive = false);
-            _persistOrder();
-          },
-          onDraggableCanceled: (_, _) => setState(() => _dragActive = false),
+    final slot = _displayedSlot(i);
+    return AnimatedPositioned(
+      key: ValueKey(space.spaceId),
+      duration: const Duration(milliseconds: 200),
+      curve: Curves.easeOut,
+      left: (slot % _kCardsPerRow) * (size + _kCardSpacing),
+      top: (slot ~/ _kCardsPerRow) * (size + _kCardSpacing),
+      width: size,
+      height: size,
+      child: DragTarget<String>(
+        onWillAcceptWithDetails: (details) => details.data != space.spaceId,
+        // 悬停只更新目标槽位（其他卡动画让位），不立刻改写顺序
+        onMove: (details) {
+          final target = _displayedSlot(i);
+          if (_dragTargetIndex != target) {
+            setState(() => _dragTargetIndex = target);
+          }
+        },
+        builder: (context, candidate, rejected) {
+          // 用**长按**启动拖拽（150ms）而不是点住即拖：这块卡片区在矮窗口下要能
+          // 内部滚动（test/space_picker_scroll_test.dart 钉住），点住即拖的手势
+          // 仲裁会抢走竖向滑动，触屏上永远滚不动。长按期间竖滑照常滚动；
+          // 按住不动画圈拖拽（可跨行）；原地松手仍是单击切换。
+          return LongPressDraggable<String>(
+            data: space.spaceId,
+            delay: const Duration(milliseconds: 150),
+            // 拖拽期间桌面鼠标换抓手（光标参数挂在 _SpaceCard 上：拖动中指针
+            // 划过其他卡，只有卡片自带的 click 光标让位，grabbing 才全程生效）
+            onDragStarted: () => setState(() {
+              _dragActive = true;
+              _draggingFrom = i;
+              _dragTargetIndex = i;
+            }),
+            onDragEnd: (_) {
+              setState(() {
+                _dragActive = false;
+                // 落定：被拖卡挪到目标槽位，提交顺序
+                final from = _draggingFrom;
+                final to = _dragTargetIndex;
+                if (from != null && to != null && from != to) {
+                  final moved = spaces.removeAt(from);
+                  spaces.insert(to, moved);
+                }
+                _draggingFrom = null;
+                _dragTargetIndex = null;
+              });
+              _persistOrder();
+            },
+            onDraggableCanceled: (_, _) => setState(() {
+              _dragActive = false;
+              _draggingFrom = null;
+              _dragTargetIndex = null;
+            }),
           // 拖影缩小一档 + 浮起阴影（dawnWallet 钱包卡同款，老板 2026-12-08）；
           // 不带未读角标（拖动时未读数无关，还省一次头像加载）。
           // 缩放（TweenAnimationBuilder 1.0→0.8，150ms 缓出）必须包在 Material
@@ -527,12 +575,12 @@ class _SpacePickerSheetState extends State<_SpacePickerSheet> {
           // 拖起后原位留**同尺寸透明占位**（老板 2026-12-08，回流版体验后拍板）：
           // 其他卡不立刻补位，空位保留到松手——松手落定后按新顺序回流。
           childWhenDragging: SizedBox(width: size, height: size),
-          child: _buildCard(space, size),
-        );
-      },
+            child: _buildCard(space, size),
+          );
+        },
+      ),
     );
   }
-
   /// 拖拽落定：把当前顺序写回本地库（spaceId 全量列表），并立即刷新弹层数据。
   Future<void> _persistOrder() async {
     await AppLockService(widget.db)
