@@ -513,9 +513,9 @@ class _SpacePickerSheetState extends State<_SpacePickerSheet> {
               ),
             ),
           ),
-          // 拖起后原位不留灰卡（老板 2026-12-08）：其余卡片自然补位，松手不挪位
-          // 则原卡原位重现。空壳占位会让 Wrap 回流收拢，观感是"卡被拎走了"。
-          childWhenDragging: const SizedBox.shrink(),
+          // 拖起后原位留**同尺寸透明占位**（老板 2026-12-08）：其他卡不立刻补位，
+          // 空位保留到松手——松手落定后按新顺序回流。
+          childWhenDragging: SizedBox(width: size, height: size),
           child: _buildCard(space, size),
         );
       },

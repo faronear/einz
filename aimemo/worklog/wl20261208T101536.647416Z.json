@@ -1,0 +1,17 @@
+{
+  "utc": "20261208T101536.647416Z",
+  "time": "2026-12-08 18:15+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "拖起后原位改为同尺寸透明空位",
+      "detail": [
+        "老板拍板：拖拽中其他卡不立刻补位，原位留空位到松手——childWhenDragging 从 SizedBox.shrink 改回同尺寸透明占位（SizedBox(width: size, height: size)），Wrap 槽位照常占据、其余卡不动；松手落定后按新顺序回流",
+        "flutter analyze 0 issue，space_picker_scroll_test 2/2 通过"
+      ]
+    }
+  ]
+}
