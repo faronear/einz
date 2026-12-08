@@ -1298,7 +1298,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get advancedClearMessages => '删除所有消息';
 
   @override
-  String get clearMessagesMessage => '删除本设备上保存的当前秘境所有历史消息和附件。其他设备不受影响。';
+  String get clearMessagesMessage => '删除当前秘境在本机的所有历史消息和附件。其他设备不受影响。';
 
   @override
   String get clearMessagesConfirm => '删除';
@@ -1315,7 +1315,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get leaveSpaceTitle => '解绑本设备？';
 
   @override
-  String get leaveSpaceMessage => '解绑将销毁当前秘境在本地的所有数据，本设备将无法访问当前秘境。';
+  String get leaveSpaceMessage => '销毁当前秘境在本机的所有数据，本机将不能访问当前秘境。';
 
   @override
   String resetEntranceNameLabel(String name) {
@@ -1371,7 +1371,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get exitGroupTitle => '退出群组？';
 
   @override
-  String get exitGroupMessage => '退出后，这个群组会从你的所有设备上消失并删除本地数据。此操作无法撤销！';
+  String get exitGroupMessage => '从你的所有设备上删除本群组及其数据。此操作无法撤销！';
 
   @override
   String get exitGroupConfirm => '退出';

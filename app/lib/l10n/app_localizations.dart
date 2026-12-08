@@ -2345,7 +2345,7 @@ abstract class AppLocalizations {
   /// No description provided for @clearMessagesMessage.
   ///
   /// In en, this message translates to:
-  /// **'Deletes all history messages and attachments saved in the current device. Other devices are unaffected.'**
+  /// **'Deletes all history messages and attachments of the current space on this device. Other devices are unaffected.'**
   String get clearMessagesMessage;
 
   /// No description provided for @clearMessagesConfirm.
@@ -2375,7 +2375,7 @@ abstract class AppLocalizations {
   /// No description provided for @leaveSpaceMessage.
   ///
   /// In en, this message translates to:
-  /// **'Unbinding erases all local data for the current space, and this device will no longer be able to access this space.'**
+  /// **'Erases all local data of the current space, and this device cannot access this space thereafter.'**
   String get leaveSpaceMessage;
 
   /// No description provided for @resetEntranceNameLabel.
@@ -2477,7 +2477,7 @@ abstract class AppLocalizations {
   /// No description provided for @exitGroupMessage.
   ///
   /// In en, this message translates to:
-  /// **'Leaving removes this group from all your devices and erases local data immediately. This cannot be undone!'**
+  /// **'Removes this group from all your devices and erases local data. This cannot be undone!'**
   String get exitGroupMessage;
 
   /// No description provided for @exitGroupConfirm.
