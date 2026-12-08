@@ -447,6 +447,7 @@
   "chatPageMembersFullWithMax": "成员已满（{current}/{max}）",
   "chatPageEntranceListFailed": "无法获取设备列表。",
   "chatPageEntranceScopeHint": "可授权多台设备绑定到当前秘境。",
+  "chatPageEntranceName": "本机名称",
   "chatPageEntranceListNew": "添加我的新设备",
   "chatPagePinLabel": "锁屏码",
   "chatPagePinMenuValue": "{duration}",

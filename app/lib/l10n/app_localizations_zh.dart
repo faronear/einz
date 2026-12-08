@@ -737,7 +737,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get chatPageEntranceScopeHint => '可授权多台设备绑定到当前秘境。';
 
   @override
-  String get chatPageEntranceName => 'Current device name';
+  String get chatPageEntranceName => '本机名称';
 
   @override
   String get chatPageEntranceListNew => '添加我的新设备';
