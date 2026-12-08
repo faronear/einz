@@ -1,0 +1,19 @@
+{
+  "utc": "20261208T085244.970200Z",
+  "time": "2026-12-08 16:52+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "横滑切换空间的方向转场",
+      "detail": [
+        "老板反馈：左滑新空间从右进（对），右滑还是从右进（不舒服）——根因是 switchToSpace 一直用默认 MaterialPageRoute，push 永远从右进",
+        "switchToSpace 加 enterFromLeft 参数；新增 _SlideFromLeftRoute（PageRouteBuilder + SlideTransition 从 Offset(-1,0) 进，300ms easeOutCubic）；switchAdjacentSpace 按方向传参：delta<0（右滑上一个）走从左滑入，delta>0 保持默认",
+        "坑：新 Dart 里 _ 是非绑定通配符，pageBuilder 的 '(_, __, ___) => builder(_)' 报 undefined_identifier——得用命名参数引用 context；unnecessary_underscores lint 也不再接受 __",
+        "flutter analyze 0 issue"
+      ]
+    }
+  ]
+}

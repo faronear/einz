@@ -101,18 +101,44 @@ Future<SpacePick?> showSpacePicker(
 ///
 /// `pushReplacement` 而不是 push：等价于"进入另一个空间"（重连 WS、重新同步、重建头像
 /// 缓存），路由上也不留旧聊天页——旧页的数据可能已经因退出空间被删掉了。
+///
+/// [enterFromLeft]：横滑切换用（老板 2026-12-08）——右滑回上一个空间时新页**从左滑入**，
+/// 与默认的"从右进入"对称；不传走默认 MaterialPageRoute。
 Future<void> switchToSpace(
   BuildContext context,
   String spaceId, {
   LocalDatabase? db,
+  bool enterFromLeft = false,
 }) async {
   await AppLockService(db ?? LocalDatabase.shared).setActiveSpace(spaceId);
   final payload = VaultSession.current?.active;
   if (payload == null || payload.spaceId != spaceId) return; // 会话里没有：交给上层
   if (!context.mounted) return;
   await Navigator.of(context).pushReplacement(
-    MaterialPageRoute(builder: (_) => buildChatPage(payload, db: db)),
+      enterFromLeft
+          ? _SlideFromLeftRoute(
+              builder: (_) => buildChatPage(payload, db: db))
+          : MaterialPageRoute(builder: (_) => buildChatPage(payload, db: db)),
   );
+}
+
+/// 新页**从左侧滑入**的替换转场：右滑切上一个空间时的方向感（默认 push 永远从右进，
+/// 左右滑看起来一个样，老板 2026-12-08 反馈不舒服）。时长与 M3 页面转场同量级。
+class _SlideFromLeftRoute<T> extends PageRouteBuilder<T> {
+  _SlideFromLeftRoute({required WidgetBuilder builder})
+      : super(
+          pageBuilder: (context, animation, secondaryAnimation) =>
+              builder(context),
+          transitionDuration: const Duration(milliseconds: 300),
+          reverseTransitionDuration: const Duration(milliseconds: 300),
+          transitionsBuilder: (_, animation, _, child) {
+            final slide = Tween<Offset>(
+                begin: const Offset(-1, 0), end: Offset.zero)
+                .animate(CurvedAnimation(
+                    parent: animation, curve: Curves.easeOutCubic));
+            return SlideTransition(position: slide, child: child);
+          },
+        );
 }
 
 /// 横滑快速切换（老板 2026-12-08）：在当前空间左右滑，按「我的秘境」弹层的
@@ -134,7 +160,9 @@ Future<void> switchAdjacentSpace(
   // 当前空间不在列表（理论上不会）：+1 视作从"第 -1 格"出来，仍落到首/尾
   final next = spaces[((cur < 0 ? 0 : cur) + delta) % spaces.length];
   if (!context.mounted) return;
-  await switchToSpace(context, next.spaceId, db: db);
+  // 右滑（delta=-1）回上一个空间：新页从左滑入，方向感与滑动方向一致
+  await switchToSpace(context, next.spaceId,
+      db: db, enterFromLeft: delta < 0);
 }
 
 /// 「新建 / 加入空间」：**先过一次锁屏码**，再进第一屏（向导）。
