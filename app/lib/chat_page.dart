@@ -11768,10 +11768,36 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                   if (_quoteTarget != null) _buildQuoteBanner(_quoteTarget!),
                   Row(
                     children: [
-                      // 附件：拍照 / 相册（图像、视频共用入口）
-                      IconButton(
-                        onPressed: _showAttachmentSheet,
-                        icon: const Icon(Icons.add_circle_outline),
+                      // 附件：拍照 / 相册（图像、视频共用入口）。
+                      // 微调（老板 2026-12-08）：40 圆形热区（默认透明、悬浮/按住
+                      // 显色）、悬浮食指光标；与输入胶囊之间不留间距。
+                      Material(
+                        // 默认透明：常态无背景阴影（老板 2026-12-08），悬浮/点按
+                        // 才显色——hover 5% / 按住 10%，与全 app 三态口径同源
+                        color: Colors.transparent,
+                        shape: const CircleBorder(),
+                        child: InkWell(
+                          customBorder: const CircleBorder(),
+                          // 悬浮换食指光标（InkWell 默认是箭头，IconButton 自带
+                          // 的 click 光标不会自动继承）
+                          mouseCursor: SystemMouseCursors.click,
+                          onTap: _showAttachmentSheet,
+                          hoverColor: Colors.black.withValues(alpha: 0.05),
+                          highlightColor:
+                              Colors.black.withValues(alpha: 0.10),
+                          child: SizedBox(
+                            width: 40,
+                            height: 40,
+                            // 只保留加号（老板 2026-12-08：先看无圆环的效果），
+                            // 居中放在 40 背景圆里
+                            child: Icon(
+                              Icons.add,
+                              size: 28,
+                              color: Theme.of(context)
+                                  .colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
                       ),
                       // 输入盒（老板 2026-10-25）：麦克风/键盘入口合并成一枚图标，放盒内左侧，
                       // 右侧是正式输入区（文字框/录音条）。点它=文字态 ↔ 语音态互换（只切模式、

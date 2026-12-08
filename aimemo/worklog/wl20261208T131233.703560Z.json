@@ -1,0 +1,19 @@
+{
+  "utc": "20261208T131233.703560Z",
+  "time": "2026-12-08 21:12+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "聊天页输入条左侧添加按钮微调",
+      "detail": [
+        "老板要求：背景/墨迹区域放大、与输入胶囊的间距调整，多轮试效后拍板",
+        "最终形态：裸 IconButton 换成 Material(transparent)+InkWell——40 圆形热区，默认完全透明无背景，悬浮 5% / 按住 10% 才显色（全 app 三态口径），加号 Icons.add size 28 居中（自绘圆环版体验后放弃），悬浮食指光标（InkWell 默认箭头，需显式 mouseCursor），与输入胶囊之间不留间距",
+        "过程版（已否决）：40 自绘圆环+加号（字体图标描边随尺寸加粗无法调细）、6px 间距、纯加号无背景、36 背景圆",
+        "flutter analyze 0 issue"
+      ]
+    }
+  ]
+}
