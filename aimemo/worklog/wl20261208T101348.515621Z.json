@@ -1,0 +1,17 @@
+{
+  "utc": "20261208T101348.515621Z",
+  "time": "2026-12-08 18:13+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "拖起后原位不留灰卡",
+      "detail": [
+        "老板反馈：拖拽中原位的变灰原尺寸卡片不自然——childWhenDragging 从 Opacity 0.35 灰卡改为 SizedBox.shrink，其余卡片经 Wrap 回流自然补位；不挪位松手则原卡原位重现",
+        "flutter analyze 0 issue，space_picker_scroll_test 2/2 通过"
+      ]
+    }
+  ]
+}

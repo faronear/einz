@@ -513,7 +513,9 @@ class _SpacePickerSheetState extends State<_SpacePickerSheet> {
               ),
             ),
           ),
-          childWhenDragging: Opacity(opacity: 0.35, child: _buildCard(space, size)),
+          // 拖起后原位不留灰卡（老板 2026-12-08）：其余卡片自然补位，松手不挪位
+          // 则原卡原位重现。空壳占位会让 Wrap 回流收拢，观感是"卡被拎走了"。
+          childWhenDragging: const SizedBox.shrink(),
           child: _buildCard(space, size),
         );
       },
