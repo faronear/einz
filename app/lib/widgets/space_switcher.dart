@@ -385,7 +385,7 @@ class _SpacePickerSheetState extends State<_SpacePickerSheet> {
                       runSpacing: _kCardSpacing,
                       children: [
                         // 拖拽排序（老板 2026-12-08，参照 dawnWallet 钱包卡）：
-                        // 点住移动即拖、拖经实时挪位、松手持久化（见 _dragCard）。
+                        // 长按拖拽、拖经实时挪位、松手持久化（见 _dragCard）。
                         for (var i = 0; i < spaces.length; i++)
                           _dragCard(spaces, i, size),
                       ],
@@ -463,8 +463,13 @@ class _SpacePickerSheetState extends State<_SpacePickerSheet> {
         });
       },
       builder: (context, candidate, rejected) {
-        return Draggable<String>(
+        // 用**长按**启动拖拽（150ms）而不是点住即拖：这块卡片区在矮窗口下要能
+        // 内部滚动（test/space_picker_scroll_test.dart 钉住），点住即拖的手势
+        // 仲裁会抢走竖向滑动，触屏上永远滚不动。长按期间竖滑照常滚动；
+        // 按住不动画圈拖拽（可跨行）；原地松手仍是单击切换。
+        return LongPressDraggable<String>(
           data: space.spaceId,
+          delay: const Duration(milliseconds: 150),
           onDragEnd: (_) => _persistOrder(),
           // 拖影缩小一档 + 浮起阴影（dawnWallet 钱包卡同款，老板 2026-12-08）：
           // 本体卡多大都按 0.8 倍等比缩，"拎起来"的感觉；不带未读角标

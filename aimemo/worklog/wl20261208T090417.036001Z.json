@@ -1,0 +1,20 @@
+{
+  "utc": "20261208T090417.036001Z",
+  "time": "2026-12-08 17:04+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "CI 修复：卡片拖拽抢走竖滑，滚动测试失败",
+      "detail": [
+        "GitHub CI run 48022282265（6cf5ee93）失败：space_picker_scroll_test「矮窗口 + 8 个空间」断言滚动 pixels>0 实际 0，本地复现",
+        "根因：_dragCard 用点住即拖的 Draggable（ImmediateMultiDragGestureRecognizer），手指一动立即赢手势仲裁，ScrollableCardArea 的竖向滚动永远拿不到事件——触屏上卡片多时也滚不动，是真机 bug 不只是测试问题",
+        "修复：改回 LongPressDraggable(delay 150ms)——快速竖滑照常滚动（延迟期内移动即让位）、按住不动画圈拖拽（可跨行）、原地松手仍是单击切换。与 dawnWallet 468731e0 的点住即拖是有意取舍：钱包网格不滚动所以点住即拖没事，这里滚动是硬需求",
+        "教训：点住即拖（任意方向 Draggable）与同一区域的触摸滚动互斥，滚动容器内的拖拽排序一律用长按",
+        "flutter analyze 0 issue，space_picker_scroll_test 2/2 通过"
+      ]
+    }
+  ]
+}
