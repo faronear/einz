@@ -8345,45 +8345,46 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                   child: Icon(Icons.stop_circle, size: 22, color: Colors.green),
                 ),
                 Expanded(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      // 单击启动（不会因松手结束）：显式提示「点按结束录音」，
-                      // 挂在波形上方——位置与字体同预览态的「长按转文字」
-                      // （luk 2026-11-24）；长按启动的松手即停，无文字
-                      if (_voiceTapStarted)
-                        Align(
-                          alignment: Alignment.topCenter,
-                          child: Text(
-                            AppLocalizations.of(context)!
-                                .chatPageTapToStopRecord,
-                            style: TextStyle(
-                              // 淡青绿=波形未播静态同款 shade200（同「长按转文字」）
-                              color: Colors.green.shade200,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
+                  child: LayoutBuilder(builder: (context, constraints) {
+                    // 布局同预览态（老板 2026-12-08）：波形垂直居中，「点按结束
+                    // 录音」提示叠加在波形上方贴顶——不占布局空间，不把波形往下推
+                    //（此前是 Column 先排文字再排波形，文字一出现波形就被下推）。
+                    return SizedBox(
+                      height: _kVoiceCapsuleHeight,
+                      child: Stack(
+                        children: [
+                          Center(
+                            child: _VoiceWaveform(
+                              playing: false,
+                              durationSeconds: _recordSeconds,
+                              samples: _voiceSamples,
+                              slidingWindow: true,
+                              width: constraints.maxWidth,
+                              activeColor: Colors.green,
+                              inactiveColor: Colors.green,
                             ),
                           ),
-                        ),
-                      // 与预览态共用同一个渲染器（[_VoiceWaveform]，条宽 3/间距 2/高
-                      // 28）：录音中取最新的一段从左往右排（slidingWindow）——两态
-                      // 几何完全一致，切换时不会有尺寸跳变（长录音进预览会把整段
-                      // 包络压进同一宽度，形状按语义变，不是渲染差异）。没有播放
-                      // 进度，深浅两色都传绿——整条同色。
-                      LayoutBuilder(builder: (context, constraints) {
-                        return _VoiceWaveform(
-                          playing: false,
-                          durationSeconds: _recordSeconds,
-                          samples: _voiceSamples,
-                          slidingWindow: true,
-                          width: constraints.maxWidth,
-                          activeColor: Colors.green,
-                          inactiveColor: Colors.green,
-                        );
-                      }),
-                    ],
-                  ),
+                          // 单击启动（不会因松手结束）：显式提示「点按结束录音」，
+                          // 位置与字体同预览态的「长按转文字」；长按启动的松手
+                          // 即停，无文字
+                          if (_voiceTapStarted)
+                            Align(
+                              alignment: Alignment.topCenter,
+                              child: Text(
+                                AppLocalizations.of(context)!
+                                    .chatPageTapToStopRecord,
+                                style: TextStyle(
+                                  // 淡青绿=波形未播静态同款 shade200（同「长按转文字」）
+                                  color: Colors.green.shade200,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    );
+                  }),
                 ),
                 const SizedBox(width: 10),
                 Text(elapsed,

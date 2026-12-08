@@ -1,0 +1,18 @@
+{
+  "utc": "20261208T131846.438721Z",
+  "time": "2026-12-08 21:18+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "录音态布局统一到预览态的叠加式",
+      "detail": [
+        "老板反馈：点按开始录音后波形被「点按结束录音」文字往下推，而预览态虽有「长按转文字」却不推波形——要求统一",
+        "修法：录音态从 Column（文字占布局空间）改为预览态同款 SizedBox(_kVoiceCapsuleHeight)+Stack——波形 Center 垂直居中，提示文字 Align(topCenter) 叠加贴顶不占空间；_voiceTapStarted 条件与提示样式保持不变",
+        "flutter analyze 0 issue"
+      ]
+    }
+  ]
+}
