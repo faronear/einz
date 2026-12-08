@@ -386,7 +386,7 @@ void main() {
     _clipText = null;
 
     // 开附件面板（输入栏左侧 + 号）
-    await tester.tap(find.byIcon(Icons.add_circle_outline));
+    await tester.tap(find.byIcon(Icons.add));
     await tester.pumpAndSettle();
     expect(find.text('粘贴'), findsOneWidget,
         reason: '空剪贴板也应显示粘贴入口（不预检）');
@@ -416,7 +416,7 @@ void main() {
     _clipImage = _tinyPng;
 
     // 开附件面板（输入栏左侧 + 号）
-    await tester.tap(find.byIcon(Icons.add_circle_outline));
+    await tester.tap(find.byIcon(Icons.add));
     await tester.pumpAndSettle();
     expect(find.text('粘贴'), findsOneWidget, reason: '附件面板应有粘贴入口');
     expect(find.text('相册图片'), findsOneWidget,

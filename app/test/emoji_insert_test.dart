@@ -64,7 +64,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300)); // 等首屏 sync 完成
 
     // 打开附件弹层 → 应含「表情符」
-    await tester.tap(find.byIcon(Icons.add_circle_outline));
+    await tester.tap(find.byIcon(Icons.add));
     await tester.pumpAndSettle();
     expect(find.text('表情符'), findsOneWidget);
 

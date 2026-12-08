@@ -1,0 +1,18 @@
+{
+  "utc": "20261208T145725.126124Z",
+  "time": "2026-12-08 22:57+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "修复 CI 测试失败：加号图标改动导致 3 个用例失配",
+      "detail": [
+        "根因：老板 2026-12-08 把输入栏加号从 Icons.add_circle_outline 改为 Icons.add（chat_page.dart _showAttachmentSheet 按钮，'先看无圆环的效果'），chat_paste_test.dart 2 处 + emoji_insert_test.dart 1 处仍用旧图标定位，tap 时 Found 0 widgets",
+        "修复：3 处测试 finder 改为 find.byIcon(Icons.add)，两文件 11 用例全部通过",
+        "用老板提供的 github token（~/simsim_key/apikey-github.simsim.js）拉到 CI 日志确认与本机复现一致：run 48084185320，450 passed / 3 failed"
+      ]
+    }
+  ]
+}
