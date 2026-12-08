@@ -10606,6 +10606,9 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
     }
   }
 
+  // 横滑切换空间的起点（onPointerDown 记录、onPointerUp 消费，见 build 末尾）。
+  Offset? _spaceSwipeStart;
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -11985,6 +11988,25 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
           if (_fileDragHover) const Positioned.fill(child: _DropHintOverlay()),
         ],
     ),
+  );
+  // 横滑切换空间（老板 2026-12-08）：多空间时在聊天页左右滑，按「我的秘境」弹层
+  // 的拖拽顺序循环切到相邻空间（循环没有尽头：最后一个再左滑回到第一个）。
+  // 用 Listener 原始指针而非 GestureDetector（媒体查看器同款，避免手势竞技场
+  // 打架）；阈值同款——横向 >80px 且 ≥2 倍纵向，垂直滚动/点按不受影响。
+  page = Listener(
+    behavior: HitTestBehavior.translucent,
+    onPointerDown: (e) => _spaceSwipeStart = e.position,
+    onPointerUp: (e) {
+      final start = _spaceSwipeStart;
+      _spaceSwipeStart = null;
+      if (start == null) return;
+      final dx = e.position.dx - start.dx;
+      final dy = e.position.dy - start.dy;
+      if (dx.abs() < 80 || dx.abs() < dy.abs() * 2) return;
+      // 左滑（dx<0）下一个、右滑（dx>0）上一个，同 PageView 口径
+      switchAdjacentSpace(context, delta: dx < 0 ? 1 : -1, db: widget.db);
+    },
+    child: page,
   );
   // 前台无操作锁屏（老板 2026-10-17）：整页套两层（包在最内层，后面的
     // CallbackShortcuts/DropTarget 不消费指针事件，都能正常收到）。

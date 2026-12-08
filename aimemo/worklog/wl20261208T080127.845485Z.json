@@ -1,0 +1,20 @@
+{
+  "utc": "20261208T080127.845485Z",
+  "time": "2026-12-08 16:01+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "聊天页左右滑快速切换空间（循环）",
+      "detail": [
+        "老板 2026-12-08：多空间时在当前空间左右滑快速切换其他空间，循环没有尽头",
+        "space_switcher.dart 抽 orderedSpaces() 公共排序（弹层卡片与横滑共用拖拽顺序口径）；新增 switchAdjacentSpace(context, delta)：按拖拽顺序取相邻空间、% n 循环，>1 个空间才生效，复用 switchToSpace（pushReplacement、不需锁屏码）",
+        "chat_page.dart build 末尾（Scaffold 收口后、锁屏 Listener 前）包一层 Listener 原始指针：onPointerDown 记 _spaceSwipeStart、onPointerUp 判定——阈值沿用媒体查看器先例（9585）横向 >80px 且 ≥2 倍纵向，左滑 delta=1 下一个、右滑 -1 上一个；GestureDetector 会与内层手势竞技场打架故不用",
+        "坑：往 @override 与 build 之间插字段会把 @override 隔到字段上（override_on_non_overriding_member），字段须放在 @override 之前",
+        "flutter analyze 两文件 0 issue；上一轮拖拽排序已提交 17cb0a74（l10n 的未提交改动是别人的，未触碰）"
+      ]
+    }
+  ]
+}

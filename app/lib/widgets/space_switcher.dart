@@ -27,6 +27,20 @@ class SpacePick {
   final bool add;
 }
 
+/// 把 [spaces] 按 [order]（拖拽存下的 spaceId 顺序）重排：弹层卡片与聊天页
+/// 横滑切换共用同一个顺序口径。没出现在 order 里的空间（新加入的）排最后，
+/// 其间保持原相对顺序。
+List<AppLockPayload> orderedSpaces(
+    List<AppLockPayload> spaces, List<String> order) {
+  return [...spaces]..sort((a, b) {
+      final oa = order.indexOf(a.spaceId), ob = order.indexOf(b.spaceId);
+      if (oa == ob) return 0;
+      if (oa < 0) return 1;
+      if (ob < 0) return -1;
+      return oa.compareTo(ob);
+    });
+}
+
 /// 卡片间距（横竖同值）+ 每行张数。
 const double _kCardSpacing = 12;
 const int _kCardsPerRow = 3;
@@ -99,6 +113,28 @@ Future<void> switchToSpace(
   await Navigator.of(context).pushReplacement(
     MaterialPageRoute(builder: (_) => buildChatPage(payload, db: db)),
   );
+}
+
+/// 横滑快速切换（老板 2026-12-08）：在当前空间左右滑，按「我的秘境」弹层的
+/// 拖拽顺序切到相邻空间，**循环没有尽头**（最后一个再左滑回到第一个，反之亦然）。
+/// delta = +1 左滑（下一个）/ -1 右滑（上一个）。只有 1 个空间时无事发生。
+Future<void> switchAdjacentSpace(
+  BuildContext context, {
+  required int delta,
+  LocalDatabase? db,
+}) async {
+  final vault = VaultSession.current;
+  if (vault == null) return;
+  final lock = AppLockService(db ?? LocalDatabase.shared);
+  final spaces = orderedSpaces(
+      vault.spaces, await lock.loadSpaceOrder());
+  if (spaces.length < 2) return;
+  final currentId = vault.active?.spaceId;
+  final cur = spaces.indexWhere((s) => s.spaceId == currentId);
+  // 当前空间不在列表（理论上不会）：+1 视作从"第 -1 格"出来，仍落到首/尾
+  final next = spaces[((cur < 0 ? 0 : cur) + delta) % spaces.length];
+  if (!context.mounted) return;
+  await switchToSpace(context, next.spaceId, db: db);
 }
 
 /// 「新建 / 加入空间」：**先过一次锁屏码**，再进第一屏（向导）。
@@ -224,15 +260,7 @@ class _SpacePickerSheetState extends State<_SpacePickerSheet> {
     // 以前和未读数一起 setState，生产环境网络慢时卡片先显示一串 spaceId 很久才换成人名。
     // 拖拽顺序（老板 2026-12-08）也是本地数据：按它重排卡片，没排过的新空间排最后。
     final order = await lock.loadSpaceOrder();
-    final ordered = [
-      ...vault?.spaces ?? const <AppLockPayload>[],
-    ]..sort((a, b) {
-      final oa = order.indexOf(a.spaceId), ob = order.indexOf(b.spaceId);
-      if (oa == ob) return 0;
-      if (oa < 0) return 1;
-      if (ob < 0) return -1;
-      return oa.compareTo(ob);
-    });
+    final ordered = orderedSpaces(vault?.spaces ?? const <AppLockPayload>[], order);
     if (!mounted) return;
     setState(() {
       _names = out;
