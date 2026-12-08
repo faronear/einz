@@ -488,33 +488,43 @@ class _SpacePickerSheetState extends State<_SpacePickerSheet> {
             _persistOrder();
           },
           onDraggableCanceled: (_, _) => setState(() => _dragActive = false),
-          // 拖影缩小一档 + 浮起阴影（dawnWallet 钱包卡同款，老板 2026-12-08）：
-          // 本体卡多大都按 0.8 倍等比缩，"拎起来"的感觉；不带未读角标
-          // （拖动时未读数无关，还省一次头像加载）
+          // 拖影缩小一档 + 浮起阴影（dawnWallet 钱包卡同款，老板 2026-12-08）；
+          // 不带未读角标（拖动时未读数无关，还省一次头像加载）。
+          // 拖影按**原尺寸**画、用 Transform.scale 向中心缩到 0.8——如果直接把
+          // 拖影画成 0.8 尺寸的小卡，Draggable 是拿它的左上角对齐手指，看起来就
+          // 是向左上角缩（老板 2026-12-08 指正）。缩放用 TweenAnimationBuilder
+          // 从 1.0 渐变到 0.8（150ms），有"拎起来"的缓冲感。
           feedback: Material(
             elevation: 6,
             borderRadius: BorderRadius.circular(12),
             child: SizedBox(
-              width: size * 0.8,
-              height: size * 0.8,
-              child: _SpaceCard(
-                size: size * 0.8,
-                name: _titleOf(space),
-                peerGender: _names[space.spaceId]?.peerGender ?? '',
-                peerMemberId: _names[space.spaceId]?.peerMemberId ?? '',
-                peerPending: _names[space.spaceId]?.peerJoined == false,
-                isGroup: _names[space.spaceId]?.isGroup ?? false,
-                others: _names[space.spaceId]?.others ?? const <SpaceMemberBrief>[],
-                server: effectiveServer,
-                api: widget.api,
-                unread: 0,
-                current: space.spaceId == _activeId,
-                onTap: () {},
+              width: size,
+              height: size,
+              child: TweenAnimationBuilder<double>(
+                tween: Tween(begin: 1, end: 0.8),
+                duration: const Duration(milliseconds: 150),
+                curve: Curves.easeOutCubic,
+                builder: (context, scale, child) =>
+                    Transform.scale(scale: scale, child: child),
+                child: _SpaceCard(
+                  size: size,
+                  name: _titleOf(space),
+                  peerGender: _names[space.spaceId]?.peerGender ?? '',
+                  peerMemberId: _names[space.spaceId]?.peerMemberId ?? '',
+                  peerPending: _names[space.spaceId]?.peerJoined == false,
+                  isGroup: _names[space.spaceId]?.isGroup ?? false,
+                  others: _names[space.spaceId]?.others ?? const <SpaceMemberBrief>[],
+                  server: effectiveServer,
+                  api: widget.api,
+                  unread: 0,
+                  current: space.spaceId == _activeId,
+                  onTap: () {},
+                ),
               ),
             ),
           ),
-          // 拖起后原位留**同尺寸透明占位**（老板 2026-12-08）：其他卡不立刻补位，
-          // 空位保留到松手——松手落定后按新顺序回流。
+          // 拖起后原位留**同尺寸透明占位**（老板 2026-12-08，回流版体验后拍板）：
+          // 其他卡不立刻补位，空位保留到松手——松手落定后按新顺序回流。
           childWhenDragging: SizedBox(width: size, height: size),
           child: _buildCard(space, size),
         );

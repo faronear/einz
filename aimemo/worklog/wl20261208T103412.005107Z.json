@@ -1,0 +1,20 @@
+{
+  "utc": "20261208T103412.005107Z",
+  "time": "2026-12-08 18:34+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "拖影向中心缩 + 渐变缓冲",
+      "detail": [
+        "老板反馈：拖影缩放不应向左上角，且要渐变不要一步到位",
+        "根因：拖影画成 0.8 尺寸小卡时，Draggable 拿它的左上角对齐手指，视觉上就是向左上缩",
+        "修法：拖影按原尺寸画（SizedBox size×size），内部 TweenAnimationBuilder 从 1.0 渐变到 0.8（150ms easeOutCubic）+ Transform.scale（默认中心对齐）——缩放围绕卡片中心，且带缓冲",
+        "同时提交老板的文案改动：spaceListHint 中英文改为『点击切换秘境，长按并拖拽排序』",
+        "flutter analyze 0 issue，space_picker_scroll_test 2/2 通过"
+      ]
+    }
+  ]
+}

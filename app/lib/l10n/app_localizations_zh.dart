@@ -1344,7 +1344,7 @@ class AppLocalizationsZh extends AppLocalizations {
       '⚠️ 本地数据已清空，但服务端退役未完成，同伴的设备列表里可能仍留有这台设备';
 
   @override
-  String get spaceListHint => '点击卡片切换当前秘境';
+  String get spaceListHint => '点击切换秘境，长按并拖拽排序';
 
   @override
   String get spaceListTitle => '我的秘境';
