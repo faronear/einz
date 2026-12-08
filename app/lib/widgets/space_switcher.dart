@@ -369,15 +369,19 @@ class _SpacePickerSheetState extends State<_SpacePickerSheet> {
                     style: TextStyle(fontSize: 13, color: Theme.of(context).colorScheme.outline)),
               )
             else
-              // 卡片排到两行以上 + 窗口矮 → 在这一块内部滚动（不再把整个弹层撑破，
-              // 老板 2026-09-28 桌面实测）。卡片排得下时不滚动、观感与原来一致。
-              // 卡片排到两行以上 + 窗口矮 → 在这一块内部滚动（不再把整个弹层撑破，
-              // 老板 2026-09-28 桌面实测）。卡片排得下时不滚动、观感与原来一致。
               ScrollableCardArea(
                 // 卡片**边长按可用宽度反算**，保证一行正好 3 张（老板 2026-09-24：
                 // iPhone 16 上固定 120 时，2 张空太多、3 张放不下）。
                 // 不满 3 张的行由 Wrap 默认的 `WrapAlignment.start` 靠左。
-                child: LayoutBuilder(
+                // MouseRegion 只能包在 ScrollableCardArea **内部**：它外面套东西
+                // 会隔断内部 Flexible 与弹层 Column 的 ParentData 链（测试炸出）。
+                // 拖拽排序进行中，整个卡片区（含卡片之间的空隙）都换抓手；
+                // 非拖拽时 defer，回退到各卡片自带的 click / 默认箭头。
+                child: MouseRegion(
+                  cursor: _dragActive
+                      ? SystemMouseCursors.grabbing
+                      : MouseCursor.defer,
+                  child: LayoutBuilder(
                   builder: (context, constraints) {
                     final size = _cardSizeFor(constraints.maxWidth);
                     return Wrap(
@@ -393,6 +397,7 @@ class _SpacePickerSheetState extends State<_SpacePickerSheet> {
                   },
                 ),
               ),
+            ),
             // 与卡片列表拉开距离（老板 2026-12-04）：原来 8 太贴近最后一行卡片，
             // 用 16（卡片之间 runSpacing=12，这里略大一圈，让"添加"与列表分组）。
             const SizedBox(height: 16),

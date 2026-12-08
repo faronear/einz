@@ -1,0 +1,20 @@
+{
+  "utc": "20261208T092911.045503Z",
+  "time": "2026-12-08 17:29+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "拖拽中卡片区空隙的鼠标光标也保持抓手",
+      "detail": [
+        "老板实测：拖动中指针经过两张卡之间的空隙（Wrap spacing）光标落回箭头——抓手只挂在卡片上，空隙底下没有区域",
+        "第一版把 MouseRegion 包在 ScrollableCardArea 外面，测试炸出 Incorrect use of ParentDataWidget：ScrollableCardArea 内部用 Flexible 贴弹层 Column，外层再套渲染对象会隔断 ParentData 链",
+        "修法：MouseRegion 挪进 ScrollableCardArea 内部包 LayoutBuilder/Wrap——覆盖卡片间隙，且不碰 Flexible 的 ParentData；非拖拽时 MouseCursor.defer 回退卡片自带 click / 默认箭头",
+        "教训：给 ScrollableCardArea 这类自带 Flexible 的容器外包渲染对象会破坏 parent data，要包就在其 child 内部包",
+        "flutter analyze 0 issue，space_picker_scroll_test 2/2 通过"
+      ]
+    }
+  ]
+}
