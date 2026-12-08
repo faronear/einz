@@ -1,0 +1,18 @@
+{
+  "utc": "20261208T103702.030104Z",
+  "time": "2026-12-08 18:37+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "拖影白底座修复：缩放层提到 Material 外面",
+      "detail": [
+        "老板反馈：缩放后露出一圈原尺寸的白底座——上一版把 Material(elevation) 包在缩放层外面，Transform.scale 只缩视觉，Material 白底仍按原尺寸铺满",
+        "修法：TweenAnimationBuilder/Transform.scale 提到最外层，Material 跟着一起缩到 0.8；拖影本体保持原尺寸（Draggable 左上角对齐手指，外层中心缩放即向中心缩）",
+        "flutter analyze 0 issue，space_picker_scroll_test 2/2 通过"
+      ]
+    }
+  ]
+}

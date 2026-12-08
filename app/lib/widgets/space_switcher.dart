@@ -490,22 +490,23 @@ class _SpacePickerSheetState extends State<_SpacePickerSheet> {
           onDraggableCanceled: (_, _) => setState(() => _dragActive = false),
           // 拖影缩小一档 + 浮起阴影（dawnWallet 钱包卡同款，老板 2026-12-08）；
           // 不带未读角标（拖动时未读数无关，还省一次头像加载）。
-          // 拖影按**原尺寸**画、用 Transform.scale 向中心缩到 0.8——如果直接把
-          // 拖影画成 0.8 尺寸的小卡，Draggable 是拿它的左上角对齐手指，看起来就
-          // 是向左上角缩（老板 2026-12-08 指正）。缩放用 TweenAnimationBuilder
-          // 从 1.0 渐变到 0.8（150ms），有"拎起来"的缓冲感。
-          feedback: Material(
-            elevation: 6,
-            borderRadius: BorderRadius.circular(12),
-            child: SizedBox(
-              width: size,
-              height: size,
-              child: TweenAnimationBuilder<double>(
-                tween: Tween(begin: 1, end: 0.8),
-                duration: const Duration(milliseconds: 150),
-                curve: Curves.easeOutCubic,
-                builder: (context, scale, child) =>
-                    Transform.scale(scale: scale, child: child),
+          // 缩放（TweenAnimationBuilder 1.0→0.8，150ms 缓出）必须包在 Material
+          // **外面**：Transform.scale 只缩视觉，Material 若在缩放层里面，它的
+          // 白底仍按原尺寸铺着，缩完后就会露出一圈白底座（老板 2026-12-08）。
+          // 拖影本体按原尺寸画——Draggable 拿左上角对齐手指，外层缩放围绕
+          // 中心走，才是"向中心缩"。
+          feedback: TweenAnimationBuilder<double>(
+            tween: Tween(begin: 1, end: 0.8),
+            duration: const Duration(milliseconds: 150),
+            curve: Curves.easeOutCubic,
+            builder: (context, scale, child) =>
+                Transform.scale(scale: scale, child: child),
+            child: Material(
+              elevation: 6,
+              borderRadius: BorderRadius.circular(12),
+              child: SizedBox(
+                width: size,
+                height: size,
                 child: _SpaceCard(
                   size: size,
                   name: _titleOf(space),
