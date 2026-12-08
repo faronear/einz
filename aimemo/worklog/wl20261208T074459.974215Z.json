@@ -1,0 +1,23 @@
+{
+  "utc": "20261208T074459.974215Z",
+  "time": "2026-12-08 15:44+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "「我的秘境」卡片拖拽排序",
+      "detail": [
+        "参照 dawnWallet 最近两个 commits（f2a329be 自绘拖拽排序 + 468731e0 改点住即拖）给 space_switcher 弹层加拖拽排序",
+        "app_lock.dart 新增 _kSpaceOrder 键与 loadSpaceOrder/saveSpaceOrder：顺序存独立 AppState 键而非重排加密锁包（锁包重排要 pin，弹层不持有 pin）；读回只含出现过的 spaceId，新空间没排过排最后",
+        "space_switcher.dart：_load 读顺序排序后存 _orderedSpaces（先上屏再等未读，同既有口径）；build 卡片循环换成 _dragCard = DragTarget+Draggable 叠加——点住移动即拖、拖经实时挪位（只动工作副本）、松手 _persistOrder 落库并 _load 刷新；原地松手仍算单击切换（与 dawnWallet 手势裁决一致）；拖影不带未读角标",
+        "build 的 spaces 一律 List.of 可变副本：回退 const 列表时 removeAt 会抛",
+        "flutter analyze 两文件 0 issue；拖拽交互未跑模拟器，待老板验收后再 commit（ARB 的未提交改动是别人的，未触碰）"
+      ]
+    {
+      "brief": "拖影缩小效果",
+      "detail": "老板指 dawnWallet 拖动中卡片缩小的效果：其实现是拖影固定 100×100 小卡 + Material elevation 浮起（asset_page.dart 无 scale/Transform）。einz 同款落地：_dragCard 的 feedback 改为 size*0.8 的等比缩小卡 + Material(elevation:6, borderRadius 12)，卡片小到 64 也等比缩到 51 不溢出；flutter analyze 0 issue"
+    }
+  ]
+}

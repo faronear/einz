@@ -160,6 +160,10 @@ class _SpacePickerSheetState extends State<_SpacePickerSheet> {
   Map<String, int> _unread = {};
   String? _activeId;
 
+  /// 按拖拽顺序排好的空间列表（拖拽中的实时重排只动它，松手才落库）。
+  /// null = 首次 _load 还没回来，build 里回退 Vault 原序。
+  List<AppLockPayload>? _orderedSpaces;
+
   @override
   void initState() {
     super.initState();
@@ -218,10 +222,22 @@ class _SpacePickerSheetState extends State<_SpacePickerSheet> {
     final activeId = vault == null ? null : await lock.resolveActiveSpaceId(vault);
     // **名字先上屏**（老板 2026-10-07）：名字/性别/头像 id 全是本地数据，不该等网络——
     // 以前和未读数一起 setState，生产环境网络慢时卡片先显示一串 spaceId 很久才换成人名。
+    // 拖拽顺序（老板 2026-12-08）也是本地数据：按它重排卡片，没排过的新空间排最后。
+    final order = await lock.loadSpaceOrder();
+    final ordered = [
+      ...vault?.spaces ?? const <AppLockPayload>[],
+    ]..sort((a, b) {
+      final oa = order.indexOf(a.spaceId), ob = order.indexOf(b.spaceId);
+      if (oa == ob) return 0;
+      if (oa < 0) return 1;
+      if (ob < 0) return -1;
+      return oa.compareTo(ob);
+    });
     if (!mounted) return;
     setState(() {
       _names = out;
       _activeId = activeId;
+      _orderedSpaces = ordered;
     });
     // 未读：服务端派生（GET /messages/unread），逐个空间 best-effort。
     // **走各空间的会话**（不是裸 token）：会话 24h 过期，拿 Vault 里那份旧 token 直接
@@ -246,7 +262,9 @@ class _SpacePickerSheetState extends State<_SpacePickerSheet> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final spaces = VaultSession.current?.spaces ?? const <AppLockPayload>[];
+    // 可变副本：拖拽实时重排要 removeAt/insert（Vault 原序与 const 空表都不可变）。
+    final spaces = _orderedSpaces ??
+        List.of(VaultSession.current?.spaces ?? const <AppLockPayload>[]);
     return SafeArea(
       child: Padding(
         // 顶边 0：标题自己的 Padding 负责上 14 留白（同参照弹层）
@@ -310,23 +328,10 @@ class _SpacePickerSheetState extends State<_SpacePickerSheet> {
                       spacing: _kCardSpacing,
                       runSpacing: _kCardSpacing,
                       children: [
-                        for (final space in spaces)
-                          _SpaceCard(
-                            size: size,
-                            name: _titleOf(space),
-                            peerGender: _names[space.spaceId]?.peerGender ?? '',
-                            peerMemberId: _names[space.spaceId]?.peerMemberId ?? '',
-                            peerPending: _names[space.spaceId]?.peerJoined == false,
-                            isGroup: _names[space.spaceId]?.isGroup ?? false,
-                            others: _names[space.spaceId]?.others ??
-                                const <SpaceMemberBrief>[],
-                            server: effectiveServer,
-                            api: widget.api,
-                            unread: _unread[space.spaceId] ?? 0,
-                            current: space.spaceId == _activeId,
-                            onTap: () =>
-                                Navigator.of(context).pop(SpacePick.space(space.spaceId)),
-                          ),
+                        // 拖拽排序（老板 2026-12-08，参照 dawnWallet 钱包卡）：
+                        // 点住移动即拖、拖经实时挪位、松手持久化（见 _dragCard）。
+                        for (var i = 0; i < spaces.length; i++)
+                          _dragCard(spaces, i, size),
                       ],
                     );
                   },
@@ -364,6 +369,84 @@ class _SpacePickerSheetState extends State<_SpacePickerSheet> {
         ),
       ),
     );
+  }
+
+  /// 一张空间卡（不含拖拽包装）：卡片本体的参数装配。
+  Widget _buildCard(AppLockPayload space, double size) {
+    return _SpaceCard(
+      size: size,
+      name: _titleOf(space),
+      peerGender: _names[space.spaceId]?.peerGender ?? '',
+      peerMemberId: _names[space.spaceId]?.peerMemberId ?? '',
+      peerPending: _names[space.spaceId]?.peerJoined == false,
+      isGroup: _names[space.spaceId]?.isGroup ?? false,
+      others: _names[space.spaceId]?.others ?? const <SpaceMemberBrief>[],
+      server: effectiveServer,
+      api: widget.api,
+      unread: _unread[space.spaceId] ?? 0,
+      current: space.spaceId == _activeId,
+      onTap: () => Navigator.of(context).pop(SpacePick.space(space.spaceId)),
+    );
+  }
+
+  /// 第 i 张卡的拖拽包装（dawnWallet 钱包卡同款，老板 2026-12-08）：
+  /// 每张卡 = DragTarget + Draggable 叠加——**点住移动即拖**（不用长按），
+  /// 拖经其他卡时实时挪位（只动 [spaces] 工作副本），松手持久化顺序；
+  /// 原地松手被手势裁决为单击 → 照常切换空间（与 dawnWallet 468731e0 同款）。
+  Widget _dragCard(List<AppLockPayload> spaces, int i, double size) {
+    final space = spaces[i];
+    return DragTarget<String>(
+      onWillAcceptWithDetails: (details) => details.data != space.spaceId,
+      onAcceptWithDetails: (details) {
+        final fromId = details.data;
+        final from = spaces.indexWhere((s) => s.spaceId == fromId);
+        if (from < 0 || from == i) return;
+        setState(() {
+          final moved = spaces.removeAt(from);
+          spaces.insert(i, moved);
+        });
+      },
+      builder: (context, candidate, rejected) {
+        return Draggable<String>(
+          data: space.spaceId,
+          onDragEnd: (_) => _persistOrder(),
+          // 拖影缩小一档 + 浮起阴影（dawnWallet 钱包卡同款，老板 2026-12-08）：
+          // 本体卡多大都按 0.8 倍等比缩，"拎起来"的感觉；不带未读角标
+          // （拖动时未读数无关，还省一次头像加载）
+          feedback: Material(
+            elevation: 6,
+            borderRadius: BorderRadius.circular(12),
+            child: SizedBox(
+              width: size * 0.8,
+              height: size * 0.8,
+              child: _SpaceCard(
+                size: size * 0.8,
+                name: _titleOf(space),
+                peerGender: _names[space.spaceId]?.peerGender ?? '',
+                peerMemberId: _names[space.spaceId]?.peerMemberId ?? '',
+                peerPending: _names[space.spaceId]?.peerJoined == false,
+                isGroup: _names[space.spaceId]?.isGroup ?? false,
+                others: _names[space.spaceId]?.others ?? const <SpaceMemberBrief>[],
+                server: effectiveServer,
+                api: widget.api,
+                unread: 0,
+                current: space.spaceId == _activeId,
+                onTap: () {},
+              ),
+            ),
+          ),
+          childWhenDragging: Opacity(opacity: 0.35, child: _buildCard(space, size)),
+          child: _buildCard(space, size),
+        );
+      },
+    );
+  }
+
+  /// 拖拽落定：把当前顺序写回本地库（spaceId 全量列表），并立即刷新弹层数据。
+  Future<void> _persistOrder() async {
+    await AppLockService(widget.db)
+        .saveSpaceOrder([for (final s in _orderedSpaces ?? const []) s.spaceId]);
+    _load();
   }
 
   /// 卡片上的名字：**对方名字**优先（老板 2026-09-22：卡片代表空间，上面写对方的名字即可）；

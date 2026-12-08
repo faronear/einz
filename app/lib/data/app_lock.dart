@@ -566,6 +566,30 @@ class AppLockService {
   /// 安全存储（测试环境/平台未支持会抛），不该让"取名字"依赖它。
   static String _profileKey(String spaceId) => '$_kProfile.$spaceId';
 
+  /// 「我的秘境」卡片的**拖拽顺序**（spaceId 升序列表的 JSON，老板 2026-12-08：
+  /// 参照 dawnWallet 钱包卡的自绘拖拽排序）。存独立键而不是进锁包：锁包里 spaces
+  /// 列表的重排要重新加密（要 pin），切空间弹层刻意不持有 pin（见 widgets/pin_prompt.dart）；
+  /// per-space 资料是逐空间的 key-value，也放不下"全局一条"的顺序表。
+  static const _kSpaceOrder = 'app_lock.spaceOrder';
+
+  /// 读已保存的空间顺序。返回**出现过的** spaceId 列表（可能只覆盖部分空间——
+  /// 新加入的空间还没被拖过，调用方把没提到的排到最后）。
+  Future<List<String>> loadSpaceOrder() async {
+    final raw = await _get(_kSpaceOrder);
+    if (raw == null) return const [];
+    try {
+      final list = jsonDecode(raw) as List<dynamic>;
+      return [for (final e in list) e as String];
+    } catch (_) {
+      return const []; // 坏 JSON：当作没排过
+    }
+  }
+
+  /// 写回拖拽后的空间顺序（整条覆盖，spaceId 全量列表）。
+  Future<void> saveSpaceOrder(List<String> spaceIds) async {
+    await _set(_kSpaceOrder, jsonEncode(spaceIds));
+  }
+
   /// 待摘除的空间（PIN 模式下没有 pin 时标记，下次解锁有 pin 了再真正摘凭证）。
   static String _pendingRemoveKey(String spaceId) => 'app_lock.pending_remove.$spaceId';
 
