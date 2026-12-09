@@ -12545,7 +12545,7 @@ class _SetLockDialogState extends State<_SetLockDialog> {
   }
 
   /// 轴下的阶段性可点标注（老板 2026-10-18，仿阅后即焚轴；2026-10-24 范围改
-  /// 10 秒~60 分钟）：10 秒（最左）/ 1 分钟 / 5 分钟 / 60 分钟（最右），点了
+  /// 10 秒~60 分钟）：10 秒（最左）/ 1 分钟 / 10 分钟 / 60 分钟（最右），点了
   /// 立刻把轴跳到该点。默认就带一层淡背景色提示可点（与焚毁轴的标注同款：
   /// primary 6% 淡底 + InkWell 反馈）。
   /// 老板 2026-12-09：已设 PIN 时最右端的 60 分钟换成红色加粗的「停用」顶点
@@ -12577,7 +12577,7 @@ class _SetLockDialogState extends State<_SetLockDialog> {
     final marks = <({double t, String label, bool rightAligned, bool isOff})>[
       (t: 0.0, label: l10n.lockDurationSecs(kLockMinSeconds), rightAligned: false, isOff: false),
       (t: _lockTFromSeconds(60), label: l10n.lockDurationMin(1), rightAligned: false, isOff: false),
-      (t: _lockTFromSeconds(300), label: l10n.lockDurationMin(5), rightAligned: false, isOff: false),
+      (t: _lockTFromSeconds(600), label: l10n.lockDurationMin(10), rightAligned: false, isOff: false),
       // 已设 PIN：最右端不再标 60 分钟，而是「停用」顶点——这是清除 PIN 的入口。
       if (_hasPin)
         (t: 1.0, label: l10n.chatPageSetLockOffLabel, rightAligned: true, isOff: true)
@@ -12884,7 +12884,7 @@ class _SetLockDialogState extends State<_SetLockDialog> {
                       : _formatLockSeconds(_axisSeconds, l10n),
                   onChanged: (value) => setState(() => _axisT = value),
                 ),
-                // 轴下阶段性可点标注：10 秒 / 1 分钟 / 5 分钟 / 60 分钟；
+                // 轴下阶段性可点标注：10 秒 / 1 分钟 / 10 分钟 / 60 分钟；
                 // 已设 PIN 时最右端换成「停用」顶点（老板 2026-12-09）
                 _lockAxisLabels(
                   l10n,

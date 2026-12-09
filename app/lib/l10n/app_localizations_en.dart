@@ -365,7 +365,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get chatPageSetLockTitle => 'Create PIN';
+  String get chatPageSetLockTitle => 'Setup PIN';
 
   @override
   String get chatPageSetLockHintNoPin =>

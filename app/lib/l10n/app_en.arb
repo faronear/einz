@@ -207,7 +207,7 @@
       }
     }
   },
-  "chatPageSetLockTitle": "Create PIN",
+  "chatPageSetLockTitle": "Setup PIN",
   "chatPageSetLockHintNoPin": "Lock screen after being inactive for a while.",
   "chatPageSetLockHintHasPin": "Change or disable the current PIN.",
   "chatPageSetLockNewPinLabel": "Set new PIN (optional)",

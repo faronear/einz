@@ -1,0 +1,6 @@
+{ "utc": "20261209T150913.360858Z", "time": "2026-12-09 23:09+0800", "host": "doomship.local", "os": "Darwin", "user": "luk", "agent": "atomcode",
+  "notes": [
+    { "brief": "轴下阶段标注 5 分钟→10 分钟", "detail": "锁屏弹窗轴下可点标注：10 秒 / 1 分钟 / 10 分钟 / 60 分钟（或停用顶点）" },
+    { "brief": "老板文案修改", "detail": "chatPageSetLockTitle 英文 \"Create PIN\" → \"Setup PIN\"" },
+    { "brief": "提交", "detail": "本条 worklog 与代码同 commit（上轮曾漏，已吸取教训）" }
+  ] }
