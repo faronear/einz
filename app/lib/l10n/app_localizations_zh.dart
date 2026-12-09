@@ -1494,4 +1494,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get chatPageAttachmentTooLargeUnknown => '文件太大，服务器拒收了';
+
+  @override
+  String get chatPageSetLockOffExplain => '清除当前锁屏码，停止自动锁屏。';
 }

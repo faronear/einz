@@ -12823,25 +12823,38 @@ class _SetLockDialogState extends State<_SetLockDialog> {
                 ],
                 // 第二段：新 PIN（确认框已删，老板 2026-10-20：PIN 只输一次，
                 // 详见 _SetLockDialogState 顶部注释与 _submit 对应说明）。
-                // 停在「停用」顶点时整框隐藏（老板 2026-12-09）：停用 = 清 PIN，
-                // 不改码，没有新 PIN 可输；移回时长段即恢复
-                if (!_off)
-                  _setLockPinRow(
-                    controller: _pinCtrl,
-                    // 首设（未设 PIN）与更换两个场景的文案不同：首设要讲清位数要求，
-                    // 更换要讲清"留空=只调时长"——两个 hint 各自独立键（老板 2026-10-18）
-                    fieldLabel: _hasPin
-                        ? l10n.chatPageSetLockNewPinLabel
-                        : l10n.chatPageSetLockNewPinLabelNoPin,
-                    // 点按解锁（初始只读+编辑图标示意可略过）仅限**更换场景**（老板
-                    // 2026-10-21：还没设 PIN 时没东西可"略过只调时长"，首设就该直接
-                    // 能输入；桌面版打开弹窗焦点落进锁屏码输入框）。更换场景走解锁：
-                    // 点框任意处 → 进编辑态 + 小眼睛；首设场景 autofocus 直接取焦，
-                    // 小眼睛用 revealable 常驻。
-                    unlockable: _hasPin,
-                    autofocus: !_hasPin, // 首设：打开弹窗即可输入（含桌面焦点直落）
-                    revealable: !_hasPin, // 首设：小眼睛常驻（更换场景的眼睛由解锁态给）
+                // 停在「停用」顶点时隐藏（老板 2026-12-09）：停用 = 清 PIN，不改码，
+                // 没有新 PIN 可输；移回时长段即恢复。**只隐形不塌陷**——
+                // Visibility maintainSize 保位（老板 2026-12-09：隐藏时弹窗高度
+                // 与各行位置都不跳变），maintainState 保留框内已输内容与状态
+                Visibility(
+                  visible: !_off,
+                  maintainSize: true,
+                  maintainState: true,
+                  maintainAnimation: true,
+                  child: Column(
+                    children: [
+                      _setLockPinRow(
+                        controller: _pinCtrl,
+                        // 首设（未设 PIN）与更换两个场景的文案不同：首设要讲清位数要求，
+                        // 更换要讲清"留空=只调时长"——两个 hint 各自独立键（老板 2026-10-18）
+                        fieldLabel: _hasPin
+                            ? l10n.chatPageSetLockNewPinLabel
+                            : l10n.chatPageSetLockNewPinLabelNoPin,
+                        // 点按解锁（初始只读+编辑图标示意可略过）仅限**更换场景**（老板
+                        // 2026-10-21：还没设 PIN 时没东西可"略过只调时长"，首设就该直接
+                        // 能输入；桌面版打开弹窗焦点落进锁屏码输入框）。更换场景走解锁：
+                        // 点框任意处 → 进编辑态 + 小眼睛；首设场景 autofocus 直接取焦，
+                        // 小眼睛用 revealable 常驻。
+                        unlockable: _hasPin,
+                        autofocus: !_hasPin, // 首设：打开弹窗即可输入（含桌面焦点直落）
+                        revealable: !_hasPin, // 首设：小眼睛常驻（更换场景的眼睛由解锁态给）
+                      ),
+                      // 与第三段的留白随之隐形，停用时不在新框原位留空隙
+                      _setLockGroupDivider(),
+                    ],
                   ),
+                ),
                 // 第三段：自动锁屏时长（对数轴 30 秒~60 分钟，老板 2026-10-18：
                 // 仿阅后即焚轴，档位吸附 + 轴下可点标注）。前台闲置锁与后台回来锁
                 // 共用同一值；改它不需要验当前锁屏码，与前两段互不干扰。
@@ -12849,11 +12862,14 @@ class _SetLockDialogState extends State<_SetLockDialog> {
                 Row(
                   children: [
                     Text(
-                      l10n.chatPageSetLockDurationLabel,
+                      // 停在「停用」顶点：整行换成红色说明（老板 2026-12-09）
+                      _off
+                          ? l10n.chatPageSetLockOffExplain
+                          : l10n.chatPageSetLockDurationLabel,
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
-                        color: colors.onSurface,
+                        color: _off ? colors.error : colors.onSurface,
                       ),
                     ),
                     // 当前档位紧跟在标签之后（老板 2026-10-19）：不要 Spacer 推到

@@ -707,7 +707,7 @@ abstract class AppLocalizations {
   /// No description provided for @chatPageSetLockHintHasPin.
   ///
   /// In en, this message translates to:
-  /// **'Change or disable the current PIN.'**
+  /// **'Change or stop the current PIN.'**
   String get chatPageSetLockHintHasPin;
 
   /// No description provided for @chatPageSetLockNewPinLabel.
@@ -737,7 +737,7 @@ abstract class AppLocalizations {
   /// No description provided for @chatPageSetLockOffLabel.
   ///
   /// In en, this message translates to:
-  /// **'No lock'**
+  /// **'Stop'**
   String get chatPageSetLockOffLabel;
 
   /// No description provided for @lockDurationSecs.
@@ -2695,6 +2695,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The file is too large and was rejected by the server'**
   String get chatPageAttachmentTooLargeUnknown;
+
+  /// No description provided for @chatPageSetLockOffExplain.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove PIN and stop auto lock.'**
+  String get chatPageSetLockOffExplain;
 }
 
 class _AppLocalizationsDelegate

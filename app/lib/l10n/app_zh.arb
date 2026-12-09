@@ -1008,5 +1008,6 @@
         "type": "String"
       }
     }
-  }
+  },
+  "chatPageSetLockOffExplain": "清除当前锁屏码，停止自动锁屏。"
 }

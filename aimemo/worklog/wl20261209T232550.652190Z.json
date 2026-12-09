@@ -1,0 +1,5 @@
+{ "utc": "20261209T232550.652190Z", "time": "2026-12-10 07:25+0800", "host": "doomship.local", "os": "Darwin", "user": "luk", "agent": "atomcode",
+  "notes": [
+    { "brief": "新 PIN 框隐形保位", "detail": "停用顶点时 Visibility(maintainSize) 隐藏新 PIN 框，弹窗高度不跳变；Offstage 不行（会塌陷）" },
+    { "brief": "停用行红字说明", "detail": "新键 chatPageSetLockOffExplain（zh: 清除当前锁屏码，停止自动锁屏。/ en: Clear the current PIN and stop auto lock.），停用时「自动锁屏每当离开」整行换红字说明" }
+  ] }
