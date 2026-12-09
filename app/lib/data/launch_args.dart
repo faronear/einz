@@ -4,7 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 /// 启动参数桥的通道名（原生侧见 macos/Runner/MainFlutterWindow.swift）。
-const String kLaunchArgsChannel = 'einz.launch.args';
+const String kLaunchArgsChannel = 'app.launch.args';
 
 /// 读取进程启动参数。
 ///

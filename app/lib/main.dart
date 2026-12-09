@@ -52,10 +52,10 @@ Future<void> main() async {
   // 先给一个可服务的临时值立即出界面；StartupGate 读到 Vault 后再由
   // ServerBootstrap 在后台并发选路，选中就通过 serverRevision 广播。
   final argServer = parseServerArg(await readLaunchArgs());
-  final compileOverride = kEinzServer != kPrimaryServer;
+  final compileOverride = kServer != kPrimaryServer;
   serverOverrideActive = argServer != null || compileOverride;
   effectiveServer =
-      argServer ?? (compileOverride ? kEinzServer : kFallbackServer);
+      argServer ?? (compileOverride ? kServer : kFallbackServer);
   runApp(const EinzApp());
 }
 

@@ -38,7 +38,7 @@
 | 层  | 来源                                                                | 生效范围                   | 怎么改                                   |
 | --- | ------------------------------------------------------------------- | -------------------------- | ---------------------------------------- |
 | 1   | 命令行`--server <地址>`                                             | **本次进程**（仅本次生效） | 启动时传参                               |
-| 2   | 编译期`kEinzServer`（`--dart-define-from-file=localConfig.*.json`） | **这个包**（烘进二进制）   | 改配置文件 + 重新`flutter run` / `build` |
+| 2   | 编译期`kServer`（`--dart-define-from-file=localConfig.*.json`） | **这个包**（烘进二进制）   | 改配置文件 + 重新`flutter run` / `build` |
 | 3   | 出厂候选域名`kServerCandidates`                                     | 这个包                     | 改常量 + 重新发布                        |
 
 三层都不需要解锁就能读到（地址不在锁包里），所以**锁屏页显示的与解锁后实际连的必然是同一个值**。
@@ -184,9 +184,9 @@ argv（`flutter_tools/lib/src/desktop_device.dart:125`），而原生桥读的�
 是两个 app、两个沙盒容器、各自 TCC 权限，可并排安装；脚本额外传两个 define 做
 第二层数据隔离：
 
-- `--dart-define=einzDevDataDir=dev` → SQLite / 附件 / 媒体缓存统统落进各自基础目录下的
+- `--dart-define=devDataDir=dev` → SQLite / 附件 / 媒体缓存统统落进各自基础目录下的
   `dev/` 子目录（`app/lib/data/dev_data_dir.dart`），正式库一个字节都不动；
-- `--dart-define=einzSecurePrefix=einz.secure.dev.` → SecureStore 换 key 前缀。macOS 的
+- `--dart-define=securePrefix=einz.secure.dev.` → SecureStore 换 key 前缀。macOS 的
   文件型 Keychain 是按用户而非按 app 隔离的，同前缀仍会互相覆盖，正式那份被覆盖就是
   丢密钥，所以这一层**必须保留**。
 

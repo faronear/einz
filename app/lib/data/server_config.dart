@@ -20,7 +20,7 @@ import 'package:flutter/foundation.dart';
 ///
 /// 三层优先级：
 /// 1. 运行时 `--server <地址>`（桌面端启动参数）——本次启动覆盖，仅本次生效；
-/// 2. 编译期 [kEinzServer]——`flutter run/build --dart-define-from-file` 覆盖
+/// 2. 编译期 [kServer]——`flutter run/build --dart-define-from-file` 覆盖
 ///    （本机 `localConfig.*.json`，gitignore），开发指向 localhost 用；
 /// 3. 出厂域名 [kPrimaryServer]——以上都没有时的硬编码托底。
 ///
@@ -30,15 +30,15 @@ import 'package:flutter/foundation.dart';
 /// **扩展提示**：将来若要支持用户自建服务器，地址要变回持久数据（放 `app_state`，
 /// 不要放锁包），且"换服务器"不只是改地址——`spaceId`/`token`/通道密钥对全是那台
 /// 服务器上的身份，换服务器 = 清库 + 重新入网。详见 docs/SERVER_SETTINGS.md。
-const String kEinzServer =
-    String.fromEnvironment('kEinzServer', defaultValue: kPrimaryServer);
+const String kServer =
+    String.fromEnvironment('kServer', defaultValue: kPrimaryServer);
 
 /// 出厂**主域名**：产品部署的首要入口。
 ///
 /// 它的两个角色（都要求它等于 [kServerCandidates] 的第一项）：
 /// 1. 候选列表第一项（注意：并发探测时**谁先响应谁赢**，它并不独占优先，顺序只影响
 ///    兜底与语义）；
-/// 2. 编译期覆盖（[kEinzServer]）的默认值、以及"有没有被覆盖"的判定参照。
+/// 2. 编译期覆盖（[kServer]）的默认值、以及"有没有被覆盖"的判定参照。
 ///
 /// **当前不兼任"全不通时的兜底"**（2026-10-29 移出）：它现在解析到 127.0.0.1
 /// （已停用），全失败时回它等于把地址钉死在一个永远恢复不了的入口上。兜底改用
@@ -172,7 +172,7 @@ bool get isDevServer => !kServerCandidates.contains(effectiveServer);
 
 /// 定本次生效地址（启动调一次）：
 /// 1. 命令行 `--server` 覆盖 → 直接用，不探测；
-/// 2. 编译期覆盖（`kEinzServer != kPrimaryServer`）→ 直接用，不探测；
+/// 2. 编译期覆盖（`kServer != kPrimaryServer`）→ 直接用，不探测；
 /// 3. 否则在 [kServerCandidates] 里并发探测，取第一个 `/health` 成功的；
 ///    全不通 → 回 [fallback]（默认 [kFallbackServer]）。
 ///
@@ -192,7 +192,7 @@ Future<String> resolveServer(
   final probeServerFn = probe ?? probeServer;
   final fb = fallback ?? kFallbackServer;
   if (argServer != null && argServer.isNotEmpty) return argServer;
-  if (kEinzServer != kPrimaryServer) return kEinzServer;
+  if (kServer != kPrimaryServer) return kServer;
   if (kServerCandidates.length == 1) return fb;
 
   // 并发探测：谁先 200 就用谁（主域名挂掉时不必干等 3s 超时才试备用）

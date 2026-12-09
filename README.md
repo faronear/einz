@@ -51,7 +51,7 @@ npm run dev
 
 ```bash
 cd app
-cp localConfig.example.json localConfig.json   # 按需修改里面的 kEinzServer
+cp localConfig.example.json localConfig.json   # 按需修改里面的 kServer
 flutter run --dart-define-from-file=localConfig.json   # flutter run/build 都支持此参数
 ```
 

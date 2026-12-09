@@ -1,0 +1,19 @@
+{
+  "utc": "20261209T064206.310255Z",
+  "time": "2026-12-09 14:42+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "新建 einz/aimemo/appIdentifiers.md 登记各版本 bundle id",
+      "detail": [
+        "老板要求给 einz 也做一份独立的 appIdentifiers.md（与 dawnWallet 那份分开）；逐个核实 pbxproj/xcconfig/build.gradle.kts 后写入",
+        "内容：正式版三平台 cc.tic.einz、测试版 Debug/Profile cc.tic.einz.dev（iOS/macOS/Android）、RunnerTests、相关约定（Keychain 前缀仍用硬编码 define、devDataDir define、AVD android_emu）与变更记录",
+        "与 dawnWallet 的关键差异已注明：einz 因有正式版，Keychain 前缀未改成 bundle id 派生，仍是 einzSecurePrefix define",
+        "确认 iOS/macOS 的 Profile 配置用 .dev id、Release 用正式 id；未改任何配置，仅新增登记文档"
+      ]
+    }
+  ]
+}

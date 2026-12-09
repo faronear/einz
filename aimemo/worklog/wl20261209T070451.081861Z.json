@@ -1,0 +1,21 @@
+{
+  "utc": "20261209T070451.081861Z",
+  "time": "2026-12-09 15:04+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "第一档三项安全通用化改名（kServer / app.launch.args / securePrefix）",
+      "detail": [
+        "老板 2026-12-09：对比 dawnWallet 后执行第一档三项安全改名；einz 有正式版，只改编译期键名与内部通道名，值全部不动",
+        "kEinzServer→kServer：变量名（server_config.dart、main.dart）+ define 键名（package.json 4 处）+ 4 个 localConfig*.json 键 + docs/README/projectPlan 注释；从Environment 默认值与所有地址值不变",
+        "MethodChannel einz.launch.args→app.launch.args：launch_args.dart + macOS MainFlutterWindow.swift 两端同步",
+        "einzSecurePrefix→securePrefix：secure_store.dart fromEnvironment 键 + package.json define + cleanMacDev.sh/docs/appIdentifiers.md 注释；值 einz.secure.dev./einz.secure. 完全不动——正式版密钥不丢",
+        "flutter analyze 0；JSON 校验 5 个文件通过；三项旧名在源码范围无残留（build 缓存二进制除外）",
+        "未 commit；工作区 space_switcher.dart 原有改动未触碰"
+      ]
+    }
+  ]
+}

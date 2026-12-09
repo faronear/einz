@@ -1,0 +1,21 @@
+{
+  "utc": "20261209T064007.201440Z",
+  "time": "2026-12-09 14:40+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "有限通用化：dart-define 键改名 devDataDir，AVD 改 android_emu",
+      "detail": [
+        "老板 2026-12-09：einz 已有正式版，只做安全范围内有限改造（对照 dawnWallet 的全面通用化）；明确两项：einzDevDataDir→devDataDir、Android AVD einz_emu→android_emu 与 dawn 共享模拟器",
+        "安全性：devDataDirIsolated 内含 !kReleaseMode，正式版不传此 define，行为完全不变；改名只涉及键名，值仍为 dev，数据目录路径不变；Keychain 前缀 einzSecurePrefix 及所有 bundle id 均未动",
+        "改动：dev_data_dir.dart（String.fromEnvironment + 注释）、secure_store.dart 注释、package.json app-mac-run define、cleanMacDev.sh 注释、docs/SERVER_SETTINGS.md；AVD：package.json app-apk-boot/app-apk-boot2run 四处 einz_emu→android_emu（含 .ini 快照路径）",
+        "flutter analyze 0；package.json JSON 校验通过；源码无旧 key/旧 AVD 残留（build 缓存二进制命中除外）",
+        "待老板在装有 Android Studio 的机器上把 AVD 实际改名 android_emu（本机 ~/.android/avd 为空，无法直接操作）；未 commit",
+        "工作区原有 space_switcher.dart 改动（非本次）未触碰"
+      ]
+    }
+  ]
+}

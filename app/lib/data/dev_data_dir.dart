@@ -2,14 +2,14 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 
-/// dev 运行的数据目录隔离：`--dart-define=einzDevDataDir=<子目录名>`。
+/// dev 运行的数据目录隔离：`--dart-define=devDataDir=<子目录名>`。
 ///
 /// 测试版（Debug/Profile）现在有独立 bundle id / applicationId `cc.tic.einz.dev`，
 /// 与正式版 `cc.tic.einz` 是两个 app、两个沙盒容器（各自 Keychain 与 TCC 权限，
 /// 可并排安装）。但**仍保留**这层 dart-define 隔离：把这次运行用到的目录挪到基础目录下的
 /// `dev/` 子目录里。用到的三处（DB 在 Documents、附件在 Application Support、
 /// 媒体缓存在 Caches）都经 [applyDevDataDir]；密钥那半边由 SecureStore 的
-/// `einzSecurePrefix` 负责（见 `secure_store.dart`）。
+/// `securePrefix` 负责（见 `secure_store.dart`）。
 ///
 /// 2026-09-22 曾因 `No profiles for 'cc.tic.einz.dev' were found` 放弃换 id；
 /// 2026-12-03 老板注册 App ID 后，用 `xcodebuild -allowProvisioningUpdates`
@@ -20,7 +20,7 @@ import 'package:flutter/foundation.dart';
 /// ⚠ 发布脚本与 CI 绝不传这两个 define（同 `docs/SERVER_SETTINGS.md` §6 的红线）。
 /// 另外这里的开关**只在非 release 构建里生效**（[devDataDirIsolated] 内含
 /// `!kReleaseMode`），所以万一真被烘进发布包，也只是被忽略，不会让正式版"看起来没数据"。
-const String kDevDataDir = String.fromEnvironment('einzDevDataDir');
+const String kDevDataDir = String.fromEnvironment('devDataDir');
 
 /// 本次运行是否启用 dev 数据目录隔离。
 bool get devDataDirIsolated => !kReleaseMode && kDevDataDir.isNotEmpty;

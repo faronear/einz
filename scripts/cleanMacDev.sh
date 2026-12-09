@@ -3,9 +3,9 @@
 # 等效"测试版重置"——不会碰正式版（默认命名空间）的任何数据。
 #
 # 清理范围（与 app-mac-run 传入的两个 dart-define 一一对应）：
-# - einzDevDataDir=dev        → 容器内 Documents/dev（含锁包所在 einz.sqlite）、
+# - devDataDir=dev           → 容器内 Documents/dev（含锁包所在 einz.sqlite）、
 #                               Application Support/dev（附件）、Library/Caches/dev（媒体缓存）
-# - einzSecurePrefix=einz.secure.dev. → 文件型 Keychain 里 acct/svce 为 einz.secure.dev.*
+# - securePrefix=einz.secure.dev. → 文件型 Keychain 里 acct/svce 为 einz.secure.dev.*
 #                               的条目（secure_store.dart 的桌面命名空间）
 #
 # 由 package.json 的 app-mac-run 在 CLEAN=true 时调用；也可单独执行：
