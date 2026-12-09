@@ -97,13 +97,17 @@ Future<SpacePick?> showSpacePicker(
       ),
     );
 
+/// 空间切换转场时长（老板 2026-12-09：300ms 一闪而过看不清，改长让转场更显眼）。
+/// 左右两向共用：只改右滑会变成一快一慢，节奏不一致。
+const Duration _kSpaceSwitchTransition = Duration(milliseconds: 500);
+
 /// 切到另一个空间（**不需要锁屏码**）：更新明文键 → 用该空间的凭证**替换**当前聊天页。
 ///
 /// `pushReplacement` 而不是 push：等价于"进入另一个空间"（重连 WS、重新同步、重建头像
 /// 缓存），路由上也不留旧聊天页——旧页的数据可能已经因退出空间被删掉了。
 ///
 /// [enterFromLeft]：横滑切换用（老板 2026-12-08）——右滑回上一个空间时新页**从左滑入**，
-/// 与默认的"从右进入"对称；不传走默认 MaterialPageRoute。
+/// 与默认的"从右进入"对称；不传走同款时长的 `_SpaceSwitchRoute`。
 Future<void> switchToSpace(
   BuildContext context,
   String spaceId, {
@@ -118,19 +122,31 @@ Future<void> switchToSpace(
       enterFromLeft
           ? _SlideFromLeftRoute(
               builder: (_) => buildChatPage(payload, db: db))
-          : MaterialPageRoute(builder: (_) => buildChatPage(payload, db: db)),
+          : _SpaceSwitchRoute(builder: (_) => buildChatPage(payload, db: db)),
   );
 }
 
+/// 默认「从右滑入」方向，只拉长时长、视觉沿用 Material 默认——本次只要求转场更显眼，
+/// 不连动画风格一起改（老板 2026-12-09）。
+class _SpaceSwitchRoute<T> extends MaterialPageRoute<T> {
+  _SpaceSwitchRoute({required super.builder});
+
+  @override
+  Duration get transitionDuration => _kSpaceSwitchTransition;
+
+  @override
+  Duration get reverseTransitionDuration => _kSpaceSwitchTransition;
+}
+
 /// 新页**从左侧滑入**的替换转场：右滑切上一个空间时的方向感（默认 push 永远从右进，
-/// 左右滑看起来一个样，老板 2026-12-08 反馈不舒服）。时长与 M3 页面转场同量级。
+/// 左右滑看起来一个样，老板 2026-12-08 反馈不舒服）。
 class _SlideFromLeftRoute<T> extends PageRouteBuilder<T> {
   _SlideFromLeftRoute({required WidgetBuilder builder})
       : super(
           pageBuilder: (context, animation, secondaryAnimation) =>
               builder(context),
-          transitionDuration: const Duration(milliseconds: 300),
-          reverseTransitionDuration: const Duration(milliseconds: 300),
+          transitionDuration: _kSpaceSwitchTransition,
+          reverseTransitionDuration: _kSpaceSwitchTransition,
           transitionsBuilder: (_, animation, _, child) {
             final slide = Tween<Offset>(
                 begin: const Offset(-1, 0), end: Offset.zero)
