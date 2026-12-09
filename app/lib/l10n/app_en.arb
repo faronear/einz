@@ -208,13 +208,13 @@
     }
   },
   "chatPageSetLockTitle": "Create PIN",
-  "chatPageSetLockHintNoPin": "Einz will lock itself everytime after keeping inactive for a while, then you must unlock to enter again.",
+  "chatPageSetLockHintNoPin": "Lock screen after being inactive for a while.",
+  "chatPageSetLockHintHasPin": "Change or disable the current PIN.",
   "chatPageSetLockNewPinLabel": "Set new PIN (optional)",
   "chatPageSetLockNewPinLabelNoPin": "PIN (at least 6 digits)",
   "chatPageSetLockSubmitChange": "Change",
   "chatPageSetLockDurationLabel": "Lock after inactivity",
-  "chatPageSetLockTabChange": "Change",
-  "chatPageSetLockClearButton": "Clear",
+  "chatPageSetLockOffLabel": "No lock",
   "lockDurationSecs": "{n} s",
   "@lockDurationSecs": {
     "placeholders": {

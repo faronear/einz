@@ -612,13 +612,15 @@ void main() {
     expect(find.text(_zh.chatPageSetLockSameAsOld), findsOneWidget);
     expect(await AppLockService(db).isSetup, true);
 
-    // 4) 新码清空 + 提交 → 不再清空（2026-10-18 方案二：新码空=不改 PIN，只调时长），
-    //    弹窗直接关闭、锁不动；清空走显性「清除锁屏码」按钮（见删除用例）
+    // 4) 新码清空 + 提交 → 不清 PIN（2026-10-18 方案二：新码空=不改 PIN，只调时长）。
+    //    本用例没动时长，所以是"没做任何修改"→ 留在弹窗内红字，锁不动；
+    //    真要停用 PIN 走时长轴最右「停用」顶点（见删除用例）。
     await tester.enterText(fields.at(1), '');
     await tester.tap(_lockActionButton());
     await tester.pumpAndSettle();
-    expect(find.text(_zh.chatPageSetLockTitle), findsNothing,
-        reason: '新码空提交=不改 PIN：弹窗应直接关闭');
+    expect(find.text(_zh.chatPageSetLockNothingChanged), findsOneWidget,
+        reason: '新码空且时长未动：红字提示没有做任何修改');
+    expect(find.byType(AlertDialog), findsOneWidget, reason: '弹窗保持打开');
     expect(await AppLockService(db).isSetup, true, reason: '新码空提交不清锁');
   });
 
@@ -667,18 +669,13 @@ void main() {
     await tapDeferred(tester, find.text(_zh.chatPagePinLabel));
     final fields =
         find.descendant(of: find.byType(AlertDialog), matching: find.byType(TextField));
-    // 标题行双标签（老板 2026-10-18）：切换到「清除锁屏码」页 → 只剩旧码输入框
-    // （2026-12-04 起行首不再有「验证」标签，含义在占位文案里）→ 点红底「清除」主按钮
-    expect(fields, findsNWidgets(2), reason: '更改页有旧/新两个输入框');
-    // 切到「清除」标签页（页签与主按钮都叫「清除」，用 GestureDetector 限定页签）
-    final clearTab = find.ancestor(
-      of: find.text(_zh.chatPageSetLockClearButton),
-      matching: find.byType(GestureDetector),
-    );
-    await tester.tap(clearTab);
+    // 老板 2026-12-09：不再有 Change/Clear 标签——点时长轴最右「停用」顶点，
+    // 同一表单保持旧/新两个输入框（旧码框复用），主按钮文案同为「停用」。
+    expect(fields, findsNWidgets(2), reason: '有 PIN 时表单有旧/新两个输入框');
+    await tester.tap(find.text(_zh.chatPageSetLockOffLabel));
     await tester.pumpAndSettle();
-    expect(find.text(_zh.chatPageSetLockOldLabel), findsOneWidget,
-        reason: '清除页旧码框用占位文案「验证当前锁屏码」，不再有行首标签');
+    expect(find.text(_zh.chatPageSetLockOffLabel), findsNWidgets(3),
+        reason: '停在停用顶点时「停用」共 3 处：时长值、轴顶点、主按钮');
     await tester.enterText(fields.at(0), '123456');
     await tester.tap(_lockActionButton());
     await tester.pumpAndSettle();
@@ -786,12 +783,12 @@ void main() {
     // 共两处
     expect(find.text('1 分钟'), findsNWidgets(2));
     expect(find.text('10 秒'), findsOneWidget, reason: '轴下最左可点标注');
-    // 点轴中点 → t=0.5 → 10×√180≈134s → 吸附到整分钟 120s（2 分钟）
+    // 点轴中点 → t=0.5 → 时长段[0,0.9]内折算 ≈263s → 吸附到整分钟 240s（4 分钟）
     await tester.tap(find.byType(Slider));
     await tester.pumpAndSettle();
     final slider = tester.widget<Slider>(find.byType(Slider));
     expect(slider.value, 0.5, reason: '对数轴中点是 t=0.5');
-    expect(find.text('2 分钟'), findsOneWidget, reason: '标题行当前值应跟随更新');
+    expect(find.text('4 分钟'), findsOneWidget, reason: '标题行当前值应跟随更新');
     // 两空提交：只调时长 → 需验老 PIN（2026-10-19 新规），通过后弹窗关闭、PIN 不动
     final fields =
         find.descendant(of: find.byType(AlertDialog), matching: find.byType(TextField));
@@ -800,7 +797,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text(_zh.chatPageSetLockTitle), findsNothing);
     expect(await AppLockService(db).isSetup, true, reason: '只调时长不清锁');
-    expect(await AppLockService(db).loadLockSeconds(), 120);
+    expect(await AppLockService(db).loadLockSeconds(), 240);
   });
 
   testWidgets('更改弹窗：PIN 和时长都没动就点「更改」→ 红字报没有做任何修改', (WidgetTester tester) async {

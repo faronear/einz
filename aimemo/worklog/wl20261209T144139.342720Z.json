@@ -1,0 +1,10 @@
+{ "utc": "20261209T144139.342720Z", "time": "2026-12-09 22:41+0800", "host": "doomship.local", "os": "Darwin", "user": "luk", "agent": "atomcode",
+  "notes": [
+    { "brief": "PIN 弹窗三项完善", "detail": ["时长上限 30→60 分钟（kLockMaxSeconds）", "标题下备注居中", "停用顶点主按钮文案「清除」→「停用」"] },
+    { "brief": "停用误判 bug", "detail": "60 分钟档与停用顶点都映射 t=1.0，存 60 分钟再进弹窗被误判停用；改为时长段 [0,0.9]、停用专属区 [0.95,1.0]，往返映射自洽（_lockSecondsFromT 先除回段比例）" },
+    { "brief": "停用时隐藏新 PIN 框", "detail": "老板先说隐藏旧框，澄清后改为隐藏新框；旧框保留（停用仍验旧码，安全设计不变）。EditableField 新增 enabled 参数" },
+    { "brief": "EditableField 边框修复", "detail": "写死的 border: OutlineInputBorder()（4px 圆角）在禁用态回退导致四角变尖；边框全交全局 InputDecorationTheme（12px），补 disabledBorder" },
+    { "brief": "备注与白卡间距", "detail": "补 SizedBox(height:14)；老板自己改了 hint 文案（精简 + 新增 hasPin 键）" },
+    { "brief": "清理文案键", "detail": "删 chatPageSetLockOffHint / chatPageSetLockTabChange / chatPageSetLockClearButton（无引用）" },
+    { "brief": "提交", "detail": "commit 84402f5e，10 文件；轴中点吸附值因上限变化 120→240s，测试同步" }
+  ] }

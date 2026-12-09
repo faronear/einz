@@ -177,15 +177,13 @@ void main() {
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
 
-    // 切「清除」标签页 → 输旧码 → 点主按钮（文案走 l10n，不绑字面串）
-    await tester.tap(find.ancestor(
-      of: find.text(_zh.chatPageSetLockClearButton),
-      matching: find.byType(GestureDetector),
-    ));
+    // 点时长轴最右「停用」顶点 → 主按钮变「清除」→ 输旧码 → 点主按钮
+    await tester.tap(find.text(_zh.chatPageSetLockOffLabel));
     await tester.pumpAndSettle();
     await tester.enterText(
         find.descendant(
-            of: find.byType(AlertDialog), matching: find.byType(TextField)),
+                of: find.byType(AlertDialog), matching: find.byType(TextField))
+            .first, // 有 PIN 时表单有旧/新两框，这里要填的是旧码框
         '123456');
     await tester.tap(find.descendant(
         of: find.byType(AlertDialog), matching: find.byType(FilledButton)));
