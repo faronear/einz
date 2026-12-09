@@ -36,7 +36,6 @@ class EntranceStore {
     this.lastReportedDeliveredSeq = 0,
     this.lastReportedReadSeq = 0,
     this.lastRecallId = 0,
-    this.syncRepairReusedSeqDone = false,
     this.escrowUploaded = false,
     Map<String, String>? memberNames,
     Map<String, String>? memberGenders,
@@ -97,11 +96,6 @@ class EntranceStore {
   /// 高水位。与消息锚点分开记——撤回标记的游标是 recalls 自增 id，不是消息 seq
   /// （消息 seq 在拉到时已被锚点越过，复用会漏）。只前进，见 chat_core.sync。
   int lastRecallId = 0;
-
-  /// 一次性补洞是否已跑过（2026-12-07）：服务端曾回收 server_sequence（撤回删行后
-  /// MAX+1 复用旧 seq），锚点已越过该 seq 的本 store 会永久缺那几条新消息。
-  /// 与 App 的 app_state 标记同义，TUI 的粒度是"一个 store = 一条通道"。
-  bool syncRepairReusedSeqDone = false;
 
   /// 创建者口令密保箱是否已上传（escrow）：引导中断后重启据此再进引导设置口令。
   bool escrowUploaded;
@@ -166,7 +160,6 @@ class EntranceStore {
         'last_reported_delivered_seq': lastReportedDeliveredSeq,
         'last_reported_read_seq': lastReportedReadSeq,
         'last_recall_id': lastRecallId,
-        'sync_repair_reused_seq_v1': syncRepairReusedSeqDone,
         'escrow_uploaded': escrowUploaded,
         'pin_hash': pinHash,
         'escrow_updated_at': escrowUpdatedAt,
@@ -198,7 +191,6 @@ class EntranceStore {
         lastReportedDeliveredSeq: (json['last_reported_delivered_seq'] as int?) ?? 0,
         lastReportedReadSeq: (json['last_reported_read_seq'] as int?) ?? 0,
         lastRecallId: (json['last_recall_id'] as int?) ?? 0,
-        syncRepairReusedSeqDone: (json['sync_repair_reused_seq_v1'] as bool?) ?? false,
         escrowUploaded: (json['escrow_uploaded'] as bool?) ?? false,
         pinHash: json['pin_hash'] as String?,
         escrowUpdatedAt: json['escrow_updated_at'] as int?,

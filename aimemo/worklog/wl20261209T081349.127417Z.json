@@ -1,0 +1,28 @@
+{
+  "utc": "20261209T081349.127417Z",
+  "time": "2026-12-09 16:13+0800",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "删除序号回收补洞（App + CLI/TUI）",
+      "detail": [
+        "按 aimemo/20261207_seqReuseRepairRemoval.md 执行。删前向老板确认了手册里本机无法核实的两条设备侧前置条件（每台在用设备都跑过补洞、对方旧安卓已升级或接受旧缺口不补），老板确认成立。",
+        "App：删 message_repository.dart 的 repairReusedSequences() 与 _repairFlagKey/_repairFlagDone/_markRepairDone；chat_page._loadInitial 去掉调用与注释；message_repository_test.dart 删 4 条补洞用例及 FakeApi 的 messageAtSeq/recallRows/syncRequests/failSync 字段与 sync 的补洞分支。",
+        "CLI/TUI：整文件删 cli/lib/sync_repair.dart 与 cli/test/sync_repair_test.dart；chat_core.dart 去 import 与 sync() 的补洞段；store.dart 去 syncRepairReusedSeqDone 字段/构造参数/toJson/fromJson；store_anchor_test.dart 去标记往返用例。",
+        "前置条件的码内部分已核对：server/src/messages.ts:104-105 仍按 MAX(messages.seq, recalls.server_sequence) 分配（af7ec692），recalls 无删除/裁剪路径。"
+      ]
+    },
+    {
+      "brief": "验收",
+      "detail": [
+        "npm run testAll 全绿（app/shared/cli/server）。",
+        "grep 确认 app 无 repairReusedSequences 字样、cli 无 sync_repair 文件（仅构建缓存的二进制 .dill 仍含旧字符串，非源码）。",
+        "app_state / store JSON 里残留的旧标记键按手册不动，无害。",
+        "工作区里 package.json 与 .vscode/sessions.json 的改动不是本次任务产生的（老板的模拟器脚本改动），提交时未纳入。"
+      ]
+    }
+  ]
+}
