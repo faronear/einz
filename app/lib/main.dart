@@ -249,6 +249,7 @@ class _StartupGateState extends State<StartupGate> {
   bool? _hasLock; // 有 PIN 加密锁包
   VaultPayload? _vault; // 无锁配置（跳过 PIN 的明文 Vault：可能含多个空间）
   String? _initError; // 本地库查询持续失败（重试耗尽）→ 展示重试页（不误进向导）
+  bool _awaitingRelaunch = false; // 兜底清空完成、只等用户重启（隐藏操作按钮）
   int _retryCount = 0;
 
   // 版本闸（2026-10-04；2026-10-29 3B-1 改为等启动选路有结论）：
@@ -433,7 +434,10 @@ class _StartupGateState extends State<StartupGate> {
     } catch (_) {
       await hardResetLocalData(db); // 库打不开：删库文件兜底（须重启）
       if (!mounted) return;
-      setState(() => _initError = l10n.startupInitClearedRestart);
+      setState(() {
+        _initError = l10n.startupInitClearedRestart;
+        _awaitingRelaunch = true; // 本进程库不可再用，只剩"退出重开"一条路
+      });
       return;
     }
     if (!mounted) return;
@@ -449,39 +453,68 @@ class _StartupGateState extends State<StartupGate> {
   Widget build(BuildContext context) {
     if (_hasLock == null) {
       if (_initError != null) {
-        // 本地库持续失败：展示重试页（不误进向导——配置未丢失）
+        // 本地库持续失败：展示重试页（不误进向导——配置未丢失）。
+        // 粉蓝渐变 + Logo 与启动加载页同款（老板 2026-12-10），
+        // 错误文案居中，下方并排「重试」与「清空本机数据」。
         final l10n = AppLocalizations.of(context)!;
         return Scaffold(
-          body: Center(
-            child: Padding(
-              padding: const EdgeInsets.all(32),
+          body: Container(
+            alignment: Alignment.topCenter,
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [Color(0xFF3BAFFD), Color(0xFFD6529C)],
+              ),
+            ),
+            child: SafeArea(
               child: Column(
-                mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.error_outline, size: 56),
-                  const SizedBox(height: 12),
-                  Text(_initError!, textAlign: TextAlign.center, style: const TextStyle(fontSize: 15)),
-                  const SizedBox(height: 20),
-                  FilledButton(
-                    onPressed: () {
-                      setState(() {
-                        _initError = null;
-                        _retryCount = 0;
-                      });
-                      _check();
-                    },
-                    child: Text(l10n.startupInitRetry),
-                  ),
-                  const SizedBox(height: 8),
-                  // 逃生口（2026-09-24 老板同意）：迁移失败等会把 App 锁死在启动页，
-                  // 给一个"清本机数据并重来"，免去手动删库文件。
-                  TextButton(
-                    onPressed: _clearLocalDataEscape,
+                  const Spacer(flex: 2),
+                  const BrandLogo(size: 96, radius: 24),
+                  const Spacer(flex: 3),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 32),
                     child: Text(
-                      l10n.startupInitClearData,
-                      style: TextStyle(color: Theme.of(context).colorScheme.error),
+                      _initError!,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(fontSize: 15, color: Colors.white),
                     ),
                   ),
+                  const SizedBox(height: 24),
+                  // 兜底清空完成（_awaitingRelaunch）后本进程的库不可再用，
+                  // 重试/清空都无意义——只剩让用户退出重开，隐藏操作按钮。
+                  if (!_awaitingRelaunch)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 32),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          FilledButton(
+                            onPressed: () {
+                              setState(() {
+                                _initError = null;
+                                _retryCount = 0;
+                              });
+                              _check();
+                            },
+                            child: Text(l10n.startupInitRetry),
+                          ),
+                          const SizedBox(width: 16),
+                          // 逃生口（2026-09-24 老板同意）：迁移失败等会把 App 锁死
+                          // 在启动页，给一个"清本机数据并重来"，免去手动删库文件。
+                          FilledButton(
+                            style: FilledButton.styleFrom(
+                              backgroundColor:
+                                  Theme.of(context).colorScheme.error,
+                            ),
+                            onPressed: _clearLocalDataEscape,
+                            child: Text(l10n.startupInitClearData),
+                          ),
+                        ],
+                      ),
+                    ),
+                  const Spacer(flex: 2),
                 ],
               ),
             ),

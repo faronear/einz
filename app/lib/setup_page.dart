@@ -416,9 +416,13 @@ class _SetupPageState extends State<SetupPage> {
         surfaceTintColor: Colors.transparent,
         // titleSpacing 8：logo 高亮距左缘与聊天页一致（老板 2026-12-07）
         titleSpacing: 8,
-        // 自带返回箭头会挂内置 tooltip「返回」——app 策略：无特殊价值不要 tooltip
-        // （有路由可返回才显示，与 automaticallyImplyLeading 的判定一致）
-        leading: Navigator.canPop(context)
+        // 自带返回箭头会挂内置 tooltip「返回」——app 策略：无特殊价值不要 tooltip。
+        // 判定用**本页路由**的 canPop（ModalRoute），不能用 Navigator.canPop：
+        // 后者把压在栈上的对话框（欢迎窗/锁屏码验证等）也算进「可返回」，
+        // 弹窗开着时本页一旦重建就会误显返回箭头。另外完成页（done）是单向
+        // 过渡页：数据已落盘、通道已登记，后退语义不成立——即使从现有空间
+        // push 进来也不显示返回箭头（老板 2026-12-10）。
+        leading: !(_step == _stepCount) && (ModalRoute.of(context)?.canPop ?? false)
             ? IconButton(
                 tooltip: '',
                 // mac/iOS 用细箭头样式；arrow_back_ios 字形在格子里偏左（iOS 动画

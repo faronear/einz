@@ -8,6 +8,7 @@
     "testAll": "bash scripts/testAll.sh",
     "clearSFC": "find $(realpath .) -type f \\( -name '*SFConf*' -o -name '*.sbak' \\) | while read item; do echo \"$item\"; rm -f \"$item\"; done",
     "l10n": "echo Generating app_localizations_xx.dart from app_xx.arb; cd app && flutter gen-l10n",
+    "checkRecover": "DB=/Users/luk/Library/Containers/cc.tic.einz.dev/Data/Documents/dev/einz.sqlite; rm -f $DB-wal $DB-shm; head -c 4096 /dev/random > $DB; npm run app-mac-run",
     "pub-patches": "bash scripts/patchPubCache.sh",
     "server-mail-probe": "cd server && npm run mail:probe",
     "dns-audit": "cd cli && dart run bin/dns_audit.dart",

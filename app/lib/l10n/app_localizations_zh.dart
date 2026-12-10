@@ -169,7 +169,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String wizardPassphraseHint(String mode) {
-    return '共享口令是打开秘境的唯一钥匙，由你和同伴共同保管。务必牢记、严禁泄漏给秘境之外的任何人！';
+    return '共享口令是打开秘境的唯一钥匙，由你和同伴共同保管。务必牢记、严禁泄漏！';
   }
 
   @override
@@ -278,23 +278,23 @@ class AppLocalizationsZh extends AppLocalizations {
   String get setupPageInitFailed => '初始化失败，正在自动重试…';
 
   @override
-  String get startupInitFailed => '启动初始化失败，配置未丢失，请重试';
+  String get startupInitFailed =>
+      'App启动初始化失败，本地数据库可能已损坏。你可以试试重新加载数据库，或者清空数据库后关闭App并重启';
 
   @override
-  String get startupInitRetry => '重试';
+  String get startupInitRetry => '重新加载';
 
   @override
-  String get startupInitClearData => '清空本机数据并重来';
+  String get startupInitClearData => '清空数据';
 
   @override
-  String get startupInitClearDataTitle => '清空本机数据？';
+  String get startupInitClearDataTitle => '清空本App数据？';
 
   @override
-  String get startupInitClearDataMessage =>
-      '这会清空本机全部本地数据（秘境、消息、附件与通信密钥），并回到入网向导。';
+  String get startupInitClearDataMessage => '这会清空本App的全部本地数据。';
 
   @override
-  String get startupInitClearedRestart => '本机数据已清空。请完全退出并重新打开 App。';
+  String get startupInitClearedRestart => '本App数据已清空。请完全退出并重新打开App。';
 
   @override
   String get setupPageScanInvite => '扫码填入授权码';

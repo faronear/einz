@@ -1,0 +1,9 @@
+{ "utc": "20261210T165600Z", "time": "2026-12-11 00:56:00 +0800", "host": "doomship.local", "os": "Darwin", "user": "luk", "agent": "atomcode",
+  "notes": [
+    { "brief": "启动失败页改版 + 向导完成页去返回箭头", "detail": [
+      "启动失败页：粉蓝渐变+Logo+并排按钮；兜底清空后(_awaitingRelaunch)隐藏按钮只留提示",
+      "向导 done 页隐藏返回箭头：Navigator.canPop 改 ModalRoute.canPop（弹窗重建曾误显箭头），且 _step==_stepCount 时强制无箭头",
+      "l10n 文案老板自改：本机→本App、删「回到入网向导」；package.json 加 checkRecover 调试脚本",
+      "提交 c495c9ea；曾误 pop 老板旧 stash（3b8700a 顶栏拆分），已还原未损，stash 仍在"
+    ] }
+  ] }

@@ -87,7 +87,7 @@
       }
     }
   },
-  "wizardPassphraseHint": "共享口令是打开秘境的唯一钥匙，由你和同伴共同保管。务必牢记、严禁泄漏给秘境之外的任何人！",
+  "wizardPassphraseHint": "共享口令是打开秘境的唯一钥匙，由你和同伴共同保管。务必牢记、严禁泄漏！",
   "wizardPassphraseMinLengthHint": "至少 8 位",
   "wizardPassphraseTooShort": "口令不得少于 8 位",
   "wizardPassphraseConfirmHint": "再输一次以确认",
@@ -158,15 +158,15 @@
   "@setupPageInitFailed": {
     "description": "启动初始化（本地数据库/服务器探测）异常时的友好提示，不展示技术细节（如 SqliteException），自动重试中"
   },
-  "startupInitFailed": "启动初始化失败，配置未丢失，请重试",
-  "startupInitRetry": "重试",
-  "startupInitClearData": "清空本机数据并重来",
+  "startupInitFailed": "App启动初始化失败，本地数据库可能已损坏。你可以试试重新加载数据库，或者清空数据库后关闭App并重启",
+  "startupInitRetry": "重新加载",
+  "startupInitClearData": "清空数据",
   "@startupInitClearData": {
-    "description": "启动失败页的逃生口：清空本机全部本地数据并回到入网向导"
+    "description": "启动失败页的逃生口：清空本App全部本地数据"
   },
-  "startupInitClearDataTitle": "清空本机数据？",
-  "startupInitClearDataMessage": "这会清空本机全部本地数据（秘境、消息、附件与通信密钥），并回到入网向导。",
-  "startupInitClearedRestart": "本机数据已清空。请完全退出并重新打开 App。",
+  "startupInitClearDataTitle": "清空本App数据？",
+  "startupInitClearDataMessage": "这会清空本App的全部本地数据。",
+  "startupInitClearedRestart": "本App数据已清空。请完全退出并重新打开App。",
   "setupPageScanInvite": "扫码填入授权码",
   "setupPageScannerHint": "把授权码二维码对准取景框",
   "setupPageNoEscrow": "❌ 服务器上找不到共享口令的密保箱，无法凭口令加入。请尝试其他方式。",

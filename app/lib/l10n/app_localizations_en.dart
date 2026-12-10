@@ -302,20 +302,20 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get startupInitFailed =>
-      'Startup failed — your data is safe, please retry';
+      'App startup failed, local database might be damaged. You can try to reload the database, or clear it then shutdown and restart the app.';
 
   @override
-  String get startupInitRetry => 'Retry';
+  String get startupInitRetry => 'Reload data';
 
   @override
-  String get startupInitClearData => 'Clear local data & start over';
+  String get startupInitClearData => 'Clear data';
 
   @override
   String get startupInitClearDataTitle => 'Clear local data?';
 
   @override
   String get startupInitClearDataMessage =>
-      'Erase everything stored on this device — secret spaces, messages, attachments and keys — and returns to setup.';
+      'Erase all data stored on this device.';
 
   @override
   String get startupInitClearedRestart =>
