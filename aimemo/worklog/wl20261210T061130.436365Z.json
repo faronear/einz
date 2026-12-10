@@ -1,0 +1,20 @@
+{
+  "utc": "20261210T061130.436365Z",
+  "time": "2026-12-10 14:11+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "EscDialog 泛型化：修 PIN 验证弹窗 Esc 报类型错误（对齐 dawnWallet 8ee283b）",
+      "detail": [
+        "老板实测：添加空间的验证锁屏码弹窗（pin_prompt，showEscDialog<String>）按 Esc 报 'A request was made to pop a route with a result of type bool, but the route expected a value of type String'，弹窗关不掉。",
+        "根因：EscDialog 的 DismissIntent 动作硬编码 pop(false)（bool）；18 处 showEscDialog 调用点里只有 pin_prompt 是 <String>，故仅此弹窗炸。各弹窗自己的 PopScope 都有正确类型化 pop，只有 Esc 这条路径漏了。",
+        "修法（对齐 dawnWallet 8ee283b 已验收方案）：EscDialog<T> 泛型化，showEscDialog<T> 透传；Esc 取消值按 T 定——bool 弹窗保持 pop(false)（与点取消按钮同语义），其他 pop(null)。曾评估全改 pop(null) 的极简方案：当前 18 处调用方都用 == true 判定虽也安全，但 Esc 返回 null 与取消按钮返回 false 语义分裂，否决；泛型化才是「所有弹窗共享同样行为」的正解。",
+        "验证：flutter analyze 0 issue。行为已在 dawnWallet 侧由老板实测验收（同构改动）；einz 侧 17 处 bool 弹窗行为零变更，pin_prompt Esc 恢复可用。",
+        "两仓库方案同步状态：dawnWallet 8ee283b（老板手动重提交）↔ einz 本提交，实现一致。"
+      ]
+    }
+  ]
+}
