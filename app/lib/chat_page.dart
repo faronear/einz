@@ -12879,20 +12879,22 @@ class _SetLockDialogState extends State<_SetLockDialog> {
                       ),
                     ),
                     // 当前档位紧跟在标签之后（老板 2026-10-19）：不要 Spacer 推到
-                    // 最右，拖轴时数值就在标签旁边变化，视线不用横跨整张卡
-                    const SizedBox(width: 12),
-                    Text(
-                      _off
-                          ? l10n.chatPageSetLockOffLabel
-                          : _formatLockSeconds(_axisSeconds, l10n),
-                      style: TextStyle(
-                        // 字号明显大于左侧描述（13）+ 更大间距（老板 2026-10-19）：
-                        // 与描述文字一眼区分开；停在「停用」顶点时转红警示
-                        fontSize: 18,
-                        fontWeight: FontWeight.w700,
-                        color: _off ? colors.error : colors.primary,
+                    // 最右，拖轴时数值就在标签旁边变化，视线不用横跨整张卡。
+                    // 停在「停用」顶点时不显示——左侧说明已表达清楚，右侧再跟一个
+                    // 「停用」是重复（老板 2026-12-10）
+                    if (!_off) ...[
+                      const SizedBox(width: 12),
+                      Text(
+                        _formatLockSeconds(_axisSeconds, l10n),
+                        style: TextStyle(
+                          // 字号明显大于左侧描述（13）+ 更大间距（老板 2026-10-19）：
+                          // 与描述文字一眼区分开
+                          fontSize: 18,
+                          fontWeight: FontWeight.w700,
+                          color: colors.primary,
+                        ),
                       ),
-                    ),
+                    ],
                   ],
                 ),
                 const SizedBox(height: 8),

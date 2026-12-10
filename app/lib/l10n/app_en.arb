@@ -876,9 +876,9 @@
       }
     }
   },
-  "resetEntranceNameMismatch": "Enter the correct device name to confirm",
+  "resetEntranceNameMismatch": "Enter the correct device name",
   "resetEntranceConfirmWord": "RESET",
-  "resetEntrancePinLabel": "PIN",
+  "resetEntrancePinLabel": "",
   "resetEntrancePinHint": "Enter PIN to proceed",
   "resetEntranceServerResidualHint": "⚠️ Local data erased, but retiring it on the server failed; the others may still see this device",
   "spaceListHint": "Tap to switch space, long-press to drag & sort",

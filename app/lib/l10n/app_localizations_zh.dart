@@ -1327,13 +1327,13 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get resetEntranceNameMismatch => '请输入正确的设备名称以确认';
+  String get resetEntranceNameMismatch => '请输入正确的设备名称';
 
   @override
   String get resetEntranceConfirmWord => '重置';
 
   @override
-  String get resetEntrancePinLabel => '锁屏码';
+  String get resetEntrancePinLabel => '';
 
   @override
   String get resetEntrancePinHint => '请输入锁屏码';

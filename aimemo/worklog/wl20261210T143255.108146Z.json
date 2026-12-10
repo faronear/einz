@@ -1,0 +1,18 @@
+{
+  "utc": "20261210T143255.108146Z",
+  "time": "2026-12-10 22:32:55 +0800",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "一并提交：停用顶点隐藏时长值 + 老板的文案修改",
+      "detail": [
+        "锁屏设置弹窗停在「停用」顶点时，右侧不再显示时长/「停用」（左侧红色说明已表达清楚，重复），恢复拖回时长段即显示档位。",
+        "老板文案修改（l10n 四文件）：resetEntranceNameMismatch 英文精简为 'Enter the correct device name'、中文去尾「以确认」；resetEntrancePinLabel（「锁屏码」/PIN）置空——输入框有 label 语义且 hint 已说明，标签不再重复。",
+        "flutter analyze 零告警。"
+      ]
+    }
+  ]
+}

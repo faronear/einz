@@ -1402,14 +1402,13 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get resetEntranceNameMismatch =>
-      'Enter the correct device name to confirm';
+  String get resetEntranceNameMismatch => 'Enter the correct device name';
 
   @override
   String get resetEntranceConfirmWord => 'RESET';
 
   @override
-  String get resetEntrancePinLabel => 'PIN';
+  String get resetEntrancePinLabel => '';
 
   @override
   String get resetEntrancePinHint => 'Enter PIN to proceed';

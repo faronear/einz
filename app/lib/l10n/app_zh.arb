@@ -828,9 +828,9 @@
       }
     }
   },
-  "resetEntranceNameMismatch": "请输入正确的设备名称以确认",
+  "resetEntranceNameMismatch": "请输入正确的设备名称",
   "resetEntranceConfirmWord": "重置",
-  "resetEntrancePinLabel": "锁屏码",
+  "resetEntrancePinLabel": "",
   "resetEntrancePinHint": "请输入锁屏码",
   "resetEntranceServerResidualHint": "⚠️ 本地数据已清空，但服务端退役未完成，同伴的设备列表里可能仍留有这台设备",
   "spaceListHint": "点击切换秘境，长按拖拽排序",

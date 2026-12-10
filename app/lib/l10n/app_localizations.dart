@@ -2393,7 +2393,7 @@ abstract class AppLocalizations {
   /// No description provided for @resetEntranceNameMismatch.
   ///
   /// In en, this message translates to:
-  /// **'Enter the correct device name to confirm'**
+  /// **'Enter the correct device name'**
   String get resetEntranceNameMismatch;
 
   /// No description provided for @resetEntranceConfirmWord.
@@ -2405,7 +2405,7 @@ abstract class AppLocalizations {
   /// No description provided for @resetEntrancePinLabel.
   ///
   /// In en, this message translates to:
-  /// **'PIN'**
+  /// **''**
   String get resetEntrancePinLabel;
 
   /// No description provided for @resetEntrancePinHint.
