@@ -3,6 +3,8 @@ import {
   type IncomingMessage,
   type ServerResponse
 } from 'node:http'
+import { readFile } from 'node:fs/promises'
+import { fileURLToPath } from 'node:url'
 import { WebSocketServer } from 'ws'
 import { loadConfig } from './config.js'
 import { logReq } from './reqLog.js'
@@ -88,6 +90,18 @@ const PORT = Number(process.env.PORT ?? 3000)
 const HOST = process.env.EINZ_SERVER_HOST?.trim() || "127.0.0.1"
 const LOG_REQUESTS = (process.env.LOG_LEVEL ?? 'info') !== 'quiet'
 const SERVER_VERSION = '1.0.0'
+
+// 邀请落地页的 Einz Logo（粉蓝圆角方块）：启动时读一次 assets/logo.png 转
+// data URI 内嵌进 HTML——落地页自包含单文件，不依赖额外静态路由/缓存头。
+// 文件缺失（如仓库外裸跑 dist）不致命，logo 留空、页面照常出。
+let logoDataUri = ''
+try {
+  const logoPath = fileURLToPath(new URL('../assets/logo.png', import.meta.url))
+  logoDataUri = `data:image/png;base64,${(await readFile(logoPath)).toString('base64')}`
+} catch (e) {
+  console.warn('[einz] 邀请页 logo 读取失败（页面将以无 logo 渲染）:', e instanceof Error ? e.message : e)
+}
+
 // 协议版本（PROTOCOL.md §1）：REST 头 X-Protocol-Version / WS 握手 ?pv=。
 // 单一来源见 ./protocolVersion.ts（与 ws.ts 共用，别再各写一份）。
 openDb() // 先开库（所有路由依赖 db 就绪）
@@ -237,35 +251,86 @@ async function route (req: IncomingMessage, res: ServerResponse): Promise<void> 
   }
   // 落地页：邀请链接（https://einz.tic.cc/join/<token>）在浏览器打开时显示指引页
   // （无 web 客户端——告诉用户这是 Einz 私密空间邀请、用 App 加入；老板 2026-09-10）
+  // 中英文（老板 2026-12-11）：按 Accept-Language 头选语言（浏览器自动带上系统
+  // 语言），默认英文（浏览器极简/老设备可能不带该头，en 更通用）。
   if (method === 'GET' && path.startsWith('/join/')) {
     const token = path.slice('/join/'.length)
     if (!/^[A-Za-z0-9_-]+$/.test(token)) {
       sendJson(res, 404, { error: { code: 'NOT_FOUND', message: 'not found' } })
       return
     }
+    const acceptLanguage = String(req.headers['accept-language'] ?? '')
+    const zh = acceptLanguage.split(',').some((tag) => tag.trim().toLowerCase().startsWith('zh'))
+    const t = zh
+      ? {
+          title: 'Einz 私密空间邀请',
+          heading: '💌 Einz 私密空间邀请',
+          intro: '这是一份 <strong>Einz</strong>（双人私密加密聊天空间）的加入邀请。',
+          paste: '请使用 Einz App 打开本链接，或在 App 中加入时粘贴下面的授权码：',
+          hint: '授权码 24 小时内有效、仅可使用一次。',
+          copied: '已复制',
+        }
+      : {
+          title: 'Einz Private Space Invitation',
+          heading: '💌 Einz Private Space Invitation',
+          intro: 'You are invited to join a <strong>Einz</strong> private end-to-end encrypted chat space.',
+          paste: 'Open this link in the Einz app, or paste the authorization code below when joining:',
+          hint: 'The authorization code is valid for 24 hours and can be used only once.',
+          copied: 'Copied',
+        }
     const page = `<!DOCTYPE html>
-<html lang="zh">
+<html lang="${zh ? 'zh' : 'en'}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Einz 私密空间邀请</title>
+<title>${t.title}</title>
 <style>
   body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#FFF5FA;color:#33415A;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;padding:20px}
   .card{max-width:480px;background:#fff;border:1px solid #E9D5E0;border-radius:16px;padding:32px;box-shadow:0 4px 16px rgba(51,65,90,.08);text-align:center}
   h1{font-size:20px;color:#2271F7;margin:0 0 12px}
   p{font-size:14px;line-height:1.7;margin:8px 0}
-  .token{display:inline-block;margin:16px 0 4px;padding:10px 16px;background:#FDD6ED;color:#D6529C;border-radius:10px;font-family:ui-monospace,Menlo,monospace;font-size:13px;word-break:break-all}
+  .token-row{display:flex;justify-content:center;margin:16px 0 4px}
+  .token{display:inline-flex;align-items:center;gap:8px;padding:10px 16px;background:#FDD6ED;color:#D6529C;border:0;border-radius:10px;font-family:ui-monospace,Menlo,monospace;font-size:13px;word-break:break-all;cursor:pointer;transition:background .15s}
+  .token:hover{background:#FBC7E4}
+  .token:active{background:#F9B3D9}
+  .token.copied{background:#DCE9F8;color:#2271F7}
+  .copy{display:inline-flex;align-items:center;justify-content:center;border:0;background:transparent;color:inherit;border-radius:8px;padding:2px;cursor:pointer}
+  .copy svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
   .hint{font-size:12px;color:#8a93a6}
 </style>
 </head>
 <body>
 <div class="card">
-  <h1>💌 Einz 私密空间邀请</h1>
-  <p>这是一份 <strong>Einz</strong>（双人私密加密聊天空间）的加入邀请。</p>
-  <p>请使用 Einz App 打开本链接，或在 App 中加入时粘贴下面的通道码：</p>
-  <div class="token">${token}</div>
-  <p class="hint">通道码 24 小时内有效、仅可使用一次。</p>
+  ${logoDataUri ? `<img class="logo" src="${logoDataUri}" alt="Einz">` : ''}
+  <h1>${t.heading}</h1>
+  <p>${t.intro}</p>
+  <p>${t.paste}</p>
+  <div class="token-row">
+    <button class="token" onclick="copyToken(this)">
+      <span>${token}</span>
+      <span class="copy" title="${t.copied}" aria-label="copy">
+        <svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+      </span>
+    </button>
+  </div>
+  <p class="hint">${t.hint}</p>
 </div>
+<script>
+  function copyToken (btn) {
+    var token = btn.querySelector('span').textContent.trim()
+    var done = function () {
+      btn.classList.add('copied')
+      setTimeout(function () { btn.classList.remove('copied') }, 2000)
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(token).then(done)
+    } else {
+      var ta = document.createElement('textarea')
+      ta.value = token; document.body.appendChild(ta); ta.select()
+      document.execCommand('copy'); document.body.removeChild(ta); done()
+    }
+  }
+</script>
 </body>
 </html>`
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' })

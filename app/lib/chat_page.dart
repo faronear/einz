@@ -12,6 +12,7 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:desktop_drop/desktop_drop.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show RenderProxyBox;
 import 'package:flutter/services.dart';
@@ -20,6 +21,7 @@ import 'widgets/linkified_text.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:einz_shared/einz_shared.dart';
 import 'package:open_filex/open_filex.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:pasteboard/pasteboard.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:qr_flutter/qr_flutter.dart';
@@ -2998,15 +3000,31 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                             ],
                           ),
                           const SizedBox(height: 2),
-                          // 邀请链接 + 拷贝图标（点击即复制，弹层不关闭——根 Overlay 通知
-                          // 在弹层之上可见，老板 2026-09-11）
+                          // 邀请链接 + 拷贝图标（点击链接文字唤起系统浏览器打开邀请页，
+                          // 拷贝图标仍是复制——根 Overlay 通知在弹层之上可见，老板 2026-09-11；
+                          // 链接可点开老板 2026-12-11）。用 rich+TapGestureRecognizer：
+                          // 外包 GestureDetector 会被 SelectableText 内部的手势竞技/
+                          // MouseRegion 压住（点击无效、光标不变手），同 LinkifiedText 方案。
                           Row(
                             children: [
                               Expanded(
-                                child: SelectableText(r.link,
-                                    // 链接退为次要：字号 14 → 12（保留品牌蓝与加粗，保证小字也看得清）
+                                child: SelectableText.rich(
+                                  TextSpan(
+                                    text: r.link,
                                     style: const TextStyle(
-                                        fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF2271F7))),
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600,
+                                        color: Color(0xFF2271F7)),
+                                    recognizer: TapGestureRecognizer()
+                                      ..onTap = () async {
+                                        final uri = Uri.tryParse(r.link);
+                                        if (uri == null) return;
+                                        await launchUrl(uri,
+                                            mode:
+                                                LaunchMode.externalApplication);
+                                      },
+                                  ),
+                                ),
                               ),
                               IconButton(
                                 icon: const Icon(Icons.copy, size: 16),

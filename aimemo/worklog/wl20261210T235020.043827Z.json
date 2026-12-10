@@ -1,0 +1,9 @@
+{ "utc": "20261210T235020Z", "time": "2026-12-11 07:50:20 +0800", "host": "doomship.local", "os": "Darwin", "user": "luk", "agent": "atomcode",
+  "notes": [
+    { "brief": "邀请链接可点开 + 落地页打磨（授权码/复制/中英/logo）", "detail": [
+      "chat_page 邀请弹层链接文字改 SelectableText.rich+TapGestureRecognizer——外包 GestureDetector 会被 SelectableText 内部手势竞技/MouseRegion 压住（点击无效、无手型）",
+      "服务端 /join/:token 落地页：通道码→授权码；整框可点复制（hover/active/copy 变蓝反馈）；中英文按 Accept-Language；白卡顶部加 logo（server/assets/logo.png 启动时读入 data URI，缺失降级无 logo）",
+      "l10n 老板微调：退出→关闭、添加我的新设备→添加新设备",
+      "CI 修 gh-release@v3+contents:write（46fefa26）待推送验证"
+    ] }
+  ] }

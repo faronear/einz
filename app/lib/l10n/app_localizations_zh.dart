@@ -294,7 +294,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get startupInitClearDataMessage => '这会清空本应用的全部数据。';
 
   @override
-  String get startupInitClearedRestart => '本地数据已清空。请完全退出并重新打开本应用。';
+  String get startupInitClearedRestart => '本地数据已清空。请完全关闭并重新打开本应用。';
 
   @override
   String get setupPageScanInvite => '扫码填入授权码';
@@ -400,7 +400,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get chatPageInviteDialogTitleInvite => '邀请';
 
   @override
-  String get chatPageInviteDialogTitleAttachSelf => '添加我的新设备';
+  String get chatPageInviteDialogTitleAttachSelf => '添加新设备';
 
   @override
   String get chatPageInviteDialogTitleReinvite => '重新邀请';
@@ -739,7 +739,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get chatPageEntranceName => '本机名称';
 
   @override
-  String get chatPageEntranceListNew => '添加我的新设备';
+  String get chatPageEntranceListNew => '添加新设备';
 
   @override
   String get chatPagePinLabel => '锁屏码';
