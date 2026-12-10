@@ -1,0 +1,4 @@
+{ "utc": "20261210T161716Z", "time": "2026-12-11 00:17:16 +0800", "host": "doomship.local", "os": "Darwin", "user": "luk", "agent": "atomcode",
+  "notes": [
+    { "brief": "修复 CI 测试失败：停用顶点断言 3→2 处", "detail": "42d4734d 停用顶点隐藏时长值后，「停用」文案从 3 处（时长值、轴顶点、主按钮）变 2 处，chat_page_menu_test.dart:677 的 findsNWidgets(3) 失配。更新断言为 2 处，chat_page_menu_test 全量 48 用例通过。" }
+  ] }

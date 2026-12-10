@@ -674,8 +674,9 @@ void main() {
     expect(fields, findsNWidgets(2), reason: '有 PIN 时表单有旧/新两个输入框');
     await tester.tap(find.text(_zh.chatPageSetLockOffLabel));
     await tester.pumpAndSettle();
-    expect(find.text(_zh.chatPageSetLockOffLabel), findsNWidgets(3),
-        reason: '停在停用顶点时「停用」共 3 处：时长值、轴顶点、主按钮');
+    expect(find.text(_zh.chatPageSetLockOffLabel), findsNWidgets(2),
+        reason: '停在停用顶点时「停用」共 2 处：轴顶点、主按钮（2026-12-10 '
+            '顶点隐藏时长值后，不再有第三处时长值文案）');
     await tester.enterText(fields.at(0), '123456');
     await tester.tap(_lockActionButton());
     await tester.pumpAndSettle();
