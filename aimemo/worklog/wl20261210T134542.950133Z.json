@@ -1,0 +1,20 @@
+{
+  "utc": "20261210T134542.950133Z",
+  "time": "2026-12-10 21:45:42 +0800",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "真凶是 EscDialog：Esc 直接 pop 绕过了 PopScope，改 maybePop 尊重弹窗自己的拦截",
+      "detail": [
+        "上一轮只改了欢迎弹窗的 PopScope 回调，实测仍能 Esc 关掉——因为所有弹窗都被 showEscDialog 包了一层 EscDialog，它注册的 Shortcuts 把 Esc 映射成 Navigator.pop(cancelValue)，直接关闭弹窗，PopScope(canPop:false) 根本拦不到。所以之前只在弹窗侧改回调注定无效。",
+        "修法：EscDialog 的 Esc 动作 pop → maybePop(cancelValue)。maybePop 先问路由的 PopScope：canPop:false 时只触发 onPopInvokedWithResult(didPop:false)，由各弹窗自己决定——「Esc=取消」的弹窗（chat_page 全部确认框、pin_prompt、reset_entrance、lock_page、main）在那里补 pop(cancelValue)，语义不变；没有取消按钮的弹窗（欢迎弹窗、frozen 升级窗）回调为空/无回调，Esc 被真正拦死。",
+        "esc_dialog_probe_test 三个用例随之更新：探针弹窗补上 onPopInvokedWithResult 补 pop(false)（对齐真实用法——全库所有「Esc=取消」弹窗都是这个写法），Esc 仍应关闭弹窗的断言不变。",
+        "老板实测路径：CLEAN=true npm run app-ios-run，向导最后一页按 Esc。修后 Esc 应无效果，只能点「开始聊天」。",
+        "flutter analyze 零告警；test/esc_dialog_probe_test.dart 3 例全过。"
+      ]
+    }
+  ]
+}

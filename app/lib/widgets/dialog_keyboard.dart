@@ -89,7 +89,13 @@ class _EscDialogState<T> extends State<EscDialog<T>> {
             onInvoke: (_) {
               // 取消值与路由泛型匹配：bool 弹窗=false，其他=null
               final cancelValue = (T == bool) ? false as T : null;
-              Navigator.of(context).pop(cancelValue);
+              // **must be maybePop**（老板 2026-12-10）：pop 会绕过弹窗自己的
+              // PopScope——没有取消按钮的弹窗（欢迎弹窗、frozen 升级窗）
+              // canPop:false 拦 Esc 的本意被架空，「开始聊天」弹窗按 Esc 就
+              // 被关掉、停在向导页。maybePop 先问 PopScope：canPop:false 时
+              // 只触发 onPopInvokedWithResult(didPop:false)，由各弹窗自己
+              // 决定（"Esc=取消"的弹窗在那里补 pop(cancelValue)，语义不变）。
+              Navigator.of(context).maybePop(cancelValue);
               return null;
             },
           ),

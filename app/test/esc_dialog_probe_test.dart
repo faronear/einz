@@ -23,6 +23,12 @@ void main() {
                   barrierDismissible: false,
                   builder: (ctx) => PopScope(
                     canPop: false,
+                    // 真实用法对齐：Esc=取消的弹窗在 PopScope 里补 pop(false)
+                    // （maybePop 被 canPop:false 拦下后由这里放行，见
+                    // dialog_keyboard.dart 的 2026-12-10 修改）。
+                    onPopInvokedWithResult: (didPop, result) {
+                      if (!didPop) Navigator.of(ctx).pop(false);
+                    },
                     child: AlertDialog(
                       actions: [
                         FilledButton(
@@ -71,6 +77,9 @@ void main() {
                     barrierDismissible: false,
                     builder: (ctx) => PopScope(
                       canPop: false,
+                      onPopInvokedWithResult: (didPop, result) {
+                        if (!didPop) Navigator.of(ctx).pop(false);
+                      },
                       child: AlertDialog(
                         title: TextField(autofocus: true),
                         actions: [
@@ -119,6 +128,9 @@ void main() {
                     fieldFocus = FocusNode();
                     return PopScope(
                       canPop: false,
+                      onPopInvokedWithResult: (didPop, result) {
+                        if (!didPop) Navigator.of(ctx).pop(false);
+                      },
                       child: AlertDialog(
                         title: TextField(focusNode: fieldFocus, autofocus: true),
                         actions: [
