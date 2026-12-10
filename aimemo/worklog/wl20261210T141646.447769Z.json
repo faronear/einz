@@ -1,0 +1,20 @@
+{
+  "utc": "20261210T141646.447769Z",
+  "time": "2026-12-10 22:16:46 +0800",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "解绑最后一个空间时连 PIN 一起删（老板定：简化断根）",
+      "detail": [
+        "背景：老板实测发现又一处卡点——向导完成页的 PIN 弹窗（promptLockCode）自带 Cancel 且 Esc 可关，取消后抛异常停在向导最后一页。与其逐个堵弹窗漏洞，老板拍板釜底抽薪：解绑最后一个空间时连 PIN 一起删。",
+        "理由：PIN 保护的对象就是本机空间凭证——最后一个空间没了，设备上已无任何秘密，PIN 失去保护对象；且 PIN 模式下没有 pin 改不了密文包，空包只会永远挂 pending。此前的「锁屏码错误」/向导卡死系列 bug 均同源于「空 Vault + PIN」组合。",
+        "实现：app_lock.removeSpace 两个分支（带 pin / 不带 pin）末尾都调 _clearPinIfNoSpacesLeft——内存 Vault 为空时删 _kPackage（isSetup 随之为 false）、防爆破计数与锁定状态，并清掉该空间的 pending-remove 挂账（空包已删，孤儿键）。下一轮冷启动不再进锁屏页，直接进向导（纯明文模式，savePlain 正常落盘）。",
+        "语义取舍（已明示老板）：新空间加入后 PIN 不会自动恢复，需在秘境菜单重新设置；pushSetupFlow 的锁屏码索取分支保留作旧状态（PIN 在、空间已空）的兜底，新装/正常路径不会走到。",
+        "flutter analyze 零告警；add_space_pin_flow_test（5 例）与 esc_dialog_probe_test（4 例）全过。"
+      ]
+    }
+  ]
+}

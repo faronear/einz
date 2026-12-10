@@ -238,6 +238,7 @@ class AppLockService {
         await _syncActiveKey(next); // 删的是当前空间时，把明文 active 键让给剩下的
       }
       await _deleteSpaceData(spaceId);
+      await _clearPinIfNoSpacesLeft(spaceId);
       return;
     }
     final vault = await loadVault(pin: pin);
@@ -251,6 +252,23 @@ class AppLockService {
       VaultSession.publish(VaultSession.current!.remove(spaceId));
     }
     await _deleteSpaceData(spaceId);
+    await _clearPinIfNoSpacesLeft(spaceId);
+  }
+
+  /// 解绑后设备上已没有任何空间 → **连 PIN 一起删**（老板 2026-12-10 定）。
+  ///
+  /// 理由：PIN 保护的对象就是本机的空间凭证——最后一个空间没了，设备上已无任何
+  /// 秘密，留着 PIN 只会让回向导的每一步（完成回调的锁屏码验证等）都变成一道
+  /// 多余的关卡；且 PIN 模式下没有 pin 改不了密文包，空包只会一直挂着
+  /// pending（2026-12-10 实测的「锁屏码错误」/卡死系列 bug 同源于此）。
+  /// 新空间加入后可在秘境菜单里重新设 PIN。
+  Future<void> _clearPinIfNoSpacesLeft(String spaceId) async {
+    if (VaultSession.current?.spaces.isNotEmpty ?? true) return;
+    await _delete(_kPackage);
+    await _delete(_kAttempts);
+    await _delete(_kLockedUntil);
+    // 空包已整个删掉，"下次解锁再摘凭证"的挂账一并清（不然是永远的孤儿键）。
+    await _delete(_pendingRemoveKey(spaceId));
   }
 
   /// 删除一个空间的全部本地数据（**只动这一个空间**）：消息、附件、回执、同步锚点、
