@@ -153,31 +153,52 @@ class _LockPageState extends State<LockPage> {
 
   Future<void> _unlock() async {
     if (_busy || _pin.text.isEmpty) return;
+    final pin = _pin.text;
+    // 位数不足立刻失败，不跑 Argon2id（与 dawnWallet 同款）：最低 6 位是公开
+    // 规则，短 PIN 不可能正确，不计失败次数不降低安全性；文案沿用「锁屏码
+    // 错误」不暴露位数差异；无计算故不进 _busy（不闪旋转图标）。
+    if (pin.length < AppLockService.pinMinLength) {
+      setState(() => _error = AppLocalizations.of(context)!.lockPageWrongPin);
+      return;
+    }
     setState(() {
       _busy = true;
       _error = null;
     });
+    // 先让旋转图标这一帧真正画上屏，再开始验证：Argon2id（pwhash）是同步
+    // CPU 计算，直接跑会占满 UI isolate，setState 标记的帧迟迟画不出——
+    // 图标"过一会儿才转、刚转就切页/报错"。endOfFrame 保证忙碌反馈先上屏。
+    await WidgetsBinding.instance.endOfFrame;
+    if (!mounted) return;
     try {
-      final pin = _pin.text;
       await _enterChat(pin); // 内部走 unlockVault（多空间需要整个 Vault）
-      if (!mounted) return;
+      // 成功路径不复位 _busy：_enterChat 只发起 Navigator.pop/pushReplacement，
+      // 路由过渡期间本页仍在屏上，保持 _busy=true 直到本页卸载，避免图标提前
+      // 消失、按钮 enabled↔disabled 跳变（与 dawnWallet 同款修复）。
     } on AppLockLockedException catch (e) {
       if (!mounted) return;
-      setState(() => _error = AppLocalizations.of(context)!.lockPageTooManyAttempts(e.remainingSeconds));
+      setState(() {
+        _busy = false; // 失败放开按钮让用户重试
+        _error = AppLocalizations.of(context)!.lockPageTooManyAttempts(e.remainingSeconds);
+      });
     } on AppLockException catch (e) {
       if (!mounted) return;
       final l10n = AppLocalizations.of(context)!;
       // 异常里带的是中文技术串，按机器码取本地化文案再显示
-      setState(() => _error = switch (e.code) {
-            AppLockErrorCode.wrongPin => l10n.lockPageWrongPin,
-            AppLockErrorCode.noPin => l10n.lockPageNoPinSet,
-            AppLockErrorCode.other => l10n.lockPageUnlockFailed(e.message),
-          });
+      setState(() {
+        _busy = false;
+        _error = switch (e.code) {
+              AppLockErrorCode.wrongPin => l10n.lockPageWrongPin,
+              AppLockErrorCode.noPin => l10n.lockPageNoPinSet,
+              AppLockErrorCode.other => l10n.lockPageUnlockFailed(e.message),
+            };
+      });
     } catch (e) {
       if (!mounted) return;
-      setState(() => _error = AppLocalizations.of(context)!.lockPageUnlockFailed('$e'));
-    } finally {
-      if (mounted) setState(() => _busy = false);
+      setState(() {
+        _busy = false;
+        _error = AppLocalizations.of(context)!.lockPageUnlockFailed('$e');
+      });
     }
   }
 
@@ -494,8 +515,26 @@ class _LockPageState extends State<LockPage> {
           ),
           const SizedBox(height: 12),
           FilledButton(
-            onPressed: locked || _busy ? null : _unlock,
-            child: Text(l10n.lockPageUnlock),
+            // busy 时保持可点外观（深色底 + 白字，白色图标才看得清）；
+            // 重入由 _unlock 内部的 _busy 守卫拦截。
+            onPressed: locked ? null : _unlock,
+            // 文字前的图标槽等宽（18×18）：闲时解锁图标、忙时旋转图标，
+            // 只换图标不动文字，按钮宽度与文字位置始终不变（与 dawnWallet 同款）。
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: _busy
+                      ? const CircularProgressIndicator(
+                          strokeWidth: 2.2, color: Colors.white)
+                      : const Icon(Icons.lock_open, size: 18),
+                ),
+                const SizedBox(width: 8),
+                Text(l10n.lockPageUnlock),
+              ],
+            ),
           ),
           if (_error != null) ...[
             const SizedBox(height: 12),

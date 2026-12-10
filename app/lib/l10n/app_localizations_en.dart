@@ -315,7 +315,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get startupInitClearDataMessage =>
-      'Erases everything stored on this device — secret spaces, messages, attachments, lock screen code and keys — and returns to setup. Use only when retry keeps failing; this cannot be undone.';
+      'Erases everything stored on this device — secret spaces, messages, attachments and keys — and returns to setup.';
 
   @override
   String get startupInitClearedRestart =>

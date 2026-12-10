@@ -73,6 +73,13 @@ class _LockCodeDialogState extends State<_LockCodeDialog> {
       setState(() => _error = l10n.verifyPinRequired);
       return;
     }
+    // 位数不足立刻失败，不跑 Argon2id（与解锁页同款）：最低 6 位是公开规则，
+    // 短 PIN 不可能正确，不计失败次数不降低安全性；文案沿用错误提示不暴露
+    // 位数差异；无计算故不进 _busy。
+    if (pin.length < AppLockService.pinMinLength) {
+      setState(() => _error = l10n.verifyPinWrong);
+      return;
+    }
     setState(() {
       _busy = true;
       _error = null;

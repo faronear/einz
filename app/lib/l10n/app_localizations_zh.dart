@@ -292,7 +292,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get startupInitClearDataMessage =>
-      '这会清空本机全部本地数据（秘境、消息、附件、锁屏码与密钥），并回到入网向导。仅在反复重试仍失败时使用——不可恢复。';
+      '这会清空本机全部本地数据（秘境、消息、附件与通信密钥），并回到入网向导。';
 
   @override
   String get startupInitClearedRestart => '本机数据已清空。请完全退出并重新打开 App。';

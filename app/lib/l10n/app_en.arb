@@ -179,7 +179,7 @@
     "description": "Escape hatch on the startup-failure page: erase all local data and return to onboarding"
   },
   "startupInitClearDataTitle": "Clear local data?",
-  "startupInitClearDataMessage": "Erases everything stored on this device — secret spaces, messages, attachments, lock screen code and keys — and returns to setup. Use only when retry keeps failing; this cannot be undone.",
+  "startupInitClearDataMessage": "Erases everything stored on this device — secret spaces, messages, attachments and keys — and returns to setup.",
   "startupInitClearedRestart": "Local data cleared. Fully quit and reopen the app.",
   "setupPageScanInvite": "Scan authorization code QR code",
   "setupPageScannerHint": "Point the camera at the authorization code QR code",

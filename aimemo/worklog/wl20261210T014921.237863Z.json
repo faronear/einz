@@ -1,0 +1,19 @@
+{
+  "utc": "20261210T014921.237863Z",
+  "time": "2026-12-10 09:49+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "einz 锁屏页同步 dawnWallet 的解锁忙碌反馈修复",
+      "detail": [
+        "老板确认 dawnWallet 修复有效（图标立刻出现，虽动画被 Argon2id 冻结但已好很多），要求对 einz 同样改进；dawn 已提交 9dfb859",
+        "改动 einz/app/lib/lock_page.dart（与 dawn 同款）：按钮改 Row + 固定 18×18 图标槽（idle Icons.lock_open / busy CircularProgressIndicator），busy 不禁用按钮、重入靠 _unlock 守卫；setState 后 await endOfFrame 让图标先渲染再跑同步 Argon2id；成功不复位 _busy 直到卸载，失败分支各自复位",
+        "flutter analyze 0；未 commit",
+        "工作区另有 l10n 5 文件的他人改动，未触碰"
+      ]
+    }
+  ]
+}

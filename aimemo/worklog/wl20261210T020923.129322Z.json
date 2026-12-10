@@ -1,0 +1,19 @@
+{
+  "utc": "20261210T020923.129322Z",
+  "time": "2026-12-10 10:09+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "einz PIN 格式预检——三处验证入口短 PIN 立刻失败",
+      "detail": [
+        "老板要求 nach dawnWallet（已提交 a13c9dd）同样优化 einz，注意多处 PIN 验证（如添加 space）；新旧 PIN 校验顺序不改",
+        "全局核查 4 个 unlock()/unlockVault() 调用点，分类：①lock_page.dart 解锁、②pin_prompt.dart 复现助记词验证门、③reset_entrance.dart 重置入口 PIN 验证——这三处是用户当场输入的 PIN，均加 pin.length < pinMinLength 前置校验（报「锁屏码错误」不暴露位数差异、不跑 Argon2id、不计失败次数、不进 busy）；④chat_page.dart:12386 是修改 PIN 时的旧 PIN 验证，不动——旧码必≥6位无短码风险，其 :12464 的新 PIN 位数校验按安全顺序保留在旧码验证之后",
+        "flutter analyze 0；未 commit",
+        "工作区另有 l10n 5 文件的他人改动（未触碰），及上一轮 lock_page 忙碌图标改动（wl20261210T014921）"
+      ]
+    }
+  ]
+}
