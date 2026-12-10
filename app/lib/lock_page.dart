@@ -19,7 +19,7 @@ import 'data/app_lock.dart';
 import 'data/local_database.dart';
 import 'data/locale_settings.dart';
 import 'l10n/app_localizations.dart';
-import 'setup_page.dart';
+import 'widgets/space_switcher.dart';
 
 /// 锁屏内容宽度上限（老板 2026-12-07）：桌面窗口拉宽时输入区不再跟着无限变宽，
 /// PIN 不需要很宽。锁屏页与「设置锁屏码」弹窗（chat_page.dart 的
@@ -139,9 +139,9 @@ class _LockPageState extends State<LockPage> {
     if (active == null) {
       // 所有空间都已销毁（含"销毁本通道"挂的 pending 在解锁时被摘掉）→ 回向导。
       // 否则会停在锁屏页无路可走（2026-09-24 修）。
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => SetupPage(db: widget.db)),
-      );
+      // 走统一入口：刚验证过的 pin 直接传入，向导完成时把新空间写进加密锁包
+      // （裸 SetupPage 在 PIN 模式会误判"未设锁"，2026-12-10 修）。
+      await pushSetupFlow(context, db: widget.db, pin: pin, clearStack: false);
       return;
     }
     // 注意：**不要**把 pin 捕获进任何长命闭包（以前的 onManageSpaces 就是这么把锁屏码

@@ -215,6 +215,48 @@ Future<void> addSpaceFlow(
   ));
 }
 
+/// 解绑/销毁全部空间后的「回向导」入口（2026-12-10 修）：与 [addSpaceFlow] 同一套
+/// 「先验一次锁」范式——设备已设锁屏码时先验锁，向导完成后把新空间凭证写进**加密锁包**
+/// （[AppLockService.addSpace]）再直接进新空间聊天页。
+///
+/// 为什么要这一层：裸 `SetupPage()` 不带 `existingPin`/`onCompleted`，PIN 模式下向导会
+/// 误判"未设锁"走明文落盘 `savePlain` → `_mergeBase` 拒绝写入抛异常——create 路径显示
+/// 「密钥生成失败」，join 路径 `_runJoinAccess` 无 try/catch 异常被吞（点「下一步」无反应）。
+/// [pin] 传入 = 调用方刚验证过锁屏码（冷启动锁屏解锁路径），不再让人输第二次。
+Future<void> pushSetupFlow(
+  BuildContext context, {
+  LocalDatabase? db,
+  String? pin,
+  bool clearStack = true,
+}) async {
+  final database = db ?? LocalDatabase.shared;
+  final lock = AppLockService(database);
+  if (pin == null && await lock.isSetup) {
+    if (!context.mounted) return;
+    pin = await promptLockCode(context, db: database);
+    if (pin == null || !context.mounted) return; // 取消：留在当前页
+  }
+  if (!context.mounted) return;
+  final nav = Navigator.of(context);
+  final route = MaterialPageRoute(
+    builder: (_) => SetupPage(
+      db: db,
+      existingPin: pin, // 已有锁：向导不再问一次锁屏码
+      onCompleted: (payload) async {
+        await lock.addSpace(payload, pin: pin); // 新空间写入加密锁包并置为 active
+        if (!context.mounted) return;
+        await switchToSpace(context, payload.spaceId, db: db); // 进新空间聊天页
+      },
+    ),
+  );
+  if (clearStack) {
+    // 向导是唯一页面：旧聊天页/锁屏栈全部清掉
+    await nav.pushAndRemoveUntil(route, (r) => false);
+  } else {
+    await nav.pushReplacement(route);
+  }
+}
+
 class _SpacePickerSheet extends StatefulWidget {
   const _SpacePickerSheet({required this.db, this.api});
 

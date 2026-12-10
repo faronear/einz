@@ -1,0 +1,21 @@
+{
+  "utc": "20261210T121820.767735Z",
+  "time": "2026-12-10 20:18:14 +08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "修 Unbind 后回向导两条路径的锁包写入 bug",
+      "detail": [
+        "根因：unbind 最后一个空间后回向导的 5 个调用点全用裸 SetupPage()，没传 existingPin/onCompleted；PIN 还在设备上，向导 _lockAlreadySet 误判\"未设锁\"→ 走 savePlain → _mergeBase 见 isSetup 且无整包抛 AppLockException。",
+        "create 路径：_runPinSetup 有 try/catch，异常显示成「密钥生成失败：已有锁屏码：合并 Vault 需要提供现有整包…」；join 路径 _runJoinAccess 无 try/catch，异常被无声吞掉 → 「点 Next 没反应」。",
+        "更深一层：这些调用点也没传 onCompleted，新空间凭证不会写进加密锁包（addSpace 需要 pin），本次会话能进聊天但重启后锁包里没有该空间。",
+        "修复（老板选定方案：入口统一验锁）：space_switcher.dart 新增 pushSetupFlow(context, {db, pin, clearStack})——isSetup 且无现成 pin 时 promptLockCode 验锁 → SetupPage(existingPin, onCompleted: addSpace + switchToSpace)；clearStack=true 用 pushAndRemoveUntil（chat_page 三处：撤销通道/退群/退出空间），false 用 pushReplacement（lock_page 冷启动解锁后无空间，pin 直接传入不二次输码）。",
+        "main.dart:536 维持裸 SetupPage 不改：已设 PIN 时冷启动走 LockPage，该路径只在无 PIN（明文模式）可达，savePlain 合法。",
+        "flutter analyze 零告警；chat_page 里 setup_page import 随之移除，lock_page 的 setup_page import 换成 widgets/space_switcher.dart。"
+      ]
+    }
+  ]
+}

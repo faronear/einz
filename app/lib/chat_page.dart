@@ -59,7 +59,6 @@ import 'data/voice_call_service.dart';
 import 'l10n/app_localizations.dart';
 import 'lock_page.dart' show kLockContentMaxWidth;
 import 'widgets/lock_app_bar_button.dart';
-import 'setup_page.dart';
 import 'voice_call_sheet.dart';
 import 'widgets/reset_entrance.dart';
 import 'widgets/space_switcher.dart';
@@ -1515,10 +1514,9 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
         : await AppLockService(db).resolveActivePayload(vault);
     if (!mounted) return;
     if (next == null) {
-      Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute(builder: (_) => const SetupPage()),
-        (route) => false,
-      );
+      // 统一入口（2026-12-10 修）：见 pushSetupFlow 注释——已设锁屏码时先验锁，
+      // 向导完成把新空间写进加密锁包。
+      await pushSetupFlow(context, db: widget.db);
       return;
     }
     await switchToSpace(context, next.spaceId, db: widget.db);
@@ -4068,10 +4066,10 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
         : await AppLockService(database).resolveActivePayload(vault);
     if (!mounted) return;
     if (next == null) {
-      Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute(builder: (_) => const SetupPage()),
-        (route) => false,
-      );
+      // 统一入口（2026-12-10 修）：已设锁屏码时先验锁，向导完成把新空间写进加密锁包
+      // （裸 SetupPage 在 PIN 模式误判"未设锁"，savePlain 抛异常——create 报
+      // 「密钥生成失败」、join 无声吞异常表现成"下一步没反应"）。
+      await pushSetupFlow(context, db: widget.db);
       return;
     }
     await switchToSpace(context, next.spaceId, db: widget.db);
@@ -5061,12 +5059,11 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
       final next = vault == null
           ? null
           : await AppLockService(database).resolveActivePayload(vault);
+      if (!mounted) return;
       if (next == null) {
-        if (!mounted) return;
-        Navigator.of(context).pushAndRemoveUntil(
-          MaterialPageRoute(builder: (_) => const SetupPage()),
-          (route) => false,
-        );
+        // 统一入口（2026-12-10 修）：见 pushSetupFlow 注释——已设锁屏码时先验锁，
+        // 向导完成把新空间写进加密锁包。
+        await pushSetupFlow(context, db: widget.db);
         return;
       }
       if (!mounted) return;
