@@ -171,6 +171,13 @@ class _LockPageState extends State<LockPage> {
     // waitFramePainted 连等两帧，规避"调用时已有一帧在画"的竞态（光标闪烁等）。
     await waitFramePainted();
     if (!mounted) return;
+    // 再让旋转图标**实际转几帧**（~150ms）才开始验证：indeterminate spinner
+    // 第 0 帧弧长为 0——Argon2id 一跑就冻结 UI isolate 一整秒，不先转几帧，
+    // 图标就冻在空白处直到验证结束，看起来像"图标消失"（老板 2026-12-10
+    // 连续两轮报消失的根因，与颜色无关；验证本身约 1 秒，此延迟可忽略）。
+    await Future<void>.delayed(const Duration(milliseconds: 150));
+    if (!mounted) return;
+    if (!mounted) return;
     try {
       await _enterChat(pin); // 内部走 unlockVault（多空间需要整个 Vault）
       // 成功路径不复位 _busy：_enterChat 只发起 Navigator.pop/pushReplacement，
@@ -516,9 +523,10 @@ class _LockPageState extends State<LockPage> {
           ),
           const SizedBox(height: 12),
           FilledButton(
-            // busy 时保持可点外观（深色底 + 白字，白色图标才看得清）；
-            // 重入由 _unlock 内部的 _busy 守卫拦截。
-            onPressed: locked ? null : _unlock,
+            // busy 时禁用置灰（与其他提交按钮同款体验，老板 2026-12-10）：
+            // 此前为让白色旋转图标可见而保持深蓝可点外观，反被误读为「没有
+            // 可识别的反馈」。重入另有 _unlock 内部的 _busy 守卫，禁用双保险。
+            onPressed: (locked || _busy) ? null : _unlock,
             // 文字前的图标槽等宽（18×18）：闲时解锁图标、忙时旋转图标，
             // 只换图标不动文字，按钮宽度与文字位置始终不变（与 dawnWallet 同款）。
             child: Row(
@@ -528,8 +536,13 @@ class _LockPageState extends State<LockPage> {
                   width: 18,
                   height: 18,
                   child: _busy
-                      ? const CircularProgressIndicator(
-                          strokeWidth: 2.2, color: Colors.white)
+                      ? CircularProgressIndicator(
+                          strokeWidth: 2.2,
+                          // 禁用态是浅灰底，图标必须用**实色深灰**才可见
+                          //（此前 38% 透明度前景色与灰底混在一起几乎隐形）。
+                          color: Theme.of(context)
+                              .colorScheme
+                              .onSurfaceVariant)
                       : const Icon(Icons.lock_open, size: 18),
                 ),
                 const SizedBox(width: 8),

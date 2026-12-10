@@ -1,0 +1,20 @@
+{
+  "utc": "20261210T071410.738203Z",
+  "time": "2026-12-10 15:14+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "锁屏页解锁按钮 busy 态改为禁用置灰，旋转图标先转几帧再进 Argon2id",
+      "detail": [
+        "老板反馈：其他提交按钮提交后都是灰色禁用外观，唯独锁屏页 Unlock 按钮等待期间一直深蓝可点外观（最初要旋转图标就是因为没有任何可识别反馈），要求统一为灰色禁用。",
+        "第一版改动（onPressed 置 null + 旋转图标改 onSurface 38% 前景色）老板实测「旋转图标不见了」；换 onSurfaceVariant 实色仍消失。用 golden 探针（临时 widget test 渲染禁用按钮）证实：禁用按钮里图标能画出来——排除渲染层与颜色问题。",
+        "真根因：indeterminate CircularProgressIndicator 第 0 帧弧长为 0。真实时序是置灰帧上屏后 Argon2id 同步计算立即冻结 UI isolate 约一秒，图标冻在第 0 帧空白处直到验证结束，看起来像消失；探针能看到图标是因为测试先 pump 了 1 秒动画。",
+        "修法：_unlock 在 waitFramePainted 之后、unlockVault 之前加 150ms 延迟让图标实际转几帧（验证本身约 1 秒，延迟可忽略），冻结时停在中段弧线上肉眼可见。老板热重载验收「显示旋转了」。",
+        "延伸认知：彻底解法是把 pwhash 移进 Isolate.run（UI 全程流畅、图标连续转），但要动 shared 包且涉及双仓库，待老板决定。下一站：同款同步 dawnWallet 锁屏页。"
+      ]
+    }
+  ]
+}
