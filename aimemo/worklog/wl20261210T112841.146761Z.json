@@ -1,0 +1,27 @@
+{
+  "utc": "20261210T112841.146761Z",
+  "time": "2026-12-10 19:28:41 +08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "查实：Add space 的 PIN 弹窗 Esc 孤儿 bug 已随三次修复闭合，勿再当独立 bug 追",
+      "detail": [
+        "老板原始现象：Add space 的 PIN 验证弹窗按 Esc，弹窗不消失、底下页面滑走留黑背景，再提交 PIN 报「设置失败: Bad state: No element」。",
+        "证据链（已证实）：①路由层 Esc→DismissIntent 只在 barrierDismissible:true 的弹窗路由存在，我们全设 false——37fe20fc(11-26) 前弹窗自己接不住 Esc；②pin_prompt 是全仓唯一 showEscDialog<String>，EscDialog 曾硬编码 pop(false) 类型不匹配致弹窗关不掉——0fbf4846(12-10) 泛型化修复；③802c4221(12-04) 修焦点退回后 Esc 失效。「Bad state: No element」是坏 pop 链留下孤儿弹窗后的路由/元素查找失败的 StateError，孤儿状态现不可达。",
+        "验证：esc_dialog_probe_test（真实 sendKeyEvent(Esc)）+ add_space_pin_flow_test 全部通过。",
+        "更正（老板 12-10 晚指出）：PIN 验证时底下不是向导——addSpaceFlow 本就是先 PIN 后 push 向导（space_switcher.dart:199-215），当时底下是聊天页 + 空间选择弹层。这也给「底下页面滑走」更顺的候选解释：空间选择弹层是栈里唯一 barrierDismissible:true 的 modal 路由（路由级 Esc 启用），PIN 弹窗（false，Esc 被禁）接不住时事件落到下层、由 sheet 的路由级 DismissModal 关掉——仍属推断，但比「向导滑走」更贴合代码。三条核心结论（全屏页无 Esc 绑定、页面层禁 Esc 够不着弹窗泄漏、孤儿弹窗致 No element）均不受影响。"
+      ]
+    },
+    {
+      "brief": "结论：向导层面加「禁止接受 Esc」拦不住，也不用加",
+      "detail": [
+        "结构性原因：弹窗渲染在根 Navigator 的 Overlay 里，不是 SetupPage 子树的后代；Esc 沿焦点链走「弹窗 FocusScope → 根 Navigator → MaterialApp」，不经过向导。向导包 Shortcuts 禁 Esc 只在无弹窗时生效，恰恰防不住目标场景（新弹窗漏 Esc 处理）。",
+        "真正的防线：Esc 处理已集中在 showEscDialog/EscDialog<T>（含泛型 pop），新弹窗只要走这个入口就自动获得正确 Esc 行为；剩余风险是新弹窗绕开手写 showDialog——防线是约定 + esc_dialog_probe_test 探针模式，review 时把「新弹窗必须用 showEscDialog」当检查项。",
+        "老板问「没弹窗时按 Esc 也没见滑走」：正确，全屏 PageRoute 在 Flutter 里根本没有路由级 Esc 绑定，单独按 Esc 永远动不了向导——与此观察一致，也佐证旧现象是坏 pop 链副作用。"
+      ]
+    }
+  ]
+}
