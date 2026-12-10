@@ -27,7 +27,6 @@ import 'data/server_config.dart';
 import 'data/vault_session.dart';
 import 'error_text.dart';
 import 'l10n/app_localizations.dart';
-import 'widgets/lock_app_bar_button.dart';
 import 'widgets/passphrase_field.dart';
 import 'widgets/cute_house_icon.dart';
 
@@ -94,7 +93,9 @@ class SetupPage extends StatefulWidget {
 
   /// 多空间：完成回调——把新空间的凭证交给调用方（由它 addSpace + 决定去哪），
   /// 取代原先"完成即 pushReplacement 进聊天页"的硬编码。null = 旧行为。
-  final Future<void> Function(AppLockPayload payload)? onCompleted;
+  /// [context] 是**向导页自己的** context：回调里弹锁屏码框/导航必须用它——
+  /// 调用方进向导前的原 context 可能已被清栈销毁（2026-12-10）。
+  final Future<void> Function(BuildContext context, AppLockPayload payload)? onCompleted;
 
   @override
   State<SetupPage> createState() => _SetupPageState();
@@ -452,11 +453,6 @@ class _SetupPageState extends State<SetupPage> {
           ],
         ),
         actions: [
-          // 锁屏（老板要求 2026-12-07）：向导页顶栏也常驻锁屏入口（与聊天页同款
-          // 共享组件，仅本机已设 PIN 时出现——多空间"再加一个空间"的场景）。
-          // 单击=立即锁屏；长按=锁屏码设置/清除弹窗（payload 用当前 Vault 的
-          // 活动空间包，与聊天页各自提供重加密包同构）。
-          LockAppBarButton(db: widget.db, onConfigure: _showSetLockDialog),
           // 右上角菜单：语言切换 + 退出（全丢恢复按老板决策已移除，仅 TUI 保留）
           PopupMenuButton<String>(
             // tooltip:'' 压掉 Material 内置默认提示"Show menu/显示菜单"
@@ -678,7 +674,14 @@ class _SetupPageState extends State<SetupPage> {
   /// 本机已设锁屏码（多空间再加一个空间）：PIN 是 Vault 级的，不该每加一个空间
   /// 重设一次——页面只提示"沿用当前锁屏码"，且不再 setPin/savePlain（那会用
   /// 单空间包覆盖 Vault，把其他空间弄丢）。
-  bool get _lockAlreadySet => widget.existingPin != null;
+  ///
+  /// **实时查库**而非只信 [SetupPage.existingPin]：解绑最后一个空间后回向导的
+  /// 入口（pushSetupFlow）不传 pin，但设备上 PIN 还在——漏查会误判"未设锁"走
+  /// savePlain，被 [_mergeBase] 拒写抛异常（2026-12-10 实测的「密钥生成失败」
+  /// 与 join 路径静默吞异常同源）。
+  Future<bool> _lockAlreadySet() async =>
+      widget.existingPin != null ||
+      await AppLockService(widget.db ?? LocalDatabase.shared).isSetup;
 
   /// 页眉标题（AppBar）：系列标题（如「Einz 秘境：认领中」；第 0 步未选角色时显示引导语）。
   String _appBarTitle(AppLocalizations l10n) {
@@ -1263,17 +1266,9 @@ class _SetupPageState extends State<SetupPage> {
     AboutSheet.show(context);
   }
 
-  /// 顶栏锁屏按钮长按：锁屏码设置/清除弹窗（与聊天页同款，见
-  /// chat_page.showSetLockDialogFor）。payload 用当前 Vault 的**活动空间包**——
-  /// 能到向导页且已设 PIN 的只有"多空间再加一个空间"路径，Vault 必然存在；
-  /// 拿不到（异常语境）时长按静默不弹，单击锁屏不受影响。
-  Future<void> _showSetLockDialog() async {
-    final payload = VaultSession.active;
-    if (payload == null) return;
-    final ok =
-        await showSetLockDialogFor(context, payload: payload, db: widget.db);
-    if (ok && mounted) setState(() {}); // 顶栏按钮的时长标签随弹窗关闭即时刷新
-  }
+  // 顶栏锁屏按钮已移除（老板 2026-12-10）：向导途中改 PIN 会让"进入向导时是一个
+  // pin、完成时又变了"——新空间的凭证将用哪个 pin 加密无从谈起。锁屏码随时能在
+  // 秘境菜单里补设/修改。
 
   /// 退出应用（等价 TUI /exit；向导任意页面可经 ⋯ 菜单退出）：
   /// 确认后彻底关闭应用（不再回 LockPage——未设 PIN 时锁屏不应激活）。
@@ -1388,7 +1383,7 @@ class _SetupPageState extends State<SetupPage> {
     final completed = widget.onCompleted;
     if (completed != null) {
       // 多空间：凭证交给调用方（它负责 addSpace 与导航），本页不再硬跳聊天页
-      await completed(AppLockPayload(
+      await completed(context, AppLockPayload(
         spaceId: _spaceId.text.trim(),
         entranceId: enroll.entranceId,
         spaceKeyB64: base64Encode(sk),
@@ -2183,7 +2178,7 @@ class _SetupPageState extends State<SetupPage> {
       }
       // 3) 落盘：已设锁沿用（不写包，addSpace 由调用方做）；未设锁明文持久化
       // （下次启动直接进聊天；共享口令不随 AppLockPayload 持久化——服务器为唯一真相源）
-      if (_lockAlreadySet) {
+      if (await _lockAlreadySet()) {
         _completeWizard();
         return;
       }
@@ -2407,7 +2402,7 @@ class _SetupPageState extends State<SetupPage> {
     if (kp == null) return;
     // 口令已在口令页（步骤 3）验证通过（_verifyJoinPassphrase），这里仅落盘/完成：
     // 已设锁沿用（不写包）；未设锁明文落盘（savePlain）
-    if (_lockAlreadySet) {
+    if (await _lockAlreadySet()) {
       _completeWizard();
       return;
     }

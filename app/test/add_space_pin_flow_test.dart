@@ -88,7 +88,7 @@ void main() {
                       creatorMemberId: 'memberA',
                       sessionToken: 'tok-new',
                     ),
-                    onCompleted: (payload) async {
+                    onCompleted: (wizardContext, payload) async {
                       try {
                         await lock.addSpace(payload, pin: '123456');
                         onCompletedLog.add('addSpace-ok');

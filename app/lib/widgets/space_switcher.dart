@@ -204,7 +204,7 @@ Future<void> addSpaceFlow(
     builder: (_) => SetupPage(
       db: db,
       existingPin: pin, // 已有锁：向导不再问一次锁屏码
-      onCompleted: (payload) async {
+      onCompleted: (context, payload) async {
         await lock.addSpace(payload, pin: pin); // 新空间成为当前空间
         if (!context.mounted) return;
         Navigator.of(context).pop(); // 关掉向导 → 回到聊天页
@@ -215,14 +215,13 @@ Future<void> addSpaceFlow(
   ));
 }
 
-/// 解绑/销毁全部空间后的「回向导」入口（2026-12-10 修）：与 [addSpaceFlow] 同一套
-/// 「先验一次锁」范式——设备已设锁屏码时先验锁，向导完成后把新空间凭证写进**加密锁包**
-/// （[AppLockService.addSpace]）再直接进新空间聊天页。
+/// 解绑/销毁全部空间后的「回向导」入口（2026-12-10 修）：**先进向导，完成时再索取
+/// 锁屏码**——向导立刻取代已解绑空间的聊天页（不再让 PIN 弹窗盖在死页上，Esc 取消
+/// 也停在向导），PIN 弹窗在向导完成页上出现。向导内通过实时查库识别"已设锁"，凭证
+/// 的加密锁包写入（[AppLockService.addSpace]）由这里在完成回调里做。
 ///
-/// 为什么要这一层：裸 `SetupPage()` 不带 `existingPin`/`onCompleted`，PIN 模式下向导会
-/// 误判"未设锁"走明文落盘 `savePlain` → `_mergeBase` 拒绝写入抛异常——create 路径显示
-/// 「密钥生成失败」，join 路径 `_runJoinAccess` 无 try/catch 异常被吞（点「下一步」无反应）。
-/// [pin] 传入 = 调用方刚验证过锁屏码（冷启动锁屏解锁路径），不再让人输第二次。
+/// [pin] 传入 = 调用方刚验证过锁屏码（冷启动锁屏解锁路径），完成时不再让人输第二次。
+/// 未设锁（明文模式）：向导内 savePlain 已落盘并发布 VaultSession，回调只管切页。
 Future<void> pushSetupFlow(
   BuildContext context, {
   LocalDatabase? db,
@@ -231,21 +230,24 @@ Future<void> pushSetupFlow(
 }) async {
   final database = db ?? LocalDatabase.shared;
   final lock = AppLockService(database);
-  if (pin == null && await lock.isSetup) {
-    if (!context.mounted) return;
-    pin = await promptLockCode(context, db: database);
-    if (pin == null || !context.mounted) return; // 取消：留在当前页
-  }
-  if (!context.mounted) return;
   final nav = Navigator.of(context);
   final route = MaterialPageRoute(
     builder: (_) => SetupPage(
       db: db,
-      existingPin: pin, // 已有锁：向导不再问一次锁屏码
-      onCompleted: (payload) async {
-        await lock.addSpace(payload, pin: pin); // 新空间写入加密锁包并置为 active
-        if (!context.mounted) return;
-        await switchToSpace(context, payload.spaceId, db: db); // 进新空间聊天页
+      existingPin: pin,
+      onCompleted: (wizardContext, payload) async {
+        if (await lock.isSetup) {
+          if (!wizardContext.mounted) return;
+          final p = pin ??
+              await promptLockCode(wizardContext, db: database);
+          if (p == null || !wizardContext.mounted) {
+            // 取消：留在向导完成页，可再点「开始聊天」重新验证
+            throw const AppLockException('已取消：未验证锁屏码，新空间未写入本机');
+          }
+          await lock.addSpace(payload, pin: p);
+        }
+        if (!wizardContext.mounted) return;
+        await switchToSpace(wizardContext, payload.spaceId, db: db); // 进新空间聊天页
       },
     ),
   );

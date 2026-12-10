@@ -1,0 +1,22 @@
+{
+  "utc": "20261210T131000.609742Z",
+  "time": "2026-12-10 21:10:00 +0800",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "修 Unbind 最后一个空间后的 PIN 误报与死页卡死（6 条实测反馈）",
+      "detail": [
+        "#3/#4 根因：promptLockCode 校验走 AppLockService.unlock()，内部 unlockVault(pin).active 要求 Vault 有可用空间——解绑最后一个空间后 Vault 为空，PIN 再对也抛 AppLockException，被显示成「锁屏码错误」。#5 改 PIN 能成功正因 setPin 路径用 unlockVault（不要求 active），反证诊断。修法：promptLockCode 改用 unlockVault 校验。",
+        "#1/#2 根因：回向导入口 pushSetupFlow 原先在已销毁空间的聊天页之上弹 PIN 框，Esc 取消后停在死页且菜单完好。按老板决定重排：先进向导（pushAndRemoveUntil 清栈取代聊天页），PIN 弹窗挪到向导完成回调里——盖在向导上，Esc 取消留在完成页可重试（抛 AppLockException → wizardFinishFailed 通知条）。",
+        "SetupPage.onCompleted 签名加 BuildContext（向导自己的 context）：调用方进向导前的原 context 已被清栈销毁，回调里弹框/导航不能用。",
+        "SetupPage._lockAlreadySet 改为实时查 isSetup（existingPin || isSetup）：解绑后回向导的入口不传 pin，漏查会误判未设锁走 savePlain → _mergeBase 拒写——与上一条 commit 修的「密钥生成失败/join 静默吞异常」同源的第二处隐患。",
+        "老板另定：向导页顶栏的 LockAppBarButton 删除（2026-12-07 加的）——向导途中改 PIN 会让凭证用哪个 pin 加密无从谈起；_showSetLockDialog 一并删。锁屏码随时在秘境菜单补设/修改。",
+        "加固取舍：switchToSpace 无锁路径靠向导 savePlain 已发布的 VaultSession（writePlainVault 内 publish），回调不重复落盘；reset_entrance.dart 的 unlock(pin) 校验未动——重置场景 Vault 必有空间。",
+        "flutter analyze 零告警；test/add_space_pin_flow_test.dart 适配新 onCompleted 签名后单测通过。"
+      ]
+    }
+  ]
+}
