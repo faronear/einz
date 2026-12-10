@@ -479,7 +479,7 @@ abstract class AppLocalizations {
   /// No description provided for @setupEntryHint.
   ///
   /// In en, this message translates to:
-  /// **'Einz is the secret realm where you and your selected companions chat and share in your own spaces, away from the world. You can create a new one from the ground up, or join an existing one by invitation.'**
+  /// **'Einz is the secret realm where you chat and share in your encrypted spaces, away from the world.'**
   String get setupEntryHint;
 
   /// No description provided for @setupEntryCreate.
@@ -695,7 +695,7 @@ abstract class AppLocalizations {
   /// No description provided for @chatPageSetLockTitle.
   ///
   /// In en, this message translates to:
-  /// **'Setup PIN'**
+  /// **'Lock PIN'**
   String get chatPageSetLockTitle;
 
   /// No description provided for @chatPageSetLockHintNoPin.
@@ -1361,7 +1361,7 @@ abstract class AppLocalizations {
   /// No description provided for @chatPageMembersInviteNew.
   ///
   /// In en, this message translates to:
-  /// **'Invite a new companion'**
+  /// **'Invite companion'**
   String get chatPageMembersInviteNew;
 
   /// No description provided for @chatPageMembersFullWithMax.
@@ -1397,7 +1397,7 @@ abstract class AppLocalizations {
   /// No description provided for @chatPagePinLabel.
   ///
   /// In en, this message translates to:
-  /// **'PIN'**
+  /// **'Lock PIN'**
   String get chatPagePinLabel;
 
   /// No description provided for @chatPagePinMenuValue.
@@ -2225,7 +2225,7 @@ abstract class AppLocalizations {
   /// No description provided for @aboutIntro.
   ///
   /// In en, this message translates to:
-  /// **'Einz is the secret realm where you and your selected companions chat and share in your own spaces, away from the world. Everything stays under your control —- end-to-end encrypted, no account, no trace. Even Einz itself cannot peek at the content, fully safeguarding your privacy.'**
+  /// **'Einz is the secret realm where you chat and share in your encrypted spaces, away from the world. Everything stays under your control —- end-to-end encrypted, no account, no trace. Even Einz itself cannot peek at your messages, fully safeguarding your privacy.'**
   String get aboutIntro;
 
   /// No description provided for @aboutVersionLabel.

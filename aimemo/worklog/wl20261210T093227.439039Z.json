@@ -1,0 +1,29 @@
+{
+  "utc": "20261210T093227.439039Z",
+  "time": "2026-12-10 17:32+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "shared Argon2id 移入后台 isolate（开关化，默认关）+ 拆等帧 workaround + 设锁弹窗置灰",
+      "detail": [
+        "老板拍板把 Argon2id 彻底移出 UI isolate：shared passphrase_crypto.derivePassphraseKey 包 Isolate.run，解锁/设码约 1 秒计算不再冻结 UI——旋转图标连续转、反馈帧正常上屏，此前的 waitFramePainted（连等两帧）与 150ms 先转几帧两个 workaround 全部拆除（wait_frame.dart 删除），四处调用点（lock_page/pin_prompt/reset_entrance/chat_page._verifyOldPin）还原为直接 await。",
+        "踩坑（bg-3 实测）：无条件 isolate 打穿 widget 测试——testWidgets 的 FakeAsync zone 里后台 isolate 回包永远送不进事件循环，凡 fixture 真调 setPin/unlockVault 的用例全部挂到 10 分钟超时（add_space_pin_flow/lock_app_bar_button/startup_gate 超时 + chat_page_menu 断言失败）。",
+        "修法：shared 加全局开关 pwhashRunsInIsolate 默认 false（widget 测试与 CLI/TUI 保持同步旧行为），einz main() 置 true。模式同既有 enableWs 测试开关。shared dart test 92 项全过证明默认路径逐字节等价。",
+        "顺带（dawnWallet 3c75d8 同款补漏）：_SetLockDialog._submit 的 setPin 段补 setState(_busy=true)，成功 pop 前与失败 catch 里均复位——主按钮 onPressed 本就判 _busy，此前只漏了置位。",
+        "老板已真机验收（iPhone 模拟器 + iMac）：「新效果测试了非常好」。"
+      ]
+    },
+    {
+      "brief": "老板文案改动（创建秘境→全新创建等）+ 13 个测试连带失败适配",
+      "detail": [
+        "老板改文案：setupEntryCreate 创建秘境→全新创建、setupEntryJoin 加入秘境→受邀加入、setupEntryHint 精简、chatPageSetLockTitle Setup PIN→Lock PIN、chatPagePinLabel PIN→Lock PIN、chatPageMembersInviteNew 精简、aboutIntro 改写（中英）。",
+        "testAll app 段 13 个失败全部为旧文案 finder 连带（与 isolate 无关）：setup_join_duplicate_space ×3、setup_probe_retry ×2、widget_test ×8。",
+        "适配按项目惯例「断言绑 l10n 键」：widget_test 复用既有 _zh 助手；另两文件新增 lookupAppLocalizations(const Locale('zh')) 助手。踩坑：widget_test 原第 70 行的「创建秘境」实为向导 AppBar 标题（wizardAppBarCreate，未改名），批量替换误绑 setupEntryCreate，已改回正确键。",
+        "适配后三文件 14 项全过；testAll 其余三端（shared 92 / cli 29 / server 全部）全过。"
+      ]
+    }
+  ]
+}

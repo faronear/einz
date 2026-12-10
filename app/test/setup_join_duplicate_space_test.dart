@@ -42,7 +42,7 @@ Future<void> _pumpToJoinToken(WidgetTester tester, LocalDatabase db) async {
     ),
   ));
   await tester.pumpAndSettle();
-  await tester.tap(find.text('加入秘境'));
+  await tester.tap(find.text(_zh.setupEntryJoin));
   await tester.pumpAndSettle();
 }
 

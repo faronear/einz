@@ -218,14 +218,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get setupEntryTitle => '秘境向导';
 
   @override
-  String get setupEntryHint =>
-      '秘境是一个秘密王国，你和伙伴在自己的领地里尽情聊天分享，与世隔绝。你可以从零创建，或受邀加入。';
+  String get setupEntryHint => '秘境是一个秘密王国，你和伙伴在私有的领地里尽情聊天分享，与世隔绝。';
 
   @override
-  String get setupEntryCreate => '创建秘境';
+  String get setupEntryCreate => '全新创建';
 
   @override
-  String get setupEntryJoin => '加入秘境';
+  String get setupEntryJoin => '受邀加入';
 
   @override
   String get setupEntryDemo => '先看看演示';
@@ -1235,7 +1234,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get aboutIntro =>
-      '秘境是一个秘密王国，你和伙伴在自己的领地里尽情聊天分享，与世隔绝。一切尽在你的掌控之中——端到端加密，没有账号，不留痕迹。甚至秘境本身也无法偷窥内容，全力守护你的隐私。';
+      '秘境是一个秘密王国，你和伙伴在私有的领地里尽情聊天分享，与世隔绝。一切尽在你的掌控之中——端到端加密，没有账号，不留痕迹。甚至秘境本身也无法偷窥内容，全力守护你的隐私。';
 
   @override
   String get aboutVersionLabel => '版本号';

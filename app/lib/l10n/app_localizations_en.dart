@@ -237,7 +237,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get setupEntryHint =>
-      'Einz is the secret realm where you and your selected companions chat and share in your own spaces, away from the world. You can create a new one from the ground up, or join an existing one by invitation.';
+      'Einz is the secret realm where you chat and share in your encrypted spaces, away from the world.';
 
   @override
   String get setupEntryCreate => 'Create';
@@ -365,7 +365,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get chatPageSetLockTitle => 'Setup PIN';
+  String get chatPageSetLockTitle => 'Lock PIN';
 
   @override
   String get chatPageSetLockHintNoPin =>
@@ -770,7 +770,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Verification failed, please try again';
 
   @override
-  String get chatPageMembersInviteNew => 'Invite a new companion';
+  String get chatPageMembersInviteNew => 'Invite companion';
 
   @override
   String chatPageMembersFullWithMax(int current, int max) {
@@ -791,7 +791,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatPageEntranceListNew => 'Add device';
 
   @override
-  String get chatPagePinLabel => 'PIN';
+  String get chatPagePinLabel => 'Lock PIN';
 
   @override
   String chatPagePinMenuValue(String duration) {
@@ -1307,7 +1307,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aboutIntro =>
-      'Einz is the secret realm where you and your selected companions chat and share in your own spaces, away from the world. Everything stays under your control —- end-to-end encrypted, no account, no trace. Even Einz itself cannot peek at the content, fully safeguarding your privacy.';
+      'Einz is the secret realm where you chat and share in your encrypted spaces, away from the world. Everything stays under your control —- end-to-end encrypted, no account, no trace. Even Einz itself cannot peek at your messages, fully safeguarding your privacy.';
 
   @override
   String get aboutVersionLabel => 'Version';

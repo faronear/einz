@@ -45,29 +45,29 @@ void main() {
     );
   }
 
-  testWidgets('探测成功 → 空间入口页：创建秘境 / 加入秘境',
+  testWidgets('探测成功 → 空间入口页：全新创建 / 受邀加入',
       (WidgetTester tester) async {
     await tester.pumpWidget(wrapApp());
     await tester.pumpAndSettle();
 
     // Multiverse：探测成功后显示空间入口页（不再自动判定 create/join）
-    expect(find.text('创建秘境'), findsOneWidget);
-    expect(find.text('加入秘境'), findsOneWidget);
+    expect(find.text(_zh.setupEntryCreate), findsOneWidget);
+    expect(find.text(_zh.setupEntryJoin), findsOneWidget);
     // 启动屏已消失
     expect(find.byType(SpinningBrandLogo), findsNothing);
   });
 
-  testWidgets('入口页选「创建秘境」→ 我的名字步骤', (WidgetTester tester) async {
+  testWidgets('入口页选「全新创建」→ 我的名字步骤', (WidgetTester tester) async {
     await tester.pumpWidget(wrapApp());
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('创建秘境'));
+    await tester.tap(find.text(_zh.setupEntryCreate));
     await tester.pumpAndSettle();
 
     // 进入 create 名字步骤（AppBar 标题 wizardAppBarCreate +
     // 输入框上方的**字段标签**（wizardMyNameLabel，与 wizardMyGenderLabel 同级）——
     // 2026-10-04 老板定：它是输入框的标签，不是大标题的备注；文案从 l10n 取
-    expect(find.text('创建秘境'), findsWidgets);
+    expect(find.text(_zh.wizardAppBarCreate), findsWidgets);
     expect(find.text(_zh.wizardMyNameLabel), findsOneWidget);
     expect(find.text('下一步'), findsOneWidget);
 
@@ -87,7 +87,7 @@ void main() {
     // 以前没有上限：能一直敲，点「下一步」才被策略拒
     await tester.pumpWidget(wrapApp());
     await tester.pumpAndSettle();
-    await tester.tap(find.text('创建秘境'));
+    await tester.tap(find.text(_zh.setupEntryCreate));
     await tester.pumpAndSettle();
 
     final field = find.byType(TextField).first;
@@ -98,12 +98,12 @@ void main() {
         reason: '名字最多 32 字符（与 shared member_name_policy 同一常量）');
   });
 
-  testWidgets('入口页选「加入秘境」→ token 页（粘贴/扫码）',
+  testWidgets('入口页选「受邀加入」→ token 页（粘贴/扫码）',
       (WidgetTester tester) async {
     await tester.pumpWidget(wrapApp());
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('加入秘境'));
+    await tester.tap(find.text(_zh.setupEntryJoin));
     await tester.pumpAndSettle();
 
     // join token 输入页（标题 setupTokenTitle「验证通道码」+ 扫码）
@@ -133,7 +133,7 @@ void main() {
       ),
     ));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('加入秘境'));
+    await tester.tap(find.text(_zh.setupEntryJoin));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'TOKEN-1');
     await tester.tap(find.text('下一步')); // preflight 通过 → 直接进下一页（不再停留显示确认卡片）
@@ -152,7 +152,7 @@ void main() {
           'RATE_LIMITED', 'too many requests, retry after 61s', 429),
     ));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('加入秘境'));
+    await tester.tap(find.text(_zh.setupEntryJoin));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'https://einz.tic.cc/join/ABC123');
     await tester.tap(find.text('下一步'));
@@ -174,7 +174,7 @@ void main() {
           throw ApiException('TOKEN_INVALID', 'invalid join token', 400),
     ));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('加入秘境'));
+    await tester.tap(find.text(_zh.setupEntryJoin));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'https://other.example/join/ABC123');
     await tester.tap(find.text('下一步'));
@@ -199,7 +199,7 @@ void main() {
           throw ApiException('PROTOCOL_VERSION_MISMATCH', 'bad version', 400),
     ));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('加入秘境'));
+    await tester.tap(find.text(_zh.setupEntryJoin));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'https://einz.tic.cc/join/ABC123');
     await tester.tap(find.text('下一步'));

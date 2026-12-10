@@ -13,6 +13,8 @@ import 'package:einz/data/server_config.dart';
 import 'package:einz/l10n/app_localizations.dart';
 import 'package:einz/setup_page.dart';
 
+final AppLocalizations _zh = lookupAppLocalizations(const Locale('zh'));
+
 void main() {
   testWidgets('检测页自动重试：服务器就绪后自动进入向导', (WidgetTester tester) async {
     var probeCalls = 0;
@@ -52,9 +54,9 @@ void main() {
     expect(find.text('暂时无法连接服务器，正在自动重试…'), findsNothing,
         reason: '启动屏始终无失败文字');
     expect(find.byType(SpinningBrandLogo), findsNothing, reason: '进入向导后启动屏应消失');
-    // 空间入口页（创建秘境 / 加入秘境）
-    expect(find.text('创建秘境'), findsOneWidget, reason: '应自动进入空间入口页');
-    expect(find.text('加入秘境'), findsOneWidget);
+    // 空间入口页（全新创建 / 受邀加入）
+    expect(find.text(_zh.setupEntryCreate), findsOneWidget, reason: '应自动进入空间入口页');
+    expect(find.text(_zh.setupEntryJoin), findsOneWidget);
   });
 
   testWidgets('重试时回到候选列表重选：主域名不通、备用域名通 → 切过去并进入向导',
@@ -93,7 +95,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(effectiveServer, kServerCandidates[1], reason: '应切到可用的备用入口');
-    expect(find.text('创建秘境'), findsOneWidget, reason: '切换后应自动进入空间入口页');
+    expect(find.text(_zh.setupEntryCreate), findsOneWidget, reason: '切换后应自动进入空间入口页');
     expect(find.byType(SpinningBrandLogo), findsNothing, reason: '进入向导后启动屏应消失');
   });
 }
