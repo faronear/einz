@@ -64,6 +64,10 @@ jobs:
   # 为什么放在这里而不是只靠 testAll.yml：main 推送与 **tag 发版**都得被 gate，而
   # tag 推送不触发 testAll.yml（那是发版前唯一能拦住的时机）。
   # 与之配套：testAll.yml 的 push 排除了 main，免得同一个提交在 main 上跑两遍测试。
+  # permissions（2026-12-10）：gh-release@v3 上传 release 资产需要显式 contents:write
+  # （默认 GITHUB_TOKEN 只读，缺了会 403 Resource not accessible by integration）。
+  permissions:
+    contents: write
   test:
     name: test（analyze + app/cli/server 全部测试）
     runs-on: ubuntu-latest
@@ -196,7 +200,7 @@ jobs:
             app/einz-app-android.apk
             einz-app-android.version.txt
       - name: Upload to Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: latest
           name: Latest Build
@@ -273,7 +277,7 @@ jobs:
             einz-app-windows.version.txt
             einz-tui-windows.zip
       - name: Upload to Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: latest
           name: Latest Build
@@ -474,7 +478,7 @@ jobs:
             einz-app-macos-*.zip
             einz-app-macos-*.version.txt
       - name: Upload to Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: latest
           name: Latest Build
@@ -514,7 +518,7 @@ jobs:
           mkdir -p ../_release.gitomit
           dart compile exe bin/einz_tui.dart -o ../_release.gitomit/einz-tui-macos-${{ matrix.arch }}
       - name: Upload to Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: latest
           name: Latest Build
@@ -567,7 +571,7 @@ jobs:
           tar -czf ../einz-tui-linux-x64.tar.gz \
             -C ../_release.gitomit einz-tui-linux-x64 README-linux-tui.txt
       - name: Upload to Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: latest
           name: Latest Build
@@ -667,7 +671,7 @@ jobs:
             einz-app-linux-x64.tar.gz
             einz-app-linux-x64.version.txt
       - name: Upload to Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: latest
           name: Latest Build
@@ -856,7 +860,7 @@ jobs:
       # App Store 包进 Releases 的 latest 页（与 android/macos 同款）
       - name: Upload to Release
         if: steps.secrets.outputs.configured == 'true'
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: latest
           name: Latest Build
