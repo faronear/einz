@@ -238,8 +238,9 @@ Future<void> pushSetupFlow(
       onCompleted: (wizardContext, payload) async {
         if (await lock.isSetup) {
           if (!wizardContext.mounted) return;
-          final p = pin ??
-              await promptLockCode(wizardContext, db: database);
+          // escCloses:false（老板 2026-12-10）：验证是写入加密锁包的必经闸门，
+          // 取消毫无意义只会卡在向导页——无 Cancel 按钮、Esc/返回全部无效。
+          final p = await promptLockCode(wizardContext, db: database, escCloses: false);
           if (p == null || !wizardContext.mounted) {
             // 取消：留在向导完成页，可再点「开始聊天」重新验证
             throw const AppLockException('已取消：未验证锁屏码，新空间未写入本机');

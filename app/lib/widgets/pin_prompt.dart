@@ -16,11 +16,18 @@ import '../l10n/app_localizations.dart';
 ///
 /// 校验走 `AppLockService.unlock`：与锁屏同一套 **Argon2id + 防爆破**（连错 5 次锁 30 秒），
 /// 不另造一套。
+///
+/// [escCloses]（老板 2026-12-10）：显性声明本弹窗接不接受取消出口。
+/// true（默认，如「再加一个空间」）：取消=「我不想加了」是**有意义的退出**，
+/// 有 Cancel 按钮、Esc/返回=取消；
+/// false（如向导完成页的锁屏码验证——验证是写入加密锁包的必经闸门，取消毫无
+/// 意义只会卡住）：**无 Cancel 按钮、Esc/返回全部无效**，唯一出口是「确认」。
 Future<String?> promptLockCode(
   BuildContext context, {
   required LocalDatabase db,
   String? title,
   String? hint,
+  bool escCloses = true,
 }) async {
   if (!context.mounted) return null;
   final l10n = AppLocalizations.of(context)!;
@@ -28,27 +35,40 @@ Future<String?> promptLockCode(
     context: context,
     // 含输入框：禁误触关闭（点外面/系统返回都不行），必须点按钮（老板 2026-10-15）
     barrierDismissible: false,
+    escCloses: escCloses,
     builder: (ctx) => PopScope(
       canPop: false,
-      onPopInvokedWithResult: (didPop, result) {
-        // Esc/系统返回 = 取消（老板 2026-11-26），同其余 PopScope 弹窗
-        if (!didPop) Navigator.of(ctx).pop(null);
-      },
+      // escCloses:true：Esc/返回被 canPop:false 拦下时补 pop(null)＝取消；
+      // false：回调留空，Esc 与返回键全部无效（与欢迎弹窗同一契约）
+      onPopInvokedWithResult: escCloses
+          ? (didPop, result) {
+              if (!didPop) Navigator.of(ctx).pop(null);
+            }
+          : null,
       child: _LockCodeDialog(
         db: db,
         title: title ?? l10n.promptLockCodeTitle,
         hint: hint ?? l10n.promptLockCodeHint,
+        escCloses: escCloses,
       ),
     ),
   );
 }
 
 class _LockCodeDialog extends StatefulWidget {
-  const _LockCodeDialog({required this.db, required this.title, required this.hint});
+  const _LockCodeDialog({
+    required this.db,
+    required this.title,
+    required this.hint,
+    required this.escCloses,
+  });
 
   final LocalDatabase db;
   final String title;
   final String hint;
+
+  /// false = 不渲染 Cancel（唯一出口是「确认」），见 [promptLockCode]。
+  final bool escCloses;
 
   @override
   State<_LockCodeDialog> createState() => _LockCodeDialogState();
@@ -150,10 +170,12 @@ class _LockCodeDialogState extends State<_LockCodeDialog> {
         ],
       ),
       actions: [
-        CancelButton(
-          onPressed: _busy ? null : () => Navigator.of(context).pop(),
-          style: dialogKeyboardFocusStyle(grayButtonStyle()),
-        ),
+        // escCloses:false = 无取消出口（验证是必经闸门），Cancel 整个不渲染
+        if (widget.escCloses)
+          CancelButton(
+            onPressed: _busy ? null : () => Navigator.of(context).pop(),
+            style: dialogKeyboardFocusStyle(grayButtonStyle()),
+          ),
         FilledButton(
           onPressed: _busy ? null : _submit,
           style: dialogKeyboardFocusStyle(FilledButton.styleFrom()),

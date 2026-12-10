@@ -1,0 +1,20 @@
+{
+  "utc": "20261210T142655.416719Z",
+  "time": "2026-12-10 22:26:55 +0800",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "promptLockCode 增加 escCloses 参数；向导完成页的锁屏码验证无取消出口",
+      "detail": [
+        "老板确认：pushSetupFlow 兜底分支里向导完成页的锁屏码验证弹窗，验证是写入加密锁包的必经闸门——取消毫无意义只会卡在向导页，故 Cancel 按钮与 Esc/返回键都应禁止（与欢迎弹窗同一契约，且显性表达不靠空回调推断）。",
+        "promptLockCode 增加 escCloses 参数（默认 true 语义不变：有 Cancel、Esc/返回=取消，适用于「再加一个空间」等取消是有意义退出的场景）；false 时不注册 Esc 动作（showEscDialog 透传）、PopScope 补偿回调不挂、Cancel 按钮整个不渲染。",
+        "pushSetupFlow 的锁屏码索取分支传 escCloses:false。该分支本身是旧状态（升级前版本解绑最后空间留下的「PIN 在、空间空」）与新路径的兜底，正常新路径走不到——兜底场景下用户持正确 PIN 必能通过，现在不再有误触取消/卡死的可能。",
+        "实现小坑：_LockCodeDialog 是 State 类，字段引用要 widget.escCloses（analyze 抓到 undefined_identifier 后修正）。",
+        "flutter analyze 零告警；esc_dialog_probe_test（4 例）+ add_space_pin_flow_test 全过。"
+      ]
+    }
+  ]
+}
