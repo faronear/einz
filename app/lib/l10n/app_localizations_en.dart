@@ -237,7 +237,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get setupEntryHint =>
-      'Einz is the secret realm where you chat and share in your encrypted spaces, away from the world.';
+      'Einz is the secret realm where you chat and share in your private spaces, away from the world.';
 
   @override
   String get setupEntryCreate => 'Create';
@@ -302,7 +302,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get startupInitFailed =>
-      'App startup failed, local database might be damaged. You can try to reload the database, or clear it then shutdown and restart the app.';
+      'Startup failed — the local database may be damaged. Try reloading it, or clear all data, then quit and restart the app.';
 
   @override
   String get startupInitRetry => 'Reload data';
@@ -311,15 +311,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get startupInitClearData => 'Clear data';
 
   @override
-  String get startupInitClearDataTitle => 'Clear local data?';
+  String get startupInitClearDataTitle => 'Clear data?';
 
   @override
-  String get startupInitClearDataMessage =>
-      'Erase all data stored on this device.';
+  String get startupInitClearDataMessage => 'This erases all data in the app.';
 
   @override
   String get startupInitClearedRestart =>
-      'Local data cleared. Fully quit and reopen the app.';
+      'Local data cleared. Please quit and restart the app.';
 
   @override
   String get setupPageScanInvite => 'Scan authorization code QR code';
@@ -1307,7 +1306,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aboutIntro =>
-      'Einz is the secret realm where you chat and share in your encrypted spaces, away from the world. Everything stays under your control —- end-to-end encrypted, no account, no trace. Even Einz itself cannot peek at your messages, fully safeguarding your privacy.';
+      'Einz is the secret realm where you chat and share in your private spaces, away from the world. Everything stays under your control —- end-to-end encrypted, no account, no trace. Even Einz itself cannot peek at your messages, fully safeguarding your privacy.';
 
   @override
   String get aboutVersionLabel => 'Version';
@@ -1389,7 +1388,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get leaveSpaceMessage =>
-      'Erase all local data of the current space, and this device cannot access this space thereafter.';
+      'Erase all local data of the current space (if this is the only space in the app, the PIN will be cleared, too), and this device cannot access this space thereafter.';
 
   @override
   String resetEntranceNameLabel(String name) {

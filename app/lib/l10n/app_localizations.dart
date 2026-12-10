@@ -479,7 +479,7 @@ abstract class AppLocalizations {
   /// No description provided for @setupEntryHint.
   ///
   /// In en, this message translates to:
-  /// **'Einz is the secret realm where you chat and share in your encrypted spaces, away from the world.'**
+  /// **'Einz is the secret realm where you chat and share in your private spaces, away from the world.'**
   String get setupEntryHint;
 
   /// No description provided for @setupEntryCreate.
@@ -587,7 +587,7 @@ abstract class AppLocalizations {
   /// No description provided for @startupInitFailed.
   ///
   /// In en, this message translates to:
-  /// **'App startup failed, local database might be damaged. You can try to reload the database, or clear it then shutdown and restart the app.'**
+  /// **'Startup failed — the local database may be damaged. Try reloading it, or clear all data, then quit and restart the app.'**
   String get startupInitFailed;
 
   /// No description provided for @startupInitRetry.
@@ -605,19 +605,19 @@ abstract class AppLocalizations {
   /// No description provided for @startupInitClearDataTitle.
   ///
   /// In en, this message translates to:
-  /// **'Clear local data?'**
+  /// **'Clear data?'**
   String get startupInitClearDataTitle;
 
   /// No description provided for @startupInitClearDataMessage.
   ///
   /// In en, this message translates to:
-  /// **'Erase all data stored on this device.'**
+  /// **'This erases all data in the app.'**
   String get startupInitClearDataMessage;
 
   /// No description provided for @startupInitClearedRestart.
   ///
   /// In en, this message translates to:
-  /// **'Local data cleared. Fully quit and reopen the app.'**
+  /// **'Local data cleared. Please quit and restart the app.'**
   String get startupInitClearedRestart;
 
   /// No description provided for @setupPageScanInvite.
@@ -2225,7 +2225,7 @@ abstract class AppLocalizations {
   /// No description provided for @aboutIntro.
   ///
   /// In en, this message translates to:
-  /// **'Einz is the secret realm where you chat and share in your encrypted spaces, away from the world. Everything stays under your control —- end-to-end encrypted, no account, no trace. Even Einz itself cannot peek at your messages, fully safeguarding your privacy.'**
+  /// **'Einz is the secret realm where you chat and share in your private spaces, away from the world. Everything stays under your control —- end-to-end encrypted, no account, no trace. Even Einz itself cannot peek at your messages, fully safeguarding your privacy.'**
   String get aboutIntro;
 
   /// No description provided for @aboutVersionLabel.
@@ -2375,7 +2375,7 @@ abstract class AppLocalizations {
   /// No description provided for @leaveSpaceMessage.
   ///
   /// In en, this message translates to:
-  /// **'Erase all local data of the current space, and this device cannot access this space thereafter.'**
+  /// **'Erase all local data of the current space (if this is the only space in the app, the PIN will be cleared, too), and this device cannot access this space thereafter.'**
   String get leaveSpaceMessage;
 
   /// No description provided for @resetEntranceNameLabel.

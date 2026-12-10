@@ -113,7 +113,7 @@
     }
   },
   "setupEntryTitle": "秘境向导",
-  "setupEntryHint": "秘境是一个秘密王国，你和伙伴在私有的领地里尽情聊天分享，与世隔绝。",
+  "setupEntryHint": "秘境是一个秘密王国，你和伙伴在私有领地里尽情聊天分享，与世隔绝。",
   "setupEntryCreate": "全新创建",
   "setupEntryJoin": "受邀加入",
   "setupEntryDemo": "先看看演示",
@@ -158,15 +158,15 @@
   "@setupPageInitFailed": {
     "description": "启动初始化（本地数据库/服务器探测）异常时的友好提示，不展示技术细节（如 SqliteException），自动重试中"
   },
-  "startupInitFailed": "App启动初始化失败，本地数据库可能已损坏。你可以试试重新加载数据库，或者清空数据库后关闭App并重启",
+  "startupInitFailed": "启动初始化失败，本地数据库可能已损坏。你可以试试重新加载数据库，或者清空数据库后关闭App并重启",
   "startupInitRetry": "重新加载",
   "startupInitClearData": "清空数据",
   "@startupInitClearData": {
-    "description": "启动失败页的逃生口：清空本App全部本地数据"
+    "description": "启动失败页的逃生口：清空本应用的全部数据"
   },
-  "startupInitClearDataTitle": "清空本App数据？",
-  "startupInitClearDataMessage": "这会清空本App的全部本地数据。",
-  "startupInitClearedRestart": "本App数据已清空。请完全退出并重新打开App。",
+  "startupInitClearDataTitle": "清空数据？",
+  "startupInitClearDataMessage": "这会清空本应用的全部数据。",
+  "startupInitClearedRestart": "本地数据已清空。请完全退出并重新打开本应用。",
   "setupPageScanInvite": "扫码填入授权码",
   "setupPageScannerHint": "把授权码二维码对准取景框",
   "setupPageNoEscrow": "❌ 服务器上找不到共享口令的密保箱，无法凭口令加入。请尝试其他方式。",
@@ -779,7 +779,7 @@
   },
   "chatPageMenuAbout": "关于秘境",
   "aboutPageTitle": "关于秘境",
-  "aboutIntro": "秘境是一个秘密王国，你和伙伴在私有的领地里尽情聊天分享，与世隔绝。一切尽在你的掌控之中——端到端加密，没有账号，不留痕迹。甚至秘境本身也无法偷窥内容，全力守护你的隐私。",
+  "aboutIntro": "秘境是一个秘密王国，你和伙伴在私有领地里尽情聊天分享，与世隔绝。一切尽在你的掌控之中——端到端加密，没有账号，不留痕迹。甚至秘境本身也无法偷窥内容，全力守护你的隐私。",
   "aboutVersionLabel": "版本号",
   "aboutDownloadLabel": "下载",
   "aboutServerLabel": "服务器地址",
@@ -811,7 +811,7 @@
     }
   },
   "leaveSpaceTitle": "解绑本设备？",
-  "leaveSpaceMessage": "销毁当前秘境在本机的所有数据，本机将不能访问当前秘境。",
+  "leaveSpaceMessage": "销毁当前秘境在本机的所有数据（如是本机唯一秘境，还将清除锁屏码），本机将不能访问当前秘境。",
   "resetEntranceNameLabel": "{name}",
   "@resetEntranceNameLabel": {
     "placeholders": {

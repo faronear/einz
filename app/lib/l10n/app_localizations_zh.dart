@@ -218,7 +218,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get setupEntryTitle => '秘境向导';
 
   @override
-  String get setupEntryHint => '秘境是一个秘密王国，你和伙伴在私有的领地里尽情聊天分享，与世隔绝。';
+  String get setupEntryHint => '秘境是一个秘密王国，你和伙伴在私有领地里尽情聊天分享，与世隔绝。';
 
   @override
   String get setupEntryCreate => '全新创建';
@@ -279,7 +279,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get startupInitFailed =>
-      'App启动初始化失败，本地数据库可能已损坏。你可以试试重新加载数据库，或者清空数据库后关闭App并重启';
+      '启动初始化失败，本地数据库可能已损坏。你可以试试重新加载数据库，或者清空数据库后关闭App并重启';
 
   @override
   String get startupInitRetry => '重新加载';
@@ -288,13 +288,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get startupInitClearData => '清空数据';
 
   @override
-  String get startupInitClearDataTitle => '清空本App数据？';
+  String get startupInitClearDataTitle => '清空数据？';
 
   @override
-  String get startupInitClearDataMessage => '这会清空本App的全部本地数据。';
+  String get startupInitClearDataMessage => '这会清空本应用的全部数据。';
 
   @override
-  String get startupInitClearedRestart => '本App数据已清空。请完全退出并重新打开App。';
+  String get startupInitClearedRestart => '本地数据已清空。请完全退出并重新打开本应用。';
 
   @override
   String get setupPageScanInvite => '扫码填入授权码';
@@ -1234,7 +1234,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get aboutIntro =>
-      '秘境是一个秘密王国，你和伙伴在私有的领地里尽情聊天分享，与世隔绝。一切尽在你的掌控之中——端到端加密，没有账号，不留痕迹。甚至秘境本身也无法偷窥内容，全力守护你的隐私。';
+      '秘境是一个秘密王国，你和伙伴在私有领地里尽情聊天分享，与世隔绝。一切尽在你的掌控之中——端到端加密，没有账号，不留痕迹。甚至秘境本身也无法偷窥内容，全力守护你的隐私。';
 
   @override
   String get aboutVersionLabel => '版本号';
@@ -1314,7 +1314,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get leaveSpaceTitle => '解绑本设备？';
 
   @override
-  String get leaveSpaceMessage => '销毁当前秘境在本机的所有数据，本机将不能访问当前秘境。';
+  String get leaveSpaceMessage =>
+      '销毁当前秘境在本机的所有数据（如是本机唯一秘境，还将清除锁屏码），本机将不能访问当前秘境。';
 
   @override
   String resetEntranceNameLabel(String name) {
