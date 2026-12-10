@@ -1,0 +1,19 @@
+{
+  "utc": "20261210T154934.589997Z",
+  "time": "2026-12-10 23:49:34 +0800",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "新增回归测试：解绑最后空间→PIN 连带清除→向导纯明文完成",
+      "detail": [
+        "测试文件 test/unbind_last_space_clears_pin_test.dart，两段：① 普通 test()——setPin('space-old') → removeSpace → 断言 isSetup 翻 false、内存 Vault 清空（1 秒即过，证明清 PIN 逻辑本身无恙）；② testWidgets——不传 existingPin 的 create 向导全流程 → 断言全程无锁屏码验证弹窗、savePlain 明文落盘、PIN 未复活。",
+        "踩坑记录（重要）：②在 testWidgets(FakeAsync) 里直接 await setPin/removeSpace 会挂满 10 分钟超时——removeSpace 链上有真实异步 IO（媒体缓存文件删除等），FakeAsync 的测试事件循环永远等不到回包。症状与曾记录的 isolate 挂起同形，但根因是真实 IO。修法：凭证层搭建包进 tester.runAsync(...)。另注意 tester.pumpAndSettle 默认 10 分钟超时，挂点若在 settle 会同样表现为 10:01 超时；用带 timeout 参数的 pumpAndSettle + 里程碑 debugPrint 可精确定位。",
+        "插桩 debugPrint 留在测试里（TEST-MARK 前缀）：后续回归跑挂时能直接看出断在向导哪一步。",
+        "flutter analyze 零告警（lib/l10n 下 SFConflict 同步冲突副本文件的 2 个 error 属于文件同步残留，待老板确认后清理，不在本测试范围）；esc_dialog_probe_test / add_space_pin_flow_test / 本文件共 7 例全过。"
+      ]
+    }
+  ]
+}
