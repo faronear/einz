@@ -8,7 +8,6 @@ import '../data/space_session.dart';
 import '../widgets/cancel_button.dart';
 import '../widgets/dialog_keyboard.dart';
 import '../widgets/top_notice.dart';
-import '../widgets/wait_frame.dart';
 import '../data/server_config.dart';
 import '../l10n/app_localizations.dart';
 
@@ -314,10 +313,8 @@ class _ConfirmDestructiveDialogState extends State<_ConfirmDestructiveDialog> {
         _busy = true;
         _error = null;
       });
-      // 先让「红字已清」这一帧真正画上屏再验证（Argon2id 同步计算会占满 UI
-      // isolate；连等两帧规避"调用时已有一帧在画"的竞态）。
-      await waitFramePainted();
-      if (!mounted) return;
+      // Argon2id 已移入后台 isolate（passphrase_crypto.derivePassphraseKey），
+      // UI 不再冻结，反馈帧由框架正常渲染，无需等帧。
       try {
         await AppLockService(widget.db).unlock(pin);
       } on AppLockLockedException catch (e) {

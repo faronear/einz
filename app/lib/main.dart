@@ -2,7 +2,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:einz_shared/einz_shared.dart' show onDnsPoisonDetected;
+import 'package:einz_shared/einz_shared.dart'
+    show onDnsPoisonDetected, pwhashRunsInIsolate;
 
 import 'brand_logo.dart';
 import 'app_lock_enforcer.dart';
@@ -56,6 +57,10 @@ Future<void> main() async {
   serverOverrideActive = argServer != null || compileOverride;
   effectiveServer =
       argServer ?? (compileOverride ? kServer : kFallbackServer);
+  // Argon2id 移入后台 isolate（2026-12-10）：解锁/设码约 1 秒的计算不再冻结
+  // UI——旋转图标连续转、红字帧正常上屏。默认 false 是为 widget 测试环境
+  // （FakeAsync 里后台 isolate 回包送不进事件循环会挂起），生产在此打开。
+  pwhashRunsInIsolate = true;
   runApp(const EinzApp());
 }
 

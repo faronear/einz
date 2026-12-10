@@ -34,7 +34,6 @@ import 'app_lock_enforcer.dart';
 import 'brand_logo.dart';
 import 'widgets/burn_duration_sheet.dart';
 import 'widgets/version_gate.dart';
-import 'widgets/wait_frame.dart';
 import 'data/attachment_storage_settings.dart';
 import 'data/tombstone_settings.dart';
 import 'data/voice_transcript_settings.dart';
@@ -12383,10 +12382,8 @@ class _SetLockDialogState extends State<_SetLockDialog> {
       _busy = true;
       _error = null;
     });
-    // 先让「红字已清」这一帧真正画上屏再验证（Argon2id 同步计算会占满 UI
-    // isolate；连等两帧规避"调用时已有一帧在画"的竞态）。
-    await waitFramePainted();
-    if (!mounted) return null;
+    // Argon2id 已移入后台 isolate（passphrase_crypto.derivePassphraseKey），
+    // UI 不再冻结，反馈帧由框架正常渲染，无需等帧。
     try {
       final vault = await AppLockService(widget.db).unlockVault(_oldCtrl.text);
       if (!mounted) return null;
@@ -12472,10 +12469,14 @@ class _SetLockDialogState extends State<_SetLockDialog> {
       }
       // （pin != confirm 校验已随确认框删除，老板 2026-10-20）
       // 设置/重设不再弹二次确认（老板 2026-09-14：新码/确认两栏已足够，多一次确认多余）
+      // busy 置灰主按钮（dawnWallet 3c75d8 同款补漏）：_verifyOldPin 复位过
+      // _busy，首设路径也从未置过——setPin 期间按钮必须禁用（对齐 2026-12-10）。
+      setState(() => _busy = true);
       try {
         await AppLockService(widget.db).setPin(pin, payload: widget.payload, existing: existingVault);
         await saveSecondsIfChanged();
         if (!mounted) return;
+        setState(() => _busy = false);
         Navigator.of(context).pop(true); // true = 设置成功（菜单刷新「PIN: 已设置」）
         // 提示带上本次生效的自动锁屏时长（老板 2026-10-19：clockPageSetLockDone
         // 加 {duration} 占位）；未动过时长时就是弹窗读回的当前档位
@@ -12484,7 +12485,10 @@ class _SetLockDialogState extends State<_SetLockDialog> {
             extraTop: kNoticeExtraTopBelowStatusBar);
       } catch (e) {
         if (!mounted) return; // 弹窗可能已被关闭（barrier/返回），避免 setState on disposed
-        setState(() => _error = l10n.setPinDialogSetupFailed('$e'));
+        setState(() {
+          _busy = false; // 失败要放开按钮让用户重试
+          _error = l10n.setPinDialogSetupFailed('$e');
+        });
       }
       return;
     }

@@ -13,7 +13,6 @@ import 'widgets/dialog_keyboard.dart';
 import 'widgets/menu_action_rows.dart';
 import 'widgets/menu_scrim.dart';
 import 'widgets/option_picker_sheet.dart';
-import 'widgets/wait_frame.dart';
 import 'brand_logo.dart';
 import 'chat_entry.dart';
 import 'data/app_lock.dart';
@@ -166,17 +165,8 @@ class _LockPageState extends State<LockPage> {
       _busy = true;
       _error = null;
     });
-    // 先让旋转图标 + 清红字这一帧真正画上屏，再开始验证：Argon2id（pwhash）是
-    // 同步 CPU 计算，直接跑会占满 UI isolate，setState 标记的帧迟迟画不出。
-    // waitFramePainted 连等两帧，规避"调用时已有一帧在画"的竞态（光标闪烁等）。
-    await waitFramePainted();
-    if (!mounted) return;
-    // 再让旋转图标**实际转几帧**（~150ms）才开始验证：indeterminate spinner
-    // 第 0 帧弧长为 0——Argon2id 一跑就冻结 UI isolate 一整秒，不先转几帧，
-    // 图标就冻在空白处直到验证结束，看起来像"图标消失"（老板 2026-12-10
-    // 连续两轮报消失的根因，与颜色无关；验证本身约 1 秒，此延迟可忽略）。
-    await Future<void>.delayed(const Duration(milliseconds: 150));
-    if (!mounted) return;
+    // Argon2id 已移入后台 isolate（passphrase_crypto.derivePassphraseKey），
+    // UI 不再冻结——置灰/旋转图标/清红字等反馈由框架正常渲染，无需等帧。
     if (!mounted) return;
     try {
       await _enterChat(pin); // 内部走 unlockVault（多空间需要整个 Vault）
