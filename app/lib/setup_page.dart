@@ -2221,13 +2221,11 @@ class _SetupPageState extends State<SetupPage> {
     final start = await showEscDialog<bool>(
       context: context,
       barrierDismissible: false, // 只有一个按钮：开始聊天
+      // 不接受 Esc（老板 2026-12-10）：弹窗唯一出口是「开始聊天」按钮，
+      // escCloses:false 不注册 Esc 动作（显性表达，不靠空回调隐式推断）。
+      escCloses: false,
       builder: (ctx) => PopScope(
         canPop: false,
-        onPopInvokedWithResult: (didPop, result) {
-          // Esc/系统返回**不接受**（老板 2026-12-10）：弹窗唯一出口是「开始聊天」
-          // 按钮——原先 Esc 被"程序化补 pop(false)"关掉，界面留在向导页上下不着。
-          // canPop:false 只拦系统返回/Esc，按钮里的 Navigator.pop 照常生效。
-        },
         child: AlertDialog(
           // 标题左侧放品牌 Logo（替代通用 🎉 庆祝图标，老板 2026-09-13）；
           // 整行**居中**（老板 2026-09-25：弹窗标题一律居中，不居左）

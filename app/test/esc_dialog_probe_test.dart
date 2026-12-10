@@ -9,6 +9,50 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:einz/widgets/dialog_keyboard.dart';
 
 void main() {
+  testWidgets('escCloses:false：Esc 不应关闭弹窗（欢迎弹窗/冻结升级窗语义）',
+      (tester) async {
+    bool? dialogResult;
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: Builder(builder: (context) {
+          return Center(
+            child: TextButton(
+              onPressed: () async {
+                dialogResult = await showEscDialog<bool>(
+                  context: context,
+                  barrierDismissible: false,
+                  escCloses: false, // 显性声明：唯一出口是弹窗内按钮
+                  builder: (ctx) => PopScope(
+                    canPop: false,
+                    child: AlertDialog(
+                      actions: [
+                        FilledButton(
+                          autofocus: true,
+                          onPressed: () => Navigator.of(ctx).pop(true),
+                          child: const Text('OK'),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+              child: const Text('open'),
+            ),
+          );
+        }),
+      ),
+    ));
+
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+
+    expect(dialogResult, isNull, reason: 'escCloses:false 时 Esc 不应关闭弹窗');
+    expect(find.byType(AlertDialog), findsOneWidget, reason: '弹窗应仍在屏上');
+  });
+
   testWidgets('Esc on PopScope dialog with onPopInvokedWithResult',
       (tester) async {
     bool? dialogResult;

@@ -17,8 +17,16 @@ import 'package:flutter/services.dart';
 /// 泛型一致，否则抛 "pop a route with a result of type bool, but the route
 /// expected a value of type String"（老板 2026-12-10 实测；修法对齐
 /// dawnWallet 8ee283b）。
+///
+/// [escCloses]（老板 2026-12-10）：**显性声明本弹窗接不接受 Esc**，不靠空回调
+/// 隐式推断。true（默认）= Esc 走 maybePop，由弹窗自己的 PopScope 决定放行
+/// 与否（"Esc=取消"的弹窗在 onPopInvokedWithResult 里补 pop(cancelValue)）；
+/// false = **不注册 Esc 动作**（唯一出口是弹窗内的按钮），适用于欢迎弹窗、
+/// frozen 升级窗这类只有一个前进按钮、没有取消出口的窗。
 class EscDialog<T> extends StatefulWidget {
-  const EscDialog({super.key, required this.child});
+  const EscDialog({super.key, this.escCloses = true, required this.child});
+
+  final bool escCloses;
 
   final Widget child;
 
@@ -75,6 +83,9 @@ class _EscDialogState<T> extends State<EscDialog<T>> {
 
   @override
   Widget build(BuildContext context) {
+    // escCloses:false：不注册 Esc 动作，也不需要焦点锚点（锚点的存在只为把
+    // 焦点接回来喂 Esc）——唯一出口是弹窗内的按钮。
+    if (!widget.escCloses) return widget.child;
     // 聚焦描边**基于现有主题样式叠加**，不从零构造——否则会把全局主题里
     // FilledButton 的 96×50 尺寸盖掉，弹窗里取消/发送两颗按钮就一大一小
     //（老板 2026-11-26 实测反馈）。
@@ -125,15 +136,17 @@ class _EscDialogState<T> extends State<EscDialog<T>> {
 
 /// [showDialog] 的键盘增强替身：Esc = 取消（pop(false)/null）+ 按钮聚焦描边。
 /// 其余参数与 showDialog 相同；barrierDismissible 等误触保护原样透传。
+/// [escCloses] = false 时不注册 Esc（唯一出口是弹窗内按钮），见 [EscDialog]。
 Future<T?> showEscDialog<T>({
   required BuildContext context,
   required WidgetBuilder builder,
   bool barrierDismissible = true,
+  bool escCloses = true,
 }) {
   return showDialog<T>(
     context: context,
     barrierDismissible: barrierDismissible,
-    builder: (ctx) => EscDialog<T>(child: builder(ctx)),
+    builder: (ctx) => EscDialog<T>(escCloses: escCloses, child: builder(ctx)),
   );
 }
 

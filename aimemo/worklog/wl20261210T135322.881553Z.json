@@ -1,0 +1,20 @@
+{
+  "utc": "20261210T135322.881553Z",
+  "time": "2026-12-10 21:53:22 +0800",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "showEscDialog 增加 escCloses 显性参数（老板定：不靠空回调隐式推断）",
+      "detail": [
+        "老板提议评估后定案：不全禁 Esc（桌面肌肉记忆 + 键盘流价值），也不依赖「空回调=拒绝」的隐式默契，改为显性参数。escCloses:true（默认）= Esc 走 maybePop，由弹窗 PopScope 决定放行与否；false = 不注册 Esc 动作、不挂焦点锚点，唯一出口是弹窗内按钮。",
+        "使用点：欢迎弹窗（向导完成页）改为 escCloses:false，同时删掉上一轮的空 onPopInvokedWithResult 回调——意图自文档化。frozen 升级窗走裸 showDialog + PopScope，不受 showEscDialog 管，无需动。",
+        "探针测试新增 escCloses:false 用例：Esc 后弹窗仍在屏、result 为 null；原 3 例（Esc=取消补偿回调语义）不变全过。",
+        "实现小坑：改文档注释时误删 EscDialog.child 字段声明，analyze 抓到后补回（child 保持最后参数 + escCloses 带默认值不标 required）。",
+        "flutter analyze 零告警；test/esc_dialog_probe_test.dart 4 例全过。"
+      ]
+    }
+  ]
+}
