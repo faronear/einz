@@ -10630,8 +10630,8 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
         //   ① logo 一块 → 「关于秘境」弹层；
         //   ② 标题「我的秘境」+ 下拉箭头 一块 → 「切换我的秘境」弹层，箭头紧挨着
         //      标题文字（原先是独立 IconButton，离文字一个图标按钮那么远）。
-        //      只在 2 个及以上空间时给：单空间别暗示这里能切（2026-09-24 定），
-        //      此时标题不可点。
+        //      任何空间数都可点（老板 2026-10-12 推翻 2026-09-24 的"单空间不可点"
+        //      ——图标是空间弹层的入口，不是"有多个空间"的暗示），见 _brandTitle。
         title: Row(
           mainAxisSize: MainAxisSize.min,
           children: [

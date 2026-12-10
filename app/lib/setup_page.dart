@@ -2224,10 +2224,9 @@ class _SetupPageState extends State<SetupPage> {
       builder: (ctx) => PopScope(
         canPop: false,
         onPopInvokedWithResult: (didPop, result) {
-          // Esc/系统返回 = 取消（老板 2026-11-26）：maybePop 被 canPop:false
-          // 拦下时程序化补一次 pop(false)，等同点取消；点外面仍被
-          // barrierDismissible:false 挡住，误触保护不变。
-          if (!didPop) Navigator.of(ctx).pop(false);
+          // Esc/系统返回**不接受**（老板 2026-12-10）：弹窗唯一出口是「开始聊天」
+          // 按钮——原先 Esc 被"程序化补 pop(false)"关掉，界面留在向导页上下不着。
+          // canPop:false 只拦系统返回/Esc，按钮里的 Navigator.pop 照常生效。
         },
         child: AlertDialog(
           // 标题左侧放品牌 Logo（替代通用 🎉 庆祝图标，老板 2026-09-13）；

@@ -1,0 +1,20 @@
+{
+  "utc": "20261210T131817.930785Z",
+  "time": "2026-12-10 21:18:17 +0800",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "欢迎弹窗不再接受 Esc；核实冻结升级窗本已关死 Esc",
+      "detail": [
+        "老板实测：创建空间到「开始聊天」欢迎弹窗按 Esc 会关掉弹窗、界面留在向导页——该弹窗没有取消按钮，不应有 Esc 出口。",
+        "根因：_showWelcomeDialog 的 PopScope(canPop:false) 在 onPopInvokedWithResult 里被拦时**程序化补 pop(false)**（2026-11-26 加的 Esc=取消语义）。修法：回调留空——canPop:false 本身就拦 Esc/返回键，按钮里的 Navigator.pop 照常生效。",
+        "同轮核实启动版本闸（version_gate.dart）：frozen 冻结窗的 PopScope(canPop:false) **没有**补偿回调，Esc 本来就无效，无需改；cooling 提醒窗可关是老板 2026-10-10 的设计（有「稍后」按钮），保持。",
+        "附带提交 2026-12-10 早前的 chat_page.dart 过时注释清理（AppBar 处仍写着 2026-09-24 的「单空间不可点」，与 _brandTitle 现行 2026-10-12 决策矛盾）。",
+        "flutter analyze 零告警。"
+      ]
+    }
+  ]
+}
