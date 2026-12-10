@@ -244,7 +244,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get setupTokenRateLimitedNoWait => '请求太频繁，请稍后再试（这不是授权码本身的问题）';
+  String get setupTokenRateLimitedNoWait => '请求太频繁，请稍后再试';
 
   @override
   String get setupTokenTitle => '验证授权码';
@@ -1365,7 +1365,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get promptLockCodeHint => '请先验证当前锁屏码';
 
   @override
-  String get leaveSpaceConfirm => '销毁';
+  String get leaveSpaceConfirm => '解绑';
 
   @override
   String get exitGroupTitle => '退出群组？';

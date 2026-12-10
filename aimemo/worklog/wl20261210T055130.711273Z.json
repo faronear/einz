@@ -1,0 +1,21 @@
+{
+  "utc": "20261210T055130.711273Z",
+  "time": "2026-12-10 13:51+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "PIN 验证红字残留修复：提交后先清旧红字上屏（连等两帧）",
+      "detail": [
+        "老板反馈：多处 PIN 验证第一次失败出红字后，第二次提交时红字不消失，分不清第二次是否已发出。期望：每次提交先清空错误提示，再按验证结果进入下一步或出新错。",
+        "四处入口代码本都有进 busy 时 _error=null，但 Argon2id（passphrase_crypto.dart 的 pwhash.call）是同步 FFI 计算，跑在 UI isolate 上，验证期间整条 UI 冻结——「清红字的那一帧」必须在它开跑前画完。",
+        "第一版单次 await endOfFrame 有竞态：调用时若恰有一帧正在绘制中（输入框光标闪烁、水波纹周期性产帧），它只等那一帧就返回，而那一帧不含 setState 变化，随后 Argon2id 一跑画面冻在旧红字上——老板实测「效果不明显，不稳定」正是这个。",
+        "修法：新增 app/lib/widgets/wait_frame.dart 的 waitFramePainted()——连等两帧 endOfFrame，第二帧必含本次变化（若首帧已含则第二帧是 ~16ms 空帧，无害）。四个入口统一改用：pin_prompt._submit（新增空间验证门）、reset_entrance._submit（重置入口）、chat_page._verifyOldPin（改锁屏码弹窗）、lock_page._unlock（锁屏页，上一轮单次 endOfFrame 同藏竞态一并修掉）。",
+        "验证：flutter analyze 5 文件 0 issue；老板热重载实测四处全部通过（红字立刻消失、忙碌后出结果）。下一站：把同款方案移植到 ~/productX/dawnWallet。",
+        "同批提交老板的 l10n 文案修改（arb×2 + 生成文件×3）：RateLimited 措辞 Too many requests→Too many attempts 并删 NoWait 括注、ClearData/LeaveSpace 虚拟语气（Erases→Erase）、lockPageForgotPinHint 去掉 shared passphrase、leaveSpaceConfirm 销毁→解绑、exitGroupMessage 简化。"
+      ]
+    }
+  ]
+}

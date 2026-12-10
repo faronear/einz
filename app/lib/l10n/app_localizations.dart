@@ -515,13 +515,13 @@ abstract class AppLocalizations {
   /// No description provided for @setupTokenRateLimited.
   ///
   /// In en, this message translates to:
-  /// **'Too many requests — retry in {seconds}s'**
+  /// **'Too many attempts — retry in {seconds}s'**
   String setupTokenRateLimited(String seconds);
 
   /// No description provided for @setupTokenRateLimitedNoWait.
   ///
   /// In en, this message translates to:
-  /// **'Too many requests — try again later (this is not a problem with the authorization code)'**
+  /// **'Too many attempts — try again later'**
   String get setupTokenRateLimitedNoWait;
 
   /// No description provided for @setupTokenTitle.
@@ -611,7 +611,7 @@ abstract class AppLocalizations {
   /// No description provided for @startupInitClearDataMessage.
   ///
   /// In en, this message translates to:
-  /// **'Erases everything stored on this device — secret spaces, messages, attachments and keys — and returns to setup.'**
+  /// **'Erase everything stored on this device — secret spaces, messages, attachments and keys — and returns to setup.'**
   String get startupInitClearDataMessage;
 
   /// No description provided for @startupInitClearedRestart.
@@ -2207,7 +2207,7 @@ abstract class AppLocalizations {
   /// Hint shown on the lock screen only while frozen after repeated wrong attempts: the recovery path when the PIN is forgotten (reinstall + rejoin with an invite code and the shared passphrase)
   ///
   /// In en, this message translates to:
-  /// **'Forgot your PIN? You can uninstall and reinstall the app, then rejoin your spaces with an invite code and the shared passphrase.'**
+  /// **'Forgot your PIN? You can uninstall and reinstall the app, then rejoin your spaces with an invite code.'**
   String get lockPageForgotPinHint;
 
   /// No description provided for @chatPageMenuAbout.
@@ -2375,7 +2375,7 @@ abstract class AppLocalizations {
   /// No description provided for @leaveSpaceMessage.
   ///
   /// In en, this message translates to:
-  /// **'Erases all local data of the current space, and this device cannot access this space thereafter.'**
+  /// **'Erase all local data of the current space, and this device cannot access this space thereafter.'**
   String get leaveSpaceMessage;
 
   /// No description provided for @resetEntranceNameLabel.
@@ -2465,7 +2465,7 @@ abstract class AppLocalizations {
   /// No description provided for @leaveSpaceConfirm.
   ///
   /// In en, this message translates to:
-  /// **'Destroy'**
+  /// **'Unbind'**
   String get leaveSpaceConfirm;
 
   /// No description provided for @exitGroupTitle.
@@ -2477,7 +2477,7 @@ abstract class AppLocalizations {
   /// No description provided for @exitGroupMessage.
   ///
   /// In en, this message translates to:
-  /// **'Removes this group from all your devices and erases local data. This cannot be undone!'**
+  /// **'Leave this group and erase its data from all your devices. This cannot be undone!'**
   String get exitGroupMessage;
 
   /// No description provided for @exitGroupConfirm.

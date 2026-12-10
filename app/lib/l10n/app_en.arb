@@ -133,7 +133,7 @@
   "setupEntryDemo": "Take a look around first",
   "setupEntryLegacyServer": "Server version too old — please upgrade",
   "setupTokenAppTooOld": "This app is too old for the server ({code}). Please update the app and try again",
-  "setupTokenRateLimited": "Too many requests — retry in {seconds}s",
+  "setupTokenRateLimited": "Too many attempts — retry in {seconds}s",
   "@setupTokenRateLimited": {
     "placeholders": {
       "seconds": {
@@ -141,7 +141,7 @@
       }
     }
   },
-  "setupTokenRateLimitedNoWait": "Too many requests — try again later (this is not a problem with the authorization code)",
+  "setupTokenRateLimitedNoWait": "Too many attempts — try again later",
   "@setupTokenAppTooOld": {
     "placeholders": {
       "code": {
@@ -179,7 +179,7 @@
     "description": "Escape hatch on the startup-failure page: erase all local data and return to onboarding"
   },
   "startupInitClearDataTitle": "Clear local data?",
-  "startupInitClearDataMessage": "Erases everything stored on this device — secret spaces, messages, attachments and keys — and returns to setup.",
+  "startupInitClearDataMessage": "Erase everything stored on this device — secret spaces, messages, attachments and keys — and returns to setup.",
   "startupInitClearedRestart": "Local data cleared. Fully quit and reopen the app.",
   "setupPageScanInvite": "Scan authorization code QR code",
   "setupPageScannerHint": "Point the camera at the authorization code QR code",
@@ -811,7 +811,7 @@
       }
     }
   },
-  "lockPageForgotPinHint": "Forgot your PIN? You can uninstall and reinstall the app, then rejoin your spaces with an invite code and the shared passphrase.",
+  "lockPageForgotPinHint": "Forgot your PIN? You can uninstall and reinstall the app, then rejoin your spaces with an invite code.",
   "@lockPageForgotPinHint": {
     "description": "Hint shown on the lock screen only while frozen after repeated wrong attempts: the recovery path when the PIN is forgotten (reinstall + rejoin with an invite code and the shared passphrase)"
   },
@@ -859,7 +859,7 @@
     }
   },
   "leaveSpaceTitle": "Unbind this device?",
-  "leaveSpaceMessage": "Erases all local data of the current space, and this device cannot access this space thereafter.",
+  "leaveSpaceMessage": "Erase all local data of the current space, and this device cannot access this space thereafter.",
   "resetEntranceNameLabel": "{name}",
   "@resetEntranceNameLabel": {
     "placeholders": {
@@ -888,9 +888,9 @@
   "spaceListSwitch": "My Einz spaces",
   "promptLockCodeTitle": "Verify PIN",
   "promptLockCodeHint": "Enter PIN to proceed",
-  "leaveSpaceConfirm": "Destroy",
+  "leaveSpaceConfirm": "Unbind",
   "exitGroupTitle": "Leave group?",
-  "exitGroupMessage": "Removes this group from all your devices and erases local data. This cannot be undone!",
+  "exitGroupMessage": "Leave this group and erase its data from all your devices. This cannot be undone!",
   "exitGroupConfirm": "Leave",
   "exitGroupNameHint": "Type the group name “{name}”",
   "@exitGroupNameHint": {

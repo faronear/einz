@@ -259,12 +259,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String setupTokenRateLimited(String seconds) {
-    return 'Too many requests — retry in ${seconds}s';
+    return 'Too many attempts — retry in ${seconds}s';
   }
 
   @override
   String get setupTokenRateLimitedNoWait =>
-      'Too many requests — try again later (this is not a problem with the authorization code)';
+      'Too many attempts — try again later';
 
   @override
   String get setupTokenTitle => 'Authorization';
@@ -315,7 +315,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get startupInitClearDataMessage =>
-      'Erases everything stored on this device — secret spaces, messages, attachments and keys — and returns to setup.';
+      'Erase everything stored on this device — secret spaces, messages, attachments and keys — and returns to setup.';
 
   @override
   String get startupInitClearedRestart =>
@@ -1297,7 +1297,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get lockPageForgotPinHint =>
-      'Forgot your PIN? You can uninstall and reinstall the app, then rejoin your spaces with an invite code and the shared passphrase.';
+      'Forgot your PIN? You can uninstall and reinstall the app, then rejoin your spaces with an invite code.';
 
   @override
   String get chatPageMenuAbout => 'About Einz';
@@ -1389,7 +1389,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get leaveSpaceMessage =>
-      'Erases all local data of the current space, and this device cannot access this space thereafter.';
+      'Erase all local data of the current space, and this device cannot access this space thereafter.';
 
   @override
   String resetEntranceNameLabel(String name) {
@@ -1440,14 +1440,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get promptLockCodeHint => 'Enter PIN to proceed';
 
   @override
-  String get leaveSpaceConfirm => 'Destroy';
+  String get leaveSpaceConfirm => 'Unbind';
 
   @override
   String get exitGroupTitle => 'Leave group?';
 
   @override
   String get exitGroupMessage =>
-      'Removes this group from all your devices and erases local data. This cannot be undone!';
+      'Leave this group and erase its data from all your devices. This cannot be undone!';
 
   @override
   String get exitGroupConfirm => 'Leave';

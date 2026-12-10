@@ -13,6 +13,7 @@ import 'widgets/dialog_keyboard.dart';
 import 'widgets/menu_action_rows.dart';
 import 'widgets/menu_scrim.dart';
 import 'widgets/option_picker_sheet.dart';
+import 'widgets/wait_frame.dart';
 import 'brand_logo.dart';
 import 'chat_entry.dart';
 import 'data/app_lock.dart';
@@ -165,10 +166,10 @@ class _LockPageState extends State<LockPage> {
       _busy = true;
       _error = null;
     });
-    // 先让旋转图标这一帧真正画上屏，再开始验证：Argon2id（pwhash）是同步
-    // CPU 计算，直接跑会占满 UI isolate，setState 标记的帧迟迟画不出——
-    // 图标"过一会儿才转、刚转就切页/报错"。endOfFrame 保证忙碌反馈先上屏。
-    await WidgetsBinding.instance.endOfFrame;
+    // 先让旋转图标 + 清红字这一帧真正画上屏，再开始验证：Argon2id（pwhash）是
+    // 同步 CPU 计算，直接跑会占满 UI isolate，setState 标记的帧迟迟画不出。
+    // waitFramePainted 连等两帧，规避"调用时已有一帧在画"的竞态（光标闪烁等）。
+    await waitFramePainted();
     if (!mounted) return;
     try {
       await _enterChat(pin); // 内部走 unlockVault（多空间需要整个 Vault）

@@ -34,6 +34,7 @@ import 'app_lock_enforcer.dart';
 import 'brand_logo.dart';
 import 'widgets/burn_duration_sheet.dart';
 import 'widgets/version_gate.dart';
+import 'widgets/wait_frame.dart';
 import 'data/attachment_storage_settings.dart';
 import 'data/tombstone_settings.dart';
 import 'data/voice_transcript_settings.dart';
@@ -12382,6 +12383,10 @@ class _SetLockDialogState extends State<_SetLockDialog> {
       _busy = true;
       _error = null;
     });
+    // 先让「红字已清」这一帧真正画上屏再验证（Argon2id 同步计算会占满 UI
+    // isolate；连等两帧规避"调用时已有一帧在画"的竞态）。
+    await waitFramePainted();
+    if (!mounted) return null;
     try {
       final vault = await AppLockService(widget.db).unlockVault(_oldCtrl.text);
       if (!mounted) return null;
