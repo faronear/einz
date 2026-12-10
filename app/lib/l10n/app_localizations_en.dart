@@ -431,7 +431,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatPageInviteDialogTitleInvite => 'Invite';
 
   @override
-  String get chatPageInviteDialogTitleAttachSelf => 'Add my new device';
+  String get chatPageInviteDialogTitleAttachSelf => 'Add device';
 
   @override
   String get chatPageInviteDialogTitleReinvite => 'Re-invite';
@@ -788,7 +788,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatPageEntranceName => 'Current device name';
 
   @override
-  String get chatPageEntranceListNew => 'Add my new device';
+  String get chatPageEntranceListNew => 'Add device';
 
   @override
   String get chatPagePinLabel => 'PIN';
@@ -1428,7 +1428,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get spaceListEmpty => 'No spaces joined yet';
 
   @override
-  String get spaceListAdd => 'Add another space';
+  String get spaceListAdd => 'Add space';
 
   @override
   String get spaceListSwitch => 'My Einz spaces';

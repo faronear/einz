@@ -1353,7 +1353,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get spaceListEmpty => '还没有加入任何秘境';
 
   @override
-  String get spaceListAdd => '添加另一个秘境';
+  String get spaceListAdd => '添加秘境';
 
   @override
   String get spaceListSwitch => '我的秘境';

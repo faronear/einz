@@ -809,7 +809,7 @@ abstract class AppLocalizations {
   /// No description provided for @chatPageInviteDialogTitleAttachSelf.
   ///
   /// In en, this message translates to:
-  /// **'Add my new device'**
+  /// **'Add device'**
   String get chatPageInviteDialogTitleAttachSelf;
 
   /// No description provided for @chatPageInviteDialogTitleReinvite.
@@ -1391,7 +1391,7 @@ abstract class AppLocalizations {
   /// No description provided for @chatPageEntranceListNew.
   ///
   /// In en, this message translates to:
-  /// **'Add my new device'**
+  /// **'Add device'**
   String get chatPageEntranceListNew;
 
   /// No description provided for @chatPagePinLabel.
@@ -2441,7 +2441,7 @@ abstract class AppLocalizations {
   /// No description provided for @spaceListAdd.
   ///
   /// In en, this message translates to:
-  /// **'Add another space'**
+  /// **'Add space'**
   String get spaceListAdd;
 
   /// No description provided for @spaceListSwitch.
