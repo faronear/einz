@@ -1572,8 +1572,8 @@ class _SetupPageState extends State<SetupPage> {
         //   标题上方，像横幅；现在落在备注位）
         // · create 流 → 没有可说的，就只有大标题（不再借用输入框的标签充数）
         _stepHeader(l10n.wizardTitleName, _joinNoteText(l10n)),
-        // 名字输入框的**标签**（老板 2026-10-04：它和「我的性别」同级，不是标题备注）
-        _fieldLabel(l10n.wizardMyNameLabel),
+        // 名字：浮动标签（老板 2026-12-11）——去独立「名字」标签，labelText
+        // 未聚焦时作 hint 显示、聚焦/输入后缩小浮到边框线上
         TextField(
           controller: _creatorName,
           focusNode: _nameFocus, // 方案 1：聚焦时滚出性别卡
@@ -1586,10 +1586,9 @@ class _SetupPageState extends State<SetupPage> {
           onChanged: (_) {
             if (_localError != null) setState(() => _localError = null);
           },
-          decoration: const InputDecoration(
-            // 不再放占位符：上面已有标签「我的名字…」，再来一句"我的昵称"是重复
-            // （性别卡那组也是"标签 + 控件"，没有占位文案）
-            border: OutlineInputBorder(),
+          decoration: InputDecoration(
+            labelText: l10n.wizardMyNameLabel,
+            border: const OutlineInputBorder(),
             counterText: '', // 不显示 "3/32" 计数器（只做硬拦）
           ),
         ),
@@ -1602,7 +1601,6 @@ class _SetupPageState extends State<SetupPage> {
             children: [
               _buildGenderSelector(
                 selected: _myGender,
-                label: l10n.wizardMyGenderLabel,
                 maleLabel: l10n.wizardGenderMale,
                 femaleLabel: l10n.wizardGenderFemale,
                 onChanged: (g) => setState(() {
@@ -1960,31 +1958,10 @@ class _SetupPageState extends State<SetupPage> {
     }
   }
 
-  /// 字段标签（输入框/选择卡上方的说明行）：14 号、次要色，下留 8。
-  ///
-  /// 「我的名字（以后可以随时修改）」与「我的性别」共用这一份 —— 老板 2026-10-04
-  /// 指出前者是**名字输入框的标签**（不是大标题的备注）；两处样式必须一样。
-  Widget _fieldLabel(String label) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 14,
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
-          ),
-        ),
-        const SizedBox(height: 8),
-      ],
-    );
-  }
-
   /// 性别选择：左蓝（男）/右粉（女）两个卡片，与品牌色一致；选中者放大 +
   /// 横向扩展覆盖相邻卡（_buildCardPair），未选中压缩半透明。
   Widget _buildGenderSelector({
     required String? selected, // 'male' / 'female'；null = 未选
-    required String label,
     required String maleLabel,
     required String femaleLabel,
     required ValueChanged<String?> onChanged,
@@ -1992,7 +1969,8 @@ class _SetupPageState extends State<SetupPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _fieldLabel(label),
+        // 「性别」标签已删（老板 2026-12-11）：卡片自带的性别图标已足够表意，
+        // 与名字输入框的浮动标签口径一致（标签组不再独立占一行）
         _buildCardPair(
           leftCard: _buildSelectableCard(
             label: maleLabel,

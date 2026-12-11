@@ -254,12 +254,6 @@ abstract class AppLocalizations {
   /// **'At most {max} characters'**
   String wizardNameTooLongError(int max);
 
-  /// No description provided for @wizardMyGenderLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Gender'**
-  String get wizardMyGenderLabel;
-
   /// No description provided for @wizardGenderMale.
   ///
   /// In en, this message translates to:

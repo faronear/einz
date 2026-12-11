@@ -85,7 +85,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get wizardMyNameLabel => '名字';
 
   @override
-  String get wizardNameRequired => '请填写你的名字';
+  String get wizardNameRequired => '请填写名字';
 
   @override
   String get wizardNameInvalidError => '名字只能用中文字、英文字母、数字、下划线(_)、中划线(-)和表情符。';
@@ -94,9 +94,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String wizardNameTooLongError(int max) {
     return '名字最多 $max 个字符';
   }
-
-  @override
-  String get wizardMyGenderLabel => '性别';
 
   @override
   String get wizardGenderMale => '男';

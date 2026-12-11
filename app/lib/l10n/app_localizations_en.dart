@@ -97,9 +97,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get wizardMyGenderLabel => 'Gender';
-
-  @override
   String get wizardGenderMale => 'Male';
 
   @override

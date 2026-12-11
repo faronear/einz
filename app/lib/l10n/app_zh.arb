@@ -47,7 +47,7 @@
     }
   },
   "wizardMyNameLabel": "名字",
-  "wizardNameRequired": "请填写你的名字",
+  "wizardNameRequired": "请填写名字",
   "wizardNameInvalidError": "名字只能用中文字、英文字母、数字、下划线(_)、中划线(-)和表情符。",
   "wizardNameTooLongError": "名字最多 {max} 个字符",
   "@wizardNameTooLongError": {
@@ -57,7 +57,6 @@
       }
     }
   },
-  "wizardMyGenderLabel": "性别",
   "wizardGenderMale": "男",
   "wizardGenderFemale": "女",
   "wizardGenderRequired": "请选择性别",

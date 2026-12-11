@@ -1,0 +1,11 @@
+{
+  "utc": "20261211T090000.000000Z",
+  "time": "2026-12-11 17:00+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    { "brief": "向导名字/性别页去标签", "detail": ["「名字」独立标签删掉，输入框加 labelText 浮动标签（未聚焦在框内作 hint、聚焦后缩小浮到边框线上）", "「性别」标签删掉（卡片图标已表意）；_fieldLabel 无人使用整个删除；wizardMyGenderLabel 死键从 arb + l10n dart 文件清掉（flutter gen-l10n 未启用，l10n dart 是入库手维护的）"] }
+  ]
+}
