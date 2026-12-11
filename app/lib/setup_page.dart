@@ -551,10 +551,11 @@ class _SetupPageState extends State<SetupPage> {
                     child: KeyedSubtree(
                       key: ValueKey('$_role-$_step'),
                       // 渐变背景上的白色内容卡：表单可读性 + 品牌层次。
-                      // 完成页（done 步骤）例外：不包白卡——直接呈现粉蓝渐变
-                      // 背景（欢迎对话框盖住全页，老板决策 2026-09-08）
+                      // 完成页（done 步骤）例外：不包白卡、也不包滚动容器——
+                      // Center 撑满全屏，旋转 Logo 与欢迎弹窗同轴（弹窗盖住
+                      // Logo，弹窗一关正好露出原地转动的它，衔接无跳变）
                       child: _step >= _stepCount
-                          ? SingleChildScrollView(child: _buildStep())
+                          ? _buildStep()
                           : Container(
                               decoration: BoxDecoration(
                                 color: Colors.white,
