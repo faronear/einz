@@ -1,0 +1,11 @@
+{
+  "utc": "20261211T064501.000000Z",
+  "time": "2026-12-11 14:45+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    { "brief": "修锁屏码设置弹窗 Esc 失效", "detail": "showSetLockDialogFor（chat_page.dart）的 PopScope(canPop:false) 缺 onPopInvokedWithResult 补偿回调，Esc 被 maybePop 拦下后无人补 pop，静默无效。补上 pop(false)=取消，与 dawnWallet 33d83e65 同款修法、同 main_menu/lock_page 弹窗契约。flutter analyze 无 issue，老板已验证" }
+  ]
+}

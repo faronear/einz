@@ -112,6 +112,7 @@ class _AboutSheetState extends State<AboutSheet> {
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
             child: Stack(
               alignment: Alignment.center,
+              clipBehavior: Clip.none, // 关闭钮推到圆弧角不被裁（dawn 同款）
               children: [
                 Center(
                   child: Text(l10n.aboutPageTitle,
@@ -119,7 +120,8 @@ class _AboutSheetState extends State<AboutSheet> {
                           fontWeight: FontWeight.w600, fontSize: 16)),
                 ),
                 Positioned(
-                  right: 0,
+                  left: -10,
+                  top: -10,
                   child: SheetCloseButton(),
                 ),
               ],

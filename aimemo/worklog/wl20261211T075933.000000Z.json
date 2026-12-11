@@ -1,0 +1,11 @@
+{
+  "utc": "20261211T080000.000000Z",
+  "time": "2026-12-11 16:00+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    { "brief": "弹层关闭钮改左上角贴弧边（dawn 同款）", "detail": ["SheetCloseButton 去掉 visualDensity.compact（视觉更大）；10 处弹层关闭钮从标题行右上角改为钉 Stack 左上角，Stack 加 clipBehavior: Clip.none", "补差量：距弹层左缘统一 6px、顶缘 4px——「我的秘境」双重 16 padding 用 left:-26；「我的资料/同伴」外层 22/18 用 (-16,-14)；「我的设备」标题行上 padding 4 用 top:0", "磁盘满中断一次：清 DerivedData/npm 缓存等腾出 11GB 后继续", "教训：Positioned 负偏移要按各弹层自己的 padding 逐个补差，不能想当然统一值；老板以《界面语言》弹层为基准逐个验收出三处偏差"] }
+  ]
+}

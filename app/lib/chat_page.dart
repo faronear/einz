@@ -1859,6 +1859,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                 padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
                 child: Stack(
                   alignment: Alignment.center,
+                  clipBehavior: Clip.none, // 关闭钮推到圆弧角不被裁（dawn 同款）
                   children: [
                     Center(
                       child: Text(l10n.chatPageMoreSettingsTitle,
@@ -1866,7 +1867,8 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                               fontWeight: FontWeight.w600, fontSize: 16)),
                     ),
                     Positioned(
-                      right: 0,
+                      left: -10,
+                      top: -10,
                       child: SheetCloseButton(),
                     ),
                   ],
@@ -2925,6 +2927,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                     padding: const EdgeInsets.fromLTRB(16, 14, 16, 5),
                     child: Stack(
                       alignment: Alignment.center,
+                      clipBehavior: Clip.none, // 关闭钮推到圆弧角不被裁（dawn 同款）
                       children: [
                         Center(
                           child: Text(title,
@@ -2932,7 +2935,8 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                                   fontWeight: FontWeight.w600, fontSize: 16)),
                         ),
                         Positioned(
-                          right: 0,
+                          left: -10,
+                          top: -10,
                           child: SheetCloseButton(),
                         ),
                       ],
@@ -3844,6 +3848,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                   padding: const EdgeInsets.only(bottom: 10),
                   child: Stack(
                     alignment: Alignment.center,
+                    clipBehavior: Clip.none, // 关闭钮推到圆弧角不被裁（dawn 同款）
                     children: [
                       Center(
                         child: Text(
@@ -3852,7 +3857,8 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                                 fontWeight: FontWeight.w600, fontSize: 16)),
                       ),
                       Positioned(
-                        right: 0,
+                        left: -10,
+                        top: -10,
                         child: SheetCloseButton(),
                       ),
                     ],
@@ -4179,6 +4185,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                     padding: const EdgeInsets.only(bottom: 18),
                     child: Stack(
                       alignment: Alignment.center,
+                      clipBehavior: Clip.none, // 关闭钮推到圆弧角不被裁（dawn 同款）
                       children: [
                         Center(
                           child: Text(
@@ -4191,7 +4198,11 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                                   color: scheme.onSurface)),
                         ),
                         Positioned(
-                          right: 0,
+                          // 外层水平内边距 22：-16 + 22 = 距弹层左缘 6px；
+                          // 外层上内边距 18：top -14 = 距顶缘 4px——与其他弹层
+                          // 的 (6, 4) 一致（dawn 同款补差）
+                          left: -16,
+                          top: -14,
                           child: SheetCloseButton(),
                         ),
                       ],
@@ -4554,9 +4565,10 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                     padding: const EdgeInsets.fromLTRB(0, 4, 0, 5),
                     child: Stack(
                       alignment: Alignment.center,
+                      clipBehavior: Clip.none, // 关闭钮推到圆弧角不被裁（dawn 同款）
                       children: [
                         // Center 撑满行宽：标题组（标题+刷新）居中，Stack 随之
-                        // 拿到全宽，Positioned 的关闭钮才能钉到弹层右缘
+                        // 拿到全宽
                         Center(
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
@@ -4592,9 +4604,12 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                             ],
                           ),
                         ),
-                        // 关闭圆钮（老板 2026-10-24）：钉标题行最右
+                        // 关闭圆钮：移到左上角、往圆弧边角推（dawn 同款，老板
+                        // 2026-12-11）。标题行上内边距只有 4（其他弹层是 14），
+                        // top 取 0 才不越出弹层上边界（-10 会顶出圆弧外）
                         Positioned(
-                          right: 0,
+                          left: -10,
+                          top: 0,
                           child: SheetCloseButton(),
                         ),
                       ],
@@ -4960,6 +4975,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                 padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
                 child: Stack(
                   alignment: Alignment.center,
+                  clipBehavior: Clip.none, // 关闭钮推到圆弧角不被裁（dawn 同款）
                   children: [
                     Center(
                       child: Text(l10n.advancedMenuTitle,
@@ -4967,7 +4983,8 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                               fontWeight: FontWeight.w600, fontSize: 16)),
                     ),
                     Positioned(
-                      right: 0,
+                      left: -10,
+                      top: -10,
                       child: SheetCloseButton(),
                     ),
                   ],
@@ -5699,6 +5716,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                     padding: const EdgeInsets.only(bottom: 18),
                     child: Stack(
                       alignment: Alignment.center,
+                      clipBehavior: Clip.none, // 关闭钮推到圆弧角不被裁（dawn 同款）
                       children: [
                         Center(
                           child: Text(l10n.chatPageMenuMyProfile,
@@ -5708,7 +5726,11 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                                   color: scheme.onSurface)),
                         ),
                         Positioned(
-                          right: 0,
+                          // 外层水平内边距 22：-16 + 22 = 距弹层左缘 6px；
+                          // 外层上内边距 18：top -14 = 距顶缘 4px——与其他弹层
+                          // 的 (6, 4) 一致（dawn 同款补差）
+                          left: -16,
+                          top: -14,
                           child: SheetCloseButton(),
                         ),
                       ],
@@ -12225,8 +12247,13 @@ Future<bool> showSetLockDialogFor(
     context: context,
     // 含输入框：禁误触关闭（点外面/系统返回都不行），必须点按钮（老板 2026-10-15）
     barrierDismissible: false,
-    builder: (_) => PopScope(
+    builder: (ctx) => PopScope(
       canPop: false,
+      // Esc/系统返回 = 取消（老板 2026-11-26）：maybePop 被 canPop:false
+      // 拦下后在这里补 pop(false)，与其他弹窗同一契约
+      onPopInvokedWithResult: (didPop, result) {
+        if (!didPop) Navigator.of(ctx).pop(false);
+      },
       child: _SetLockDialog(
         payload: payload,
         db: database,
@@ -13273,6 +13300,7 @@ class _VoiceTranscriptSheetState extends State<_VoiceTranscriptSheet> {
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 5),
             child: Stack(
               alignment: Alignment.center,
+              clipBehavior: Clip.none, // 关闭钮推到圆弧角不被裁（dawn 同款）
               children: [
                 Center(
                   child: Text(l10n.chatPageMenuVoiceTranscriptAuth,
@@ -13280,7 +13308,8 @@ class _VoiceTranscriptSheetState extends State<_VoiceTranscriptSheet> {
                           fontWeight: FontWeight.w600, fontSize: 16)),
                 ),
                 Positioned(
-                  right: 0,
+                  left: -10,
+                  top: -10,
                   child: SheetCloseButton(),
                 ),
               ],
@@ -13621,6 +13650,7 @@ class _PreviewTranscribeSheetState extends State<_PreviewTranscribeSheet> {
               padding: const EdgeInsets.fromLTRB(16, 18, 16, 14),
               child: Stack(
                 alignment: Alignment.center,
+                clipBehavior: Clip.none, // 关闭钮推到圆弧角不被裁（dawn 同款）
                 children: [
                   Center(
                     child: Row(

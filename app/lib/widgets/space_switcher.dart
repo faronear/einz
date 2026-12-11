@@ -397,6 +397,7 @@ class _SpacePickerSheetState extends State<_SpacePickerSheet> {
               padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
               child: Stack(
                 alignment: Alignment.center,
+                clipBehavior: Clip.none, // 关闭钮推到圆弧角不被裁（dawn 同款）
                 children: [
                   Center(
                     child: Text(l10n.spaceListTitle,
@@ -404,7 +405,10 @@ class _SpacePickerSheetState extends State<_SpacePickerSheet> {
                             fontWeight: FontWeight.w600, fontSize: 16)),
                   ),
                   Positioned(
-                    right: 0,
+                    // 双重水平内边距（外 16 + 标题行 16 = 32），-26 + 32 = 距弹层
+                    // 左缘 6px，与其他弹层的 -10 + 16 = 6px 一致（dawn 同款补差）
+                    left: -26,
+                    top: -10,
                     child: SheetCloseButton(),
                   ),
                 ],
