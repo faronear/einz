@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import '../data/app_lock.dart';
 import '../data/local_database.dart';
 import '../data/space_session.dart';
+import '../widgets/busy_submit_button.dart';
 import '../widgets/cancel_button.dart';
 import '../widgets/dialog_keyboard.dart';
 import '../widgets/top_notice.dart';
@@ -414,13 +415,15 @@ class _ConfirmDestructiveDialogState extends State<_ConfirmDestructiveDialog> {
           onPressed: () => Navigator.of(context).pop(false),
           style: dialogKeyboardFocusStyle(grayButtonStyle()),
         ),
-        FilledButton(
+        // 等待时文字换旋转圈（老板 2026-12-11，BusySubmitButton）
+        BusySubmitButton(
           style: dialogKeyboardFocusStyle(
             FilledButton.styleFrom(
               backgroundColor: Theme.of(context).colorScheme.error,
             ),
           ),
-          onPressed: _busy ? null : _submit,
+          busy: _busy,
+          onPressed: _submit,
           child: Text(widget.copy.confirmLabel),
         ),
       ],

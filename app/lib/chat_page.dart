@@ -32,6 +32,7 @@ import 'package:video_thumbnail/video_thumbnail.dart';
 
 import 'widgets/about_sheet.dart';
 import 'widgets/cancel_button.dart';
+import 'widgets/busy_submit_button.dart';
 import 'app_lock_enforcer.dart';
 import 'brand_logo.dart';
 import 'widgets/burn_duration_sheet.dart';
@@ -12986,12 +12987,14 @@ class _SetLockDialogState extends State<_SetLockDialog> {
         CancelButton(onPressed: () => Navigator.of(context).pop()),
         // 老板 2026-12-09：轴拖到最右「停用」顶点时，主按钮变红底白字「清除」，
         // 走的仍是原 Clear 标签的 _clearPin（验旧码 → 删锁包 → 写回明文 Vault）。
-        // 其余情况：未设 PIN=「启用」，已设=「更换」。
-        FilledButton(
+        // 其余情况：未设 PIN=「启用」，已设=「更换」。等待时文字换旋转圈
+        // （老板 2026-12-11，BusySubmitButton）。
+        BusySubmitButton(
           style: _off
               ? FilledButton.styleFrom(backgroundColor: colors.error)
               : null,
-          onPressed: _busy ? null : (_off ? _clearPin : _submit),
+          busy: _busy,
+          onPressed: (_off ? _clearPin : _submit),
           child: Text(_off
               // 停用顶点：主按钮文案与轴上顶点同为「停用」（老板 2026-12-09）
               ? l10n.chatPageSetLockOffLabel
@@ -13217,8 +13220,10 @@ class _ChangePassphraseDialogState extends State<_ChangePassphraseDialog> {
       ),
       actions: [
         CancelButton(onPressed: () => Navigator.of(context).pop(false)),
-        FilledButton(
-          onPressed: _busy ? null : _submit,
+        // 等待时文字换旋转圈（老板 2026-12-11，BusySubmitButton）
+        BusySubmitButton(
+          busy: _busy,
+          onPressed: _submit,
           child: Text(l10n.chatPageChangePassphraseSubmit),
         ),
       ],

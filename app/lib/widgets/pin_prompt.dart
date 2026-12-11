@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'cancel_button.dart';
+import 'busy_submit_button.dart';
 import 'dialog_keyboard.dart';
 import 'package:flutter/services.dart';
 
@@ -176,8 +177,10 @@ class _LockCodeDialogState extends State<_LockCodeDialog> {
             onPressed: _busy ? null : () => Navigator.of(context).pop(),
             style: dialogKeyboardFocusStyle(grayButtonStyle()),
           ),
-        FilledButton(
-          onPressed: _busy ? null : _submit,
+        // 等待时文字换旋转圈（老板 2026-12-11，BusySubmitButton）
+        BusySubmitButton(
+          busy: _busy,
+          onPressed: _submit,
           style: dialogKeyboardFocusStyle(FilledButton.styleFrom()),
           child: Text(l10n.confirm),
         ),

@@ -11,6 +11,7 @@ import 'package:einz_shared/einz_shared.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 import 'widgets/about_sheet.dart';
+import 'widgets/busy_submit_button.dart';
 import 'widgets/cancel_button.dart';
 import 'widgets/dialog_keyboard.dart';
 import 'widgets/top_notice.dart';
@@ -636,8 +637,12 @@ class _SetupPageState extends State<SetupPage> {
                           child: Text(l10n.wizardNext),
                         )
                       else
-                        FilledButton(
-                            onPressed: _finish, child: Text(l10n.wizardDone)),
+                        // 完成页「完成」：等待时文字换旋转圈（老板 2026-12-11，
+                        // BusySubmitButton）——登记/写盘期间防连点、给出反馈
+                        BusySubmitButton(
+                          busy: _busy,
+                          onPressed: _finish,
+                          child: Text(l10n.wizardDone)),
                     ],
                   ),
               ],

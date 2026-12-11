@@ -1,0 +1,11 @@
+{
+  "utc": "20261211T083000.000000Z",
+  "time": "2026-12-11 16:30+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    { "brief": "耗时提交按钮统一等待态", "detail": ["新增 widgets/busy_submit_button.dart：busy 时按钮文字换成 18×12 旋转圈（onPrimary 白），同时禁用防连点；_busy 复位自动恢复", "替换 6 处：锁屏码设置/清除、改密保口令、pin_prompt 验证、reset_entrance 重置通道、向导「完成」；锁屏页已有同款效果未动（老板指定）", "教训：BusySubmitButton.autofocus 用 bool? 透传给 FilledButton 报类型错，需 ?? false 兜底"] }
+  ]
+}
