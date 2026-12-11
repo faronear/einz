@@ -142,10 +142,11 @@ void main() {
     await tester.tap(find.text(_zh.wizardNext));
     await tester.pumpAndSettle();
 
-    expect(find.text(_zh.welcomeDialogTitleCreate), findsOneWidget);
+    // 2026-12-11 双方案并存：多空间加空间（onCompleted 非空）→ 不弹欢迎窗，
+    // 口令页「下一步」后直达完成链路换进新空间
+    expect(find.text(_zh.welcomeDialogTitleCreate), findsNothing,
+        reason: '多空间加空间跳过仪式页，不应弹欢迎窗');
 
-    // ★ 核心：点「进入秘境」→ onCompleted 链路 → 应换进新空间
-    await tester.tap(find.text(_zh.welcomeDialogStart));
     // onCompleted 是 unawaited fire-and-forget：等异步链（saveProfile/addSpace/
     // switchToSpace 里有多轮文件与加密 IO）真正走完再断言
     for (var i = 0; i < 10; i++) {
@@ -155,10 +156,8 @@ void main() {
     // 凭证层：新空间已入 Vault 且为 active
     expect(VaultSession.current!.active!.spaceId, 'space-new',
         reason: 'addSpace 后新空间应为当前空间');
-    // 导航层：欢迎弹窗已关、向导页已关（switchToSpace pushReplacement 换进聊天页）
-    expect(find.text(_zh.welcomeDialogStart), findsNothing,
-        reason: '欢迎弹窗应已关闭');
+    // 导航层：向导页已关（switchToSpace pushReplacement 换进聊天页）
     expect(find.byType(SetupPage), findsNothing,
-        reason: '点「进入秘境」后向导页应被关闭并进入聊天页');
+        reason: '完成后向导页应被关闭并进入聊天页');
   });
 }

@@ -143,21 +143,21 @@ void main() {
     await tester.pumpAndSettle();
     debugPrint('TEST-MARK: final-settled');
 
-    expect(find.text(_zh.welcomeDialogTitleCreate), findsOneWidget);
+    // 2026-12-11 双方案并存：本用例模拟"解绑最后空间后重走向导"（onCompleted
+    // 非空，与 pushSetupFlow 同构）→ 分流走直达完成，不弹欢迎窗
+    expect(find.text(_zh.welcomeDialogTitleCreate), findsNothing,
+        reason: '多空间路径跳过仪式页，不应弹欢迎窗');
 
     // ★ 核心断言 2：全程没有锁屏码验证弹窗（明文模式不该再要 PIN）
     expect(find.text(_zh.promptLockCodeTitle), findsNothing,
         reason: '明文模式向导不应出现锁屏码验证弹窗');
 
-    // 点「进入秘境」→ _finish → onCompleted；等异步链（saveProfile/savePlain
-    // 里的多轮加密 IO）真正走完再断言
-    debugPrint('TEST-MARK: tapping-start');
-    await tester.tap(find.text(_zh.welcomeDialogStart));
+    // _finish → onCompleted；等异步链（saveProfile/savePlain 里的多轮加密 IO）
+    // 真正走完再断言
+    debugPrint('TEST-MARK: finish-async-done');
     for (var i = 0; i < 10; i++) {
       await tester.pump(const Duration(seconds: 1));
     }
-
-    debugPrint('TEST-MARK: finish-async-done');
     // 凭证层：新空间已明文落盘并成为 active（savePlain → writePlainVault 发布）
     expect(VaultSession.current!.active!.spaceId, 'space-new',
         reason: '明文落盘后新空间应为当前空间');

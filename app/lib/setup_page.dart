@@ -2210,9 +2210,28 @@ class _SetupPageState extends State<SetupPage> {
     }
   }
 
-  /// 完成页（create/join 共用）：底部"完成"按钮 → _finish 进聊天页。
   /// 向导完成：推进到完成步骤并弹出欢迎对话框（唯一「开始聊天」按钮 → 消息流页）。
+  ///
+  /// **双方案并存**（老板 2026-12-11）：本机已有空间（多空间加空间，onCompleted
+  /// 非空）→ 跳过仪式，直接完成进聊天——老用户要的是效率；本机首个空间
+  /// （onCompleted 为空，冷启动配置）→ 走一切就绪页 + 欢迎弹窗，有仪式感。
   void _completeWizard() {
+    // 多空间直达：调用方（pushSetupFlow）onCompleted 里做 addSpace + 导航，
+    // 不需要仪式页——它存在与否恰好精确区分"已有空间"与"本机第一个空间"。
+    if (widget.onCompleted != null) {
+      final l10n = AppLocalizations.of(context)!;
+      unawaited(() async {
+        try {
+          await _finish();
+        } catch (e) {
+          debugPrint('wizard finish failed: $e');
+          if (mounted) {
+            showTopNotice(context, l10n.wizardFinishFailed('$e'));
+          }
+        }
+      }());
+      return;
+    }
     setState(() {
       _step = _stepCount;
       _status = null;
