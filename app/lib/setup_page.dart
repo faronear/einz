@@ -1347,7 +1347,11 @@ class _SetupPageState extends State<SetupPage> {
     if (_autoEntranceNameCache != null) return _autoEntranceNameCache!;
     var name = 'dev-mobile';
     try {
-      final info = await DeviceInfoPlugin().deviceInfo;
+      // 设备型号只是通道名的"锦上添花"：平台通道无人应答时（widget 测试、
+      // 极端宿主环境）await 会永不完成——加超时兜底退回默认名，不让 _finish
+      // 的进聊天链路被它挂死（2026-12-11 实测：删欢迎弹窗后测试暴露）。
+      final info =
+          await DeviceInfoPlugin().deviceInfo.timeout(const Duration(seconds: 3));
       final model = (info as dynamic).model?.toString().trim();
       if (model != null && model.isNotEmpty) name = model;
     } catch (_) {}
