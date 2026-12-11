@@ -109,10 +109,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get wizardGenderRequired => 'Select a gender';
 
   @override
-  String get wizardAppBarCreate => 'Create a space';
+  String get wizardAppBarCreate => 'Create space';
 
   @override
-  String get wizardAppBarJoin => 'Join a space';
+  String get wizardAppBarJoin => 'Join space';
 
   @override
   String get wizardNext => 'Next';
@@ -1574,5 +1574,5 @@ class AppLocalizationsEn extends AppLocalizations {
       'The file is too large and was rejected by the server';
 
   @override
-  String get chatPageSetLockOffExplain => 'Remove PIN and stop auto lock.';
+  String get chatPageSetLockOffExplain => 'Remove PIN and do not auto lock.';
 }

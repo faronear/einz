@@ -281,13 +281,13 @@ abstract class AppLocalizations {
   /// No description provided for @wizardAppBarCreate.
   ///
   /// In en, this message translates to:
-  /// **'Create a space'**
+  /// **'Create space'**
   String get wizardAppBarCreate;
 
   /// No description provided for @wizardAppBarJoin.
   ///
   /// In en, this message translates to:
-  /// **'Join a space'**
+  /// **'Join space'**
   String get wizardAppBarJoin;
 
   /// No description provided for @wizardNext.
@@ -2699,7 +2699,7 @@ abstract class AppLocalizations {
   /// No description provided for @chatPageSetLockOffExplain.
   ///
   /// In en, this message translates to:
-  /// **'Remove PIN and stop auto lock.'**
+  /// **'Remove PIN and do not auto lock.'**
   String get chatPageSetLockOffExplain;
 }
 

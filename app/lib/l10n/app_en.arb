@@ -61,8 +61,8 @@
   "wizardGenderMale": "Male",
   "wizardGenderFemale": "Female",
   "wizardGenderRequired": "Select a gender",
-  "wizardAppBarCreate": "Create a space",
-  "wizardAppBarJoin": "Join a space",
+  "wizardAppBarCreate": "Create space",
+  "wizardAppBarJoin": "Join space",
   "wizardNext": "Next",
   "wizardBack": "Back",
   "wizardDone": "Done",
@@ -1057,5 +1057,5 @@
       }
     }
   },
-  "chatPageSetLockOffExplain": "Remove PIN and stop auto lock."
+  "chatPageSetLockOffExplain": "Remove PIN and do not auto lock."
 }

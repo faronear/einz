@@ -1,0 +1,10 @@
+{ "utc": "20261211T030357Z", "time": "2026-12-11 11:03:57 +0800", "host": "doomship.local", "os": "Darwin", "user": "luk", "agent": "atomcode",
+  "notes": [
+    { "brief": "删除向导 done 完成页与欢迎弹窗：口令页「进入秘境」直进聊天", "detail": [
+      "口令页（最后输入步）按钮改「进入秘境」，点击 → _busy 转圈 → _finish 直进聊天；done 页/欢迎弹窗/其返回箭头与 Esc 屏蔽全部删除",
+      "_stepCount 去掉 done 占位 +1；进度圆点/底部导航/白卡 done 分支同步清理",
+      "顺带修复：_autoEntranceName 平台通道挂死 → 3s 超时兜底（单独提交 807c494f）",
+      "测试环境限制：ChatPage 的 WS 在 flutter_test 抛 Mocked response 且从 async zone 逃逸——SetupPage 加 testEnableWs 注入",
+      "全量 452 测试通过；提交见下一笔"
+    ] }
+  ] }

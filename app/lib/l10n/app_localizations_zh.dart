@@ -85,7 +85,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get wizardMyNameLabel => '名字';
 
   @override
-  String get wizardNameRequired => '请填写我的名字';
+  String get wizardNameRequired => '请填写你的名字';
 
   @override
   String get wizardNameInvalidError => '名字只能用中文字、英文字母、数字、下划线(_)、中划线(-)和表情符。';
@@ -1496,5 +1496,5 @@ class AppLocalizationsZh extends AppLocalizations {
   String get chatPageAttachmentTooLargeUnknown => '文件太大，服务器拒收了';
 
   @override
-  String get chatPageSetLockOffExplain => '清除当前锁屏码，停止自动锁屏。';
+  String get chatPageSetLockOffExplain => '清除当前锁屏码，不再自动锁屏。';
 }

@@ -1,0 +1,8 @@
+{ "utc": "20261211T042920Z", "time": "2026-12-11 12:29:20 +0800", "host": "doomship.local", "os": "Darwin", "user": "luk", "agent": "atomcode",
+  "notes": [
+    { "brief": "向导改造：删除 done 完成页/欢迎弹窗；旋转过渡页落地", "detail": [
+      "f66b5535：done 完成页与欢迎弹窗删除——口令页（最后输入步）直接收尾；_stepCount 去 done 占位 +1；SetupPage 加 testEnableWs 测试注入（flutter_test mock HttpClient 不支持 WebSocket）",
+      "358c1715：口令页点击后切旋转 Logo 过渡页（表单/按钮全隐，alignment 撑满防左侧窄条——与 main.dart 启动屏同款修复）；按钮文案回归历史键 wizardDone（完成/Done）；wizard_create_flow 两处 pumpAndSettle 改固定 pump（旋转动画永不收敛）",
+      "两方案并行观察：主分支保留一切就绪页继续开发；直达聊天两笔提交存分支 wizard-with-done-page，将来可 cherry-pick 或 merge 合回"
+    ] }
+  ] }
