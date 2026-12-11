@@ -153,7 +153,9 @@ void main() {
     await pumpToJoinPassphrase(tester, correctPass: '正确口令-abc', payload: payload);
     await tester.enterText(find.byType(TextField), '正确口令-abc');
     await tester.tap(find.text(_zh.wizardNext));
-    await tester.pumpAndSettle();
+    // done 页现在有旋转 Logo（无限动画）：pumpAndSettle 永不收敛，改固定 pump
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
     // PIN 步骤已移除（老板 2026-10-19）：口令页是最后一个输入页，放行后直接
     // join → 跳过设锁落盘 → 完成页 + 欢迎弹窗
     expect(find.text(_zh.welcomeDialogMessage), findsOneWidget,
@@ -192,8 +194,16 @@ void main() {
     //    （老板 2026-09-12 反馈：一直「口令验证失败。请询问秘境伴侣获得口令。」）
     await tester.enterText(find.byType(TextField), '正确口令-abc');
     await tester.tap(find.text(_zh.wizardNext));
-    await tester.pumpAndSettle();
+    // done 页现在有旋转 Logo（无限动画）：pumpAndSettle 永不收敛，改固定 pump
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
     expect(joinCalls, 1, reason: 'token 只应被消费一次');
+    // 快进假时钟：口令框明文显示的 3s 倒计时等挂起 Timer 自然触发/取消，
+    // 避免 FakeAsync 收尾报 "Timer is still pending"
+    await tester.pump(const Duration(seconds: 4));
+    // 已真实进聊天页：其消息轮询 ticker 是周期 Timer，FakeAsync 结束时还挂着
+    // 会报 "Timer is still pending"——显式卸载让 dispose 正常取消定时器
+    await tester.pumpWidget(const SizedBox.shrink());
   });
 
   // 同一句"已经添加过了"有两个成因（老板 2026-09-25 的教训）：本机闸门查本地库 /

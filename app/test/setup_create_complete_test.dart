@@ -83,7 +83,9 @@ void main() {
     await tester.enterText(fields.first, 'abc12345');
     await tester.enterText(fields.last, 'abc12345');
     await tester.tap(find.text(_zh.wizardNext));
-    await tester.pumpAndSettle();
+    // done 页现在有旋转 Logo（无限动画）：pumpAndSettle 永不收敛，改固定 pump
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
 
     // 核心断言：自举成功后直接走完成路径——欢迎弹窗必须出现
     // （f12f659f 前的 bug：落空壳 done 页，屏幕上什么都没有）

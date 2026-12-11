@@ -2305,10 +2305,13 @@ class _SetupPageState extends State<SetupPage> {
     }
   }
 
-  /// 向导完成页（done 步骤）：无独立内容——欢迎对话框盖住全页，背景直接
-  /// 呈现粉蓝渐变（原浅绿色块已去掉：渐变背景更贴合品牌，老板决策 2026-09-08）。
+  /// 向导完成页（done 步骤）：无独立内容——欢迎对话框盖住全页；弹窗关闭后
+  ///（点「开始聊天」→ _finish 异步链）到导航离开前的空白期，呈现粉蓝渐变 +
+  /// 旋转 Logo（与启动屏/「进入秘境」过渡同款），不再是纯渐变空页
+  ///（老板 2026-12-11：空白停留一两秒不好看）。居中而非上 2 下 3 Spacer：
+  /// 本页被 SingleChildScrollView 包裹（无界高度），Spacer 会炸。
   Widget _buildStepDone() {
-    return const SizedBox.shrink();
+    return const Center(child: SpinningBrandLogo(size: 96));
   }
 
   // ---- 场景 B（join）：身份名字 → 通道码 → 口令 → PIN ----
