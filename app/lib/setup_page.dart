@@ -114,8 +114,9 @@ class _SetupPageState extends State<SetupPage> {
   String? _joinPurpose; // preflight 返回的 token 类型（'invite'|'attach'；null=未验证）
   // 群聊一期（2026-10-04 老板拍板「不支持升格」）：create 第 2 步选秘境类型
   // （'duo' 双人 | 'group' 群组）——**创建时定死、之后永不改变**，所以这一页
-  // 是单向的、必须在建空间之前问。null = 还没选（必选，拦住不让继续）。
-  String? _spaceKind;
+  // 是单向的、必须在建空间之前问。默认预选 'duo'（老板 2026-12-11：多数场景
+  // 是双人，省一次点击；要建群组的点一下即可）。
+  String? _spaceKind = 'duo';
   String? _spaceKindError;
   // 群聊一期（2026-10-03）：preflight 带回的"谁发的链接 / 空间现在几个人"——
   // 替代被删掉的「选择身份（对方是谁）」页，是加入者唯一的知情入口。
