@@ -59,15 +59,17 @@ on:
     tags:
       - 'v*'
 
+# 工作流级权限（2026-12-11 修正：此前误放在 jobs: 下——那会被解析成一个名为
+# permissions 的非法 job，整个 workflow startup_failure、0 个 job 直接失败）。
+# gh-release 上传 release 资产需要显式 contents:write（默认 GITHUB_TOKEN 只读）。
+permissions:
+  contents: write
+
 jobs:
   # 测试先行（方案 B，2026-10-04）：所有出包 job 都 `needs: [test]`——**测试不过就不出包**。
   # 为什么放在这里而不是只靠 testAll.yml：main 推送与 **tag 发版**都得被 gate，而
   # tag 推送不触发 testAll.yml（那是发版前唯一能拦住的时机）。
   # 与之配套：testAll.yml 的 push 排除了 main，免得同一个提交在 main 上跑两遍测试。
-  # permissions（2026-12-10）：gh-release@v3 上传 release 资产需要显式 contents:write
-  # （默认 GITHUB_TOKEN 只读，缺了会 403 Resource not accessible by integration）。
-  permissions:
-    contents: write
   test:
     name: test（analyze + app/cli/server 全部测试）
     runs-on: ubuntu-latest
