@@ -1850,29 +1850,18 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
       builder: (ctx) {
         final scheme = Theme.of(ctx).colorScheme;
         final valueStyle = TextStyle(fontSize: 12, color: scheme.outline);
-        return SafeArea(
+        return SheetFrame(child: SafeArea(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              // 标题居中（与其它选项弹层口径一致）；右上角关闭圆钮与标题行
-              // 水平对齐（老板 2026-10-24）——Stack 钉角
+              // 标题居中（与其它选项弹层口径一致）；关闭钮由 SheetFrame 统一
+              // 钉在弹层左上角
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
-                child: Stack(
-                  alignment: Alignment.center,
-                  clipBehavior: Clip.none, // 关闭钮推到圆弧角不被裁（dawn 同款）
-                  children: [
-                    Center(
-                      child: Text(l10n.chatPageMoreSettingsTitle,
-                          style: const TextStyle(
-                              fontWeight: FontWeight.w600, fontSize: 16)),
-                    ),
-                    Positioned(
-                      left: -10,
-                      top: -10,
-                      child: SheetCloseButton(),
-                    ),
-                  ],
+                child: Center(
+                  child: Text(l10n.chatPageMoreSettingsTitle,
+                      style: const TextStyle(
+                          fontWeight: FontWeight.w600, fontSize: 16)),
                 ),
               ),
               // 行尾当前值 + >：> 与顶层菜单的二级入口标识同款（老板 2026-10-15），
@@ -1926,7 +1915,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
               const SizedBox(height: 16),
             ],
           ),
-        );
+        ));
       },
     );
     if (picked == null || !mounted) return;
@@ -2918,29 +2907,18 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
         builder: (ctx) => StatefulBuilder(
           builder: (ctx, setLocal) {
             final scheme = Theme.of(ctx).colorScheme;
-            return SafeArea(
+            return SheetFrame(child: SafeArea(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  // 标题居中（与其它选项弹层口径一致）；右上角关闭圆钮与标题行
-                  // 水平对齐（老板 2026-10-24）——Stack 钉角
+                  // 标题居中（与其它选项弹层口径一致）；关闭钮由 SheetFrame
+                  // 统一钉在弹层左上角
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 14, 16, 5),
-                    child: Stack(
-                      alignment: Alignment.center,
-                      clipBehavior: Clip.none, // 关闭钮推到圆弧角不被裁（dawn 同款）
-                      children: [
-                        Center(
-                          child: Text(title,
-                              style: const TextStyle(
-                                  fontWeight: FontWeight.w600, fontSize: 16)),
-                        ),
-                        Positioned(
-                          left: -10,
-                          top: -10,
-                          child: SheetCloseButton(),
-                        ),
-                      ],
+                    child: Center(
+                      child: Text(title,
+                          style: const TextStyle(
+                              fontWeight: FontWeight.w600, fontSize: 16)),
                     ),
                   ),
                   // 标题下的备注（与 OptionPickerSheet 的 note 同款口径）：
@@ -3105,7 +3083,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                   ),
                 ],
               ),
-            );
+            ));
           },
         ),
       );
@@ -3834,7 +3812,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
       context: context,
       isScrollControlled: true, // 与「我的通道」等弹层同口径（老板 2026-10-02）
       builder: (ctx) {
-        return SafeArea(
+        return SheetFrame(child: SafeArea(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
             child: Column(
@@ -3847,22 +3825,11 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
               children: [
                 Padding(
                   padding: const EdgeInsets.only(bottom: 10),
-                  child: Stack(
-                    alignment: Alignment.center,
-                    clipBehavior: Clip.none, // 关闭钮推到圆弧角不被裁（dawn 同款）
-                    children: [
-                      Center(
-                        child: Text(
-                            l10n.chatPageMembersTitle(_isGroup ? 'group' : 'duo'),
-                            style: const TextStyle(
-                                fontWeight: FontWeight.w600, fontSize: 16)),
-                      ),
-                      Positioned(
-                        left: -10,
-                        top: -10,
-                        child: SheetCloseButton(),
-                      ),
-                    ],
+                  child: Center(
+                    child: Text(
+                        l10n.chatPageMembersTitle(_isGroup ? 'group' : 'duo'),
+                        style: const TextStyle(
+                            fontWeight: FontWeight.w600, fontSize: 16)),
                   ),
                 ),
                 // 群空间：成员列表前放「群名胶囊」行（老板 2026-10-17：与
@@ -4055,7 +4022,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
               ],
             ),
           ),
-        );
+        ));
       },
     );
   }
@@ -4174,7 +4141,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
       // 身份卡随窗口拉长，头像和名字之间会隔出一大片空白。
       constraints: const BoxConstraints(maxWidth: kMyProfileSheetMaxWidth),
       builder: (ctx) {
-        return SafeArea(
+        return SheetFrame(child: SafeArea(
           child: SingleChildScrollView(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(22, 18, 22, 22),
@@ -4184,29 +4151,15 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                 children: [
                   Padding(
                     padding: const EdgeInsets.only(bottom: 18),
-                    child: Stack(
-                      alignment: Alignment.center,
-                      clipBehavior: Clip.none, // 关闭钮推到圆弧角不被裁（dawn 同款）
-                      children: [
-                        Center(
-                          child: Text(
-                              _isGroup
-                                  ? l10n.chatPageMemberProfileTitle
-                                  : l10n.chatPageMembersTitle('duo'),
-                              style: TextStyle(
-                                  fontWeight: FontWeight.w600,
-                                  fontSize: 16,
-                                  color: scheme.onSurface)),
-                        ),
-                        Positioned(
-                          // 外层水平内边距 22：-16 + 22 = 距弹层左缘 6px；
-                          // 外层上内边距 18：top -14 = 距顶缘 4px——与其他弹层
-                          // 的 (6, 4) 一致（dawn 同款补差）
-                          left: -16,
-                          top: -14,
-                          child: SheetCloseButton(),
-                        ),
-                      ],
+                    child: Center(
+                      child: Text(
+                          _isGroup
+                              ? l10n.chatPageMemberProfileTitle
+                              : l10n.chatPageMembersTitle('duo'),
+                          style: TextStyle(
+                              fontWeight: FontWeight.w600,
+                              fontSize: 16,
+                              color: scheme.onSurface)),
                     ),
                   ),
                   Row(
@@ -4338,7 +4291,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
               ),
             ),
           ),
-        );
+        ));
       },
     );
   }
@@ -4550,7 +4503,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                     d['member_id'] == myId)
                   d,
           ];
-          return SafeArea(
+          return SheetFrame(child: SafeArea(
             child: Padding(
               // 顶边 0：标题自己的 Padding 负责上 14 留白（同参照弹层）
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
@@ -4564,56 +4517,41 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                   // 标题组（标题+刷新）整体居中，行最右只留关闭钮）。
                   Padding(
                     padding: const EdgeInsets.fromLTRB(0, 4, 0, 5),
-                    child: Stack(
-                      alignment: Alignment.center,
-                      clipBehavior: Clip.none, // 关闭钮推到圆弧角不被裁（dawn 同款）
-                      children: [
-                        // Center 撑满行宽：标题组（标题+刷新）居中，Stack 随之
-                        // 拿到全宽
-                        Center(
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(l10n.chatPageMenuEntranceList,
-                                  style: const TextStyle(
-                                      fontWeight: FontWeight.w600, fontSize: 16)),
-                              const SizedBox(width: 4),
-                              SizedBox(
-                                width: _entranceRefreshSize,
-                                height: _entranceRefreshSize,
-                                // 拉取中换成同尺寸的转圈：位置与大小都不跳
-                                child: refreshing
-                                    ? const Center(
-                                        child: SizedBox(
-                                            width: 16,
-                                            height: 16,
-                                            child: CircularProgressIndicator(
-                                                strokeWidth: 2)),
-                                      )
-                                    : IconButton(
-                                        icon: const Icon(Icons.refresh, size: 20),
-                                        visualDensity: VisualDensity.compact,
-                                        onPressed: () async {
-                                          setSheetState(() => refreshing = true);
-                                          await load();
-                                          // 弹层可能在这期间被关掉 → 不能再 setState
-                                          if (!ctx.mounted) return;
-                                          setSheetState(() => refreshing = false);
-                                        },
-                                      ),
-                              ),
-                            ],
+                    // Center 撑满行宽：标题组（标题+刷新）居中
+                    child: Center(
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(l10n.chatPageMenuEntranceList,
+                              style: const TextStyle(
+                                  fontWeight: FontWeight.w600, fontSize: 16)),
+                          const SizedBox(width: 4),
+                          SizedBox(
+                            width: _entranceRefreshSize,
+                            height: _entranceRefreshSize,
+                            // 拉取中换成同尺寸的转圈：位置与大小都不跳
+                            child: refreshing
+                                ? const Center(
+                                    child: SizedBox(
+                                        width: 16,
+                                        height: 16,
+                                        child: CircularProgressIndicator(
+                                            strokeWidth: 2)),
+                                  )
+                                : IconButton(
+                                    icon: const Icon(Icons.refresh, size: 20),
+                                    visualDensity: VisualDensity.compact,
+                                    onPressed: () async {
+                                      setSheetState(() => refreshing = true);
+                                      await load();
+                                      // 弹层可能在这期间被关掉 → 不能再 setState
+                                      if (!ctx.mounted) return;
+                                      setSheetState(() => refreshing = false);
+                                    },
+                                  ),
                           ),
-                        ),
-                        // 关闭圆钮：移到左上角、往圆弧边角推（dawn 同款，老板
-                        // 2026-12-11）。标题行上内边距只有 4（其他弹层是 14），
-                        // top 取 0 才不越出弹层上边界（-10 会顶出圆弧外）
-                        Positioned(
-                          left: -10,
-                          top: 0,
-                          child: SheetCloseButton(),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                   // 标题下备注行：沿用原「当前通道」弹窗的说明文案，式样同「阅后即焚」
@@ -4945,7 +4883,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                 ],
               ),
             ),
-          );
+          ));
         },
       ),
     );
@@ -4965,30 +4903,19 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
       isScrollControlled: true,
       builder: (ctx) {
         final red = Theme.of(ctx).colorScheme.error;
-        return SafeArea(
+        return SheetFrame(child: SafeArea(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               // 标题**居中**、上 14 下 10（老板 2026-09-25：与「界面语言」/「更多通道」
               // 等弹层标题口径一致——原来是自己一套 left + all 12 + 无字号）；
-              // 右上角关闭圆钮与标题行水平对齐（老板 2026-10-24）——Stack 钉角
+              // 关闭钮由 SheetFrame 统一钉在弹层左上角
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
-                child: Stack(
-                  alignment: Alignment.center,
-                  clipBehavior: Clip.none, // 关闭钮推到圆弧角不被裁（dawn 同款）
-                  children: [
-                    Center(
-                      child: Text(l10n.advancedMenuTitle,
-                          style: const TextStyle(
-                              fontWeight: FontWeight.w600, fontSize: 16)),
-                    ),
-                    Positioned(
-                      left: -10,
-                      top: -10,
-                      child: SheetCloseButton(),
-                    ),
-                  ],
+                child: Center(
+                  child: Text(l10n.advancedMenuTitle,
+                      style: const TextStyle(
+                          fontWeight: FontWeight.w600, fontSize: 16)),
                 ),
               ),
               // 每行行尾 > ：与顶层菜单的二级入口标识同款（老板 2026-10-15）——
@@ -5018,7 +4945,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
               const SizedBox(height: 16),
             ],
           ),
-        );
+        ));
       },
     );
     if (picked == null || !mounted) return;
@@ -5705,7 +5632,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
       // 名字之间会隔出一大片空白。maxWidth 之外手机端不受影响（本就比它窄）。
       constraints: const BoxConstraints(maxWidth: kMyProfileSheetMaxWidth),
       builder: (ctx) {
-        return SafeArea(
+        return SheetFrame(child: SafeArea(
           child: SingleChildScrollView(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(22, 18, 22, 22),
@@ -5715,26 +5642,12 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                 children: [
                   Padding(
                     padding: const EdgeInsets.only(bottom: 18),
-                    child: Stack(
-                      alignment: Alignment.center,
-                      clipBehavior: Clip.none, // 关闭钮推到圆弧角不被裁（dawn 同款）
-                      children: [
-                        Center(
-                          child: Text(l10n.chatPageMenuMyProfile,
-                              style: TextStyle(
-                                  fontWeight: FontWeight.w600,
-                                  fontSize: 16,
-                                  color: scheme.onSurface)),
-                        ),
-                        Positioned(
-                          // 外层水平内边距 22：-16 + 22 = 距弹层左缘 6px；
-                          // 外层上内边距 18：top -14 = 距顶缘 4px——与其他弹层
-                          // 的 (6, 4) 一致（dawn 同款补差）
-                          left: -16,
-                          top: -14,
-                          child: SheetCloseButton(),
-                        ),
-                      ],
+                    child: Center(
+                      child: Text(l10n.chatPageMenuMyProfile,
+                          style: TextStyle(
+                              fontWeight: FontWeight.w600,
+                              fontSize: 16,
+                              color: scheme.onSurface)),
                     ),
                   ),
                   Row(
@@ -5941,7 +5854,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
               ),
             ),
           ),
-        );
+        ));
       },
     );
   }
@@ -13295,29 +13208,18 @@ class _VoiceTranscriptSheetState extends State<_VoiceTranscriptSheet> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final scheme = Theme.of(context).colorScheme;
-    return SafeArea(
+    return SheetFrame(child: SafeArea(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           // 标题**居中**（与其它选项弹层同款：靠左会与下面的选项行分不清层次）；
-          // 右上角关闭圆钮与标题行水平对齐（老板 2026-10-24）——Stack 钉角
+          // 关闭钮由 SheetFrame 统一钉在弹层左上角
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 5),
-            child: Stack(
-              alignment: Alignment.center,
-              clipBehavior: Clip.none, // 关闭钮推到圆弧角不被裁（dawn 同款）
-              children: [
-                Center(
-                  child: Text(l10n.chatPageMenuVoiceTranscriptAuth,
-                      style: const TextStyle(
-                          fontWeight: FontWeight.w600, fontSize: 16)),
-                ),
-                Positioned(
-                  left: -10,
-                  top: -10,
-                  child: SheetCloseButton(),
-                ),
-              ],
+            child: Center(
+              child: Text(l10n.chatPageMenuVoiceTranscriptAuth,
+                  style: const TextStyle(
+                      fontWeight: FontWeight.w600, fontSize: 16)),
             ),
           ),
           // 标题下的小备注（outline 淡色，归标题那一组）
@@ -13420,7 +13322,7 @@ class _VoiceTranscriptSheetState extends State<_VoiceTranscriptSheet> {
           ),
         ],
       ),
-    );
+    ));
   }
 
   /// 分组卡片（白卡 + 淡边，与 PIN 弹窗 _setLockGroup 同款分层）。

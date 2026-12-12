@@ -1,0 +1,22 @@
+{
+  "utc": "20261212T033405.600000Z",
+  "time": "2026-12-12 11:34+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "弹层关闭钮「贴角却点不到」：负偏移钉在标题行小 Stack 上，超出部分不参与命中测试",
+      "detail": [
+        "老板 2026-12-12 报：关闭钮移到左上角贴弧边后，悬停不是整块变手型、只有一部分可点（「我的秘境」「界面语言」两个弹层都能复现）；外观贴着边角，实际可点位置像是没动过。",
+        "根因（实测确认）：按钮是标题行 Stack 的 Positioned 子节点，left/top 用负偏移（-10/-16/-26）推到 Stack 布局盒之外。RenderBox.hitTest 先按自身 size 过滤，超出父 Stack 盒子的部分既不参与命中、也不触发 IconButton 的 MouseRegion 手型。标题行 Stack 只有一行高（约 23px），而 IconButton 的命中盒是 48x48（tapTargetSize: padded），可视圆底 32 居中——于是只有标题行高度那一条能点。",
+        "实测数据（flutter test 探针，OptionPickerSheet）：按钮盒 (86,452)-(134,500)，可点区域只有 y 464~482 一条；修好后整块 48x48 可点，仅剩弹层圆角裁掉的那几个像素（正确）。",
+        "修法：新增 SheetFrame（app/lib/widgets/sheet_close_button.dart）＝ Stack(child + Positioned(6,4, SheetCloseButton))，让 Stack 的盒子 = 整个弹层内容，按钮完整落在盒内。12 处弹层（chat_page 8 处、option_picker/burn/about/space_switcher）统一改成 return SheetFrame(child: SafeArea(...))，标题行里的 Stack + Positioned 全删，只留 Center(标题)。",
+        "视觉零变化：按钮盒仍在弹层左缘 6 / 顶缘 4（可视圆底 14/12），布局高度也没变（标题行原 padding 不动）。附带效果：「我的资料/同伴」两个弹层的关闭钮原来在 SingleChildScrollView 里会跟着滚，现在固定在弹层左上角（与其它弹层一致）。",
+        "语音转写弹层（chat_page:13685）的关闭钮仍在右上角 right:0——它在盒内、命中正常，12-11 那次没动它，本次也没动。",
+        "验证：flutter analyze 无 issue；option_picker/about_status/chat_page_menu 三个测试文件 68 个用例全过；临时探针测完已删；已 LEVEL=1 热重载。"
+      ]
+    }
+  ]
+}

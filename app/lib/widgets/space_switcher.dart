@@ -405,7 +405,7 @@ class _SpacePickerSheetState extends State<_SpacePickerSheet> {
     final l10n = AppLocalizations.of(context)!;
     // 可变副本（orderedSpaces 返回的是拷贝）：拖拽落定时要 removeAt/insert。
     final spaces = _orderedSpaces;
-    return SafeArea(
+    return SheetFrame(child: SafeArea(
       child: Padding(
         // 顶边 0：标题自己的 Padding 负责上 14 留白（同参照弹层）
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
@@ -415,26 +415,13 @@ class _SpacePickerSheetState extends State<_SpacePickerSheet> {
           children: [
             // 标题**居中**、上 14 下 10（老板 2026-09-25：与「界面语言」/「界面主题」
             // /「附件存储」/「阅后即焚」弹层标题的居中与留白口径对齐）；
-            // 右上角关闭圆钮与标题行水平对齐（老板 2026-10-24）——Stack 钉角
+            // 关闭钮由 SheetFrame 统一钉在弹层左上角
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
-              child: Stack(
-                alignment: Alignment.center,
-                clipBehavior: Clip.none, // 关闭钮推到圆弧角不被裁（dawn 同款）
-                children: [
-                  Center(
-                    child: Text(l10n.spaceListTitle,
-                        style: const TextStyle(
-                            fontWeight: FontWeight.w600, fontSize: 16)),
-                  ),
-                  Positioned(
-                    // 双重水平内边距（外 16 + 标题行 16 = 32），-26 + 32 = 距弹层
-                    // 左缘 6px，与其他弹层的 -10 + 16 = 6px 一致（dawn 同款补差）
-                    left: -26,
-                    top: -10,
-                    child: SheetCloseButton(),
-                  ),
-                ],
+              child: Center(
+                child: Text(l10n.spaceListTitle,
+                    style: const TextStyle(
+                        fontWeight: FontWeight.w600, fontSize: 16)),
               ),
             ),
             // 标题下备注行（老板 2026-10-06）：式样同「通道列表」/「阅后即焚」弹层
@@ -522,7 +509,7 @@ class _SpacePickerSheetState extends State<_SpacePickerSheet> {
           ],
         ),
       ),
-    );
+    ));
   }
 
   /// 一张空间卡（不含拖拽包装）：卡片本体的参数装配。

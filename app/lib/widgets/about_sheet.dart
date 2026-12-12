@@ -102,29 +102,18 @@ class _AboutSheetState extends State<AboutSheet> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     // 标题样式与留白同「界面语言」/「更多通道」等弹层：居中、上 14 下 10；
-    // 右上角关闭圆钮与标题行水平对齐（老板 2026-10-24）——Stack 钉角
-    return SafeArea(
+    // 关闭钮由 SheetFrame 统一钉在弹层左上角
+    return SheetFrame(child: SafeArea(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
-            child: Stack(
-              alignment: Alignment.center,
-              clipBehavior: Clip.none, // 关闭钮推到圆弧角不被裁（dawn 同款）
-              children: [
-                Center(
-                  child: Text(l10n.aboutPageTitle,
-                      style: const TextStyle(
-                          fontWeight: FontWeight.w600, fontSize: 16)),
-                ),
-                Positioned(
-                  left: -10,
-                  top: -10,
-                  child: SheetCloseButton(),
-                ),
-              ],
+            child: Center(
+              child: Text(l10n.aboutPageTitle,
+                  style: const TextStyle(
+                      fontWeight: FontWeight.w600, fontSize: 16)),
             ),
           ),
           Flexible(
@@ -276,7 +265,7 @@ class _AboutSheetState extends State<AboutSheet> {
           ),
         ],
       ),
-    );
+    ));
   }
 }
 

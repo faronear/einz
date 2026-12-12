@@ -122,32 +122,21 @@ class _OptionPickerSheetState extends State<OptionPickerSheet> {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final warning = widget.warningFor?.call(_picked);
-    return SafeArea(
+    return SheetFrame(child: SafeArea(
       child: StatefulBuilder(
         builder: (ctx, setSheetState) => Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             // 标题**居中**（老板 2026-09-15）：靠左会与下面的选项行分不清层次。
             // 下边距 5（老板 2026-10-02：原标题-备注 10 太开，减半增加整体感；
-            // 有 note 的弹层由此获得紧凑的标题组）。右上角关闭圆钮（老板
-            // 2026-10-24）与标题行水平对齐——Stack 钉角，标题仍居中。
+            // 有 note 的弹层由此获得紧凑的标题组）。关闭钮由 SheetFrame 统一
+            // 钉在弹层左上角，标题仍居中。
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 14, 16, 5),
-              child: Stack(
-                alignment: Alignment.center,
-                clipBehavior: Clip.none, // 关闭钮推到圆弧角不被裁（dawn 同款）
-                children: [
-                  Center(
-                    child: Text(widget.title,
-                        style: const TextStyle(
-                            fontWeight: FontWeight.w600, fontSize: 16)),
-                  ),
-                  Positioned(
-                    left: -10,
-                    top: -10,
-                    child: SheetCloseButton(),
-                  ),
-                ],
+              child: Center(
+                child: Text(widget.title,
+                    style: const TextStyle(
+                        fontWeight: FontWeight.w600, fontSize: 16)),
               ),
             ),
             // 标题下的小备注（老板 2026-09-25）。三级区分全靠字号/字重/颜色：
@@ -235,7 +224,7 @@ class _OptionPickerSheetState extends State<OptionPickerSheet> {
           ],
         ),
       ),
-    );
+    ));
   }
 
   /// 「作用于本机所有空间」勾选框行（两个位置共用：选项区上方 / 提交按钮上方）。

@@ -154,29 +154,18 @@ class _BurnDurationSheetState extends State<BurnDurationSheet> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final scheme = Theme.of(context).colorScheme;
-    return SafeArea(
+    return SheetFrame(child: SafeArea(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          // 标题居中（与其它选项弹层口径一致）；右上角关闭圆钮与标题行水平
-          // 对齐（老板 2026-10-24）——Stack 钉角，标题仍居中
+          // 标题居中（与其它选项弹层口径一致）；关闭钮由 SheetFrame 统一钉在
+          // 弹层左上角
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 5),
-            child: Stack(
-              alignment: Alignment.center,
-              clipBehavior: Clip.none, // 关闭钮推到圆弧角不被裁（dawn 同款）
-              children: [
-                Center(
-                  child: Text(l10n.chatPageBurnHeading,
-                      style: const TextStyle(
-                          fontWeight: FontWeight.w600, fontSize: 16)),
-                ),
-                Positioned(
-                  left: -10,
-                  top: -10,
-                  child: SheetCloseButton(),
-                ),
-              ],
+            child: Center(
+              child: Text(l10n.chatPageBurnHeading,
+                  style: const TextStyle(
+                      fontWeight: FontWeight.w600, fontSize: 16)),
             ),
           ),
           // 备注：固定不滚、居中、归标题组（与 OptionPickerSheet 的 note 同款）
@@ -238,7 +227,7 @@ class _BurnDurationSheetState extends State<BurnDurationSheet> {
           ),
         ],
       ),
-    );
+    ));
   }
 
   Widget _axisBody(AppLocalizations l10n, ColorScheme scheme) {
