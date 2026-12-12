@@ -1,0 +1,14 @@
+{
+  "utc": "20261212T055115.059049Z",
+  "time": "2026-12-12 13:51+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "焚毁弹层「关闭」预览改红字",
+      "detail": "burn_duration_sheet.dart 实时预览停在「关闭」顶点时，文案（停止自动焚毁 / Disable auto-burn）由 scheme.outline 灰改为 scheme.error 红，与轴下红色「关闭」标注同色（老板 2026-12-12）。flutter analyze 无问题。"
+    }
+  ]
+}

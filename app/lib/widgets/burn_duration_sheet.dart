@@ -245,7 +245,8 @@ class _BurnDurationSheetState extends State<BurnDurationSheet> {
             style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w600,
-              color: _off ? scheme.outline : scheme.onSurface,
+              // 停在「关闭」顶点：红字提醒（与轴下「关闭」标注同色，老板 2026-12-12）
+              color: _off ? scheme.error : scheme.onSurface,
             ),
           ),
         ),
