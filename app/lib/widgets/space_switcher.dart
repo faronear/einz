@@ -84,18 +84,29 @@ Future<SpacePick?> showSpacePicker(
   BuildContext context, {
   LocalDatabase? db,
   ApiClient? api,
-}) =>
-    showModalBottomSheet<SpacePick>(
-      context: context,
-      // 允许弹层用到满窗高（与「我的通道」弹层同口径，老板 2026-10-02）：
-      // 默认上限 9/16 屏时窗口一开始缩小弹层就跟着缩；开了之后弹层高度保持
-      // 到窗口压到其上边沿才一起往下压，矮窗由卡片区内滚吸收。
-      isScrollControlled: true,
-      builder: (_) => _SpacePickerSheet(
-        db: db ?? LocalDatabase.shared,
-        api: api,
-      ),
-    );
+}) async {
+  final database = db ?? LocalDatabase.shared;
+  // **顺序必须在弹层第一帧之前拿到**（老板 2026-12-12：拖拽排序之后，每次打开
+  // 「我的秘境」10 个空间都要当着重排一遍）。原因：顺序是异步读出来的，而卡片用
+  // AnimatedPositioned 按槽位绝对定位——先按 Vault 原序铺一帧，等顺序读回来再
+  // 挪到保存的槽位，那 200ms 就是肉眼可见的"开场重排"。以前没拖拽时两者恰好
+  // 同序，这个多余的一帧看不出来；有了自定义顺序它每次都现形。
+  // 代价只是开弹层前多一次本地 key-value 读（亚毫秒级），比让卡片飞一次划算。
+  final order = await AppLockService(database).loadSpaceOrder();
+  if (!context.mounted) return null;
+  return showModalBottomSheet<SpacePick>(
+    context: context,
+    // 允许弹层用到满窗高（与「我的通道」弹层同口径，老板 2026-10-02）：
+    // 默认上限 9/16 屏时窗口一开始缩小弹层就跟着缩；开了之后弹层高度保持
+    // 到窗口压到其上边沿才一起往下压，矮窗由卡片区内滚吸收。
+    isScrollControlled: true,
+    builder: (_) => _SpacePickerSheet(
+      db: database,
+      api: api,
+      initialOrder: order,
+    ),
+  );
+}
 
 /// 空间切换转场时长（老板 2026-12-09：300ms 一闪而过看不清，改长让转场更显眼）。
 /// 左右两向共用：只改右滑会变成一快一慢，节奏不一致。
@@ -261,10 +272,19 @@ Future<void> pushSetupFlow(
 }
 
 class _SpacePickerSheet extends StatefulWidget {
-  const _SpacePickerSheet({required this.db, this.api});
+  const _SpacePickerSheet({
+    required this.db,
+    this.api,
+    this.initialOrder = const [],
+  });
 
   final LocalDatabase db;
   final ApiClient? api;
+
+  /// 弹层显示**之前**就读好的拖拽顺序（showSpacePicker 传入）。
+  /// 有了它，卡片第一帧就摆在保存的槽位上——否则会先按 Vault 原序铺一帧，
+  /// 再动画挪到保存顺序（老板 2026-12-12 报的"每次打开都要重排一遍"）。
+  final List<String> initialOrder;
 
   @override
   State<_SpacePickerSheet> createState() => _SpacePickerSheetState();
@@ -286,12 +306,16 @@ class _SpacePickerSheetState extends State<_SpacePickerSheet> {
   String? _activeId;
 
   /// 按拖拽顺序排好的空间列表（拖拽中的实时重排只动它，松手才落库）。
-  /// null = 首次 _load 还没回来，build 里回退 Vault 原序。
-  List<AppLockPayload>? _orderedSpaces;
+  /// **initState 里就按 [widget.initialOrder] 排好**，第一帧即正确槽位：
+  /// 不再有"先按 Vault 原序铺一帧、再动画挪位"的开场重排。
+  List<AppLockPayload> _orderedSpaces = const [];
 
   @override
   void initState() {
     super.initState();
+    _orderedSpaces = orderedSpaces(
+        VaultSession.current?.spaces ?? const <AppLockPayload>[],
+        widget.initialOrder);
     _load();
   }
 
@@ -379,9 +403,8 @@ class _SpacePickerSheetState extends State<_SpacePickerSheet> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    // 可变副本：拖拽实时重排要 removeAt/insert（Vault 原序与 const 空表都不可变）。
-    final spaces = _orderedSpaces ??
-        List.of(VaultSession.current?.spaces ?? const <AppLockPayload>[]);
+    // 可变副本（orderedSpaces 返回的是拷贝）：拖拽落定时要 removeAt/insert。
+    final spaces = _orderedSpaces;
     return SafeArea(
       child: Padding(
         // 顶边 0：标题自己的 Padding 负责上 14 留白（同参照弹层）
@@ -664,7 +687,7 @@ class _SpacePickerSheetState extends State<_SpacePickerSheet> {
   /// 拖拽落定：把当前顺序写回本地库（spaceId 全量列表），并立即刷新弹层数据。
   Future<void> _persistOrder() async {
     await AppLockService(widget.db)
-        .saveSpaceOrder([for (final s in _orderedSpaces ?? const []) s.spaceId]);
+        .saveSpaceOrder([for (final s in _orderedSpaces) s.spaceId]);
     _load();
   }
 

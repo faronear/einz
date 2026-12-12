@@ -1,0 +1,25 @@
+{
+  "utc": "20261212T025529.358800Z",
+  "time": "2026-12-12 10:55+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "「我的秘境」每次打开都要开场重排一遍——根因在异步读顺序 + AnimatedPositioned",
+      "detail": [
+        "老板 2026-12-12 报：自从做了空间拖拽排序，每次打开弹层 10 个空间都要重排一下。",
+        "根因：space_switcher 里拖拽顺序是 _load 里 await loadSpaceOrder() 读出来的，而卡片用 AnimatedPositioned 按槽位绝对定位。弹层第一帧 _orderedSpaces 还是 null → 回退 VaultSession 原序铺卡片；等顺序读回（前面还串了 10 个空间的 profile 读 + resolveActiveSpaceId）再 setState 挪到保存槽位；那 200ms 就是肉眼可见的开场重排。",
+        "没拖过时保存顺序为空、两者恰好同序，多余的一帧看不出来；有了自定义顺序它每次开都现形——所以是「拖拽排序之后才注意到」。",
+        "修法：showSpacePicker 改 async，先 await loadSpaceOrder() 再 showModalBottomSheet，顺序作为 initialOrder 传进 _SpacePickerSheet；initState 里就用它把 _orderedSpaces 排好，第一帧即正确槽位。_orderedSpaces 由可空改非空，build 不再回退 Vault 原序，_persistOrder 简化。",
+        "代价：开弹层前多一次本地 key-value 读（亚毫秒），比让卡片飞一次划算。拖拽落定→存库→_load 的路径不变，读回来是刚存的顺序，位置不动。",
+        "未跑 widget/golden 测试（老板自测 UI）；flutter analyze 无 issue；已 LEVEL=1 热重载。"
+      ]
+    },
+    {
+      "brief": "l10n 生成物补齐：app_localizations_zh.dart 落后于 app_zh.arb",
+      "detail": "app_zh.arb 里 startupInitFailed / startupInitClearDataMessage 早已是「自动全新重启」，但生成代码没重跑，zh 类里还是「自动重启」。老板让一并提交，遂把生成物补齐（含 formatter 换行）。"
+    }
+  ]
+}
