@@ -1,5 +1,6 @@
 
 import 'dart:async';
+import 'dart:io' show exit;
 
 import 'package:flutter/material.dart';
 import 'package:einz_shared/einz_shared.dart'
@@ -249,7 +250,6 @@ class _StartupGateState extends State<StartupGate> {
   bool? _hasLock; // 有 PIN 加密锁包
   VaultPayload? _vault; // 无锁配置（跳过 PIN 的明文 Vault：可能含多个空间）
   String? _initError; // 本地库查询持续失败（重试耗尽）→ 展示重试页（不误进向导）
-  bool _awaitingRelaunch = false; // 兜底清空完成、只等用户重启（隐藏操作按钮）
   int _retryCount = 0;
 
   // 版本闸（2026-10-04；2026-10-29 3B-1 改为等启动选路有结论）：
@@ -385,6 +385,13 @@ class _StartupGateState extends State<StartupGate> {
     unawaited(_runVersionGate(awaitBootstrap: false));
   }
 
+  /// 彻底关闭应用（硬重置后本进程的库已不可用，重启才能重新初始化）。
+  Future<void> _exitApp() async {
+    // 给硬重置的收尾留一拍，避免退出动作打断未完成的 IO
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    exit(0);
+  }
+
   /// 逃生口：清空本机全部本地数据并重来（启动失败页）。
   ///
   /// 两条路：① 本地库还能打开 → 按行清（`resetLocalData`）后**原地**回向导；
@@ -432,13 +439,19 @@ class _StartupGateState extends State<StartupGate> {
     try {
       await resetLocalData(db); // 库还能打开：清完可原地重来
     } catch (_) {
-      await hardResetLocalData(db); // 库打不开：删库文件兜底（须重启）
+      // 库打不开：删库文件兜底，然后**重建空库连接**（drift 惰性打开会在
+      // 新文件上建全新库），复用路①的原地回向导（老板 2026-12-11：提示页
+      // 可省，能重建就直接进向导）；重建后首次查询仍失败 = 环境彻底坏，
+      // 才退出应用让用户重开。
+      await hardResetLocalData(db);
       if (!mounted) return;
-      setState(() {
-        _initError = l10n.startupInitClearedRestart;
-        _awaitingRelaunch = true; // 本进程库不可再用，只剩"退出重开"一条路
-      });
-      return;
+      LocalDatabase.resetShared();
+      try {
+        await LocalDatabase.shared.customSelect('SELECT 1').get();
+      } catch (_) {
+        await _exitApp();
+        return;
+      }
     }
     if (!mounted) return;
     setState(() {
@@ -482,38 +495,35 @@ class _StartupGateState extends State<StartupGate> {
                     ),
                   ),
                   const SizedBox(height: 24),
-                  // 兜底清空完成（_awaitingRelaunch）后本进程的库不可再用，
-                  // 重试/清空都无意义——只剩让用户退出重开，隐藏操作按钮。
-                  if (!_awaitingRelaunch)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 32),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          FilledButton(
-                            onPressed: () {
-                              setState(() {
-                                _initError = null;
-                                _retryCount = 0;
-                              });
-                              _check();
-                            },
-                            child: Text(l10n.startupInitRetry),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 32),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        FilledButton(
+                          onPressed: () {
+                            setState(() {
+                              _initError = null;
+                              _retryCount = 0;
+                            });
+                            _check();
+                          },
+                          child: Text(l10n.startupInitRetry),
+                        ),
+                        const SizedBox(width: 16),
+                        // 逃生口（2026-09-24 老板同意）：迁移失败等会把 App 锁死
+                        // 在启动页，给一个"清本机数据并重来"，免去手动删库文件。
+                        FilledButton(
+                          style: FilledButton.styleFrom(
+                            backgroundColor:
+                                Theme.of(context).colorScheme.error,
                           ),
-                          const SizedBox(width: 16),
-                          // 逃生口（2026-09-24 老板同意）：迁移失败等会把 App 锁死
-                          // 在启动页，给一个"清本机数据并重来"，免去手动删库文件。
-                          FilledButton(
-                            style: FilledButton.styleFrom(
-                              backgroundColor:
-                                  Theme.of(context).colorScheme.error,
-                            ),
-                            onPressed: _clearLocalDataEscape,
-                            child: Text(l10n.startupInitClearData),
-                          ),
-                        ],
-                      ),
+                          onPressed: _clearLocalDataEscape,
+                          child: Text(l10n.startupInitClearData),
+                        ),
+                      ],
                     ),
+                  ),
                   const Spacer(flex: 2),
                 ],
               ),

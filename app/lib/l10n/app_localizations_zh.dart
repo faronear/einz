@@ -291,9 +291,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get startupInitClearDataMessage => '这会清空本应用的全部数据。';
 
   @override
-  String get startupInitClearedRestart => '本地数据已清空。请完全关闭并重新打开本应用。';
-
-  @override
   String get setupPageScanInvite => '扫码填入授权码';
 
   @override

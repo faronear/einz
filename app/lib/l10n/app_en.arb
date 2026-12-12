@@ -179,7 +179,6 @@
   },
   "startupInitClearDataTitle": "Clear data?",
   "startupInitClearDataMessage": "This erases all data in the app.",
-  "startupInitClearedRestart": "Local data cleared. Please quit and restart the app.",
   "setupPageScanInvite": "Scan authorization code QR code",
   "setupPageScannerHint": "Point the camera at the authorization code QR code",
   "setupPageNoEscrow": "❌ No escrow package for the shared passphrase on the server — set it on the first device first",

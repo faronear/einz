@@ -314,10 +314,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get startupInitClearDataMessage => 'This erases all data in the app.';
 
   @override
-  String get startupInitClearedRestart =>
-      'Local data cleared. Please quit and restart the app.';
-
-  @override
   String get setupPageScanInvite => 'Scan authorization code QR code';
 
   @override

@@ -1,0 +1,11 @@
+{
+  "utc": "20261211T093000.000000Z",
+  "time": "2026-12-11 17:30+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    { "brief": "启动失败兜底：硬重置后自动重建空库进向导", "detail": ["原三态简化为两态：库能打开→原地清完回向导（不变）；库打不开→hardReset 后 LocalDatabase.resetShared() 重建连接，复用路①原地回向导；重建后 SELECT 1 仍失败（环境彻底坏）才 exit(0)", "LocalDatabase.shared 从 static final 改为可变静态字段 + resetShared()：drift 惰性打开在新文件上建全新空库；调用点多处 `widget.db ?? LocalDatabase.shared` 每次取值，改字段无兼容问题", "删 startupInitClearedRestart 死键 + _awaitingRelaunch 状态及其隐藏按钮逻辑；新增 _exitApp()（退出前 300ms 让硬重置 IO 收尾）", "老板动议：提示页可省，能重建就直接进向导，替用户把重启也省了"] }
+  ]
+}

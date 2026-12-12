@@ -608,12 +608,6 @@ abstract class AppLocalizations {
   /// **'This erases all data in the app.'**
   String get startupInitClearDataMessage;
 
-  /// No description provided for @startupInitClearedRestart.
-  ///
-  /// In en, this message translates to:
-  /// **'Local data cleared. Please quit and restart the app.'**
-  String get startupInitClearedRestart;
-
   /// No description provided for @setupPageScanInvite.
   ///
   /// In en, this message translates to:

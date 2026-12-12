@@ -165,7 +165,6 @@
   },
   "startupInitClearDataTitle": "清空数据？",
   "startupInitClearDataMessage": "这会清空本应用的全部数据。",
-  "startupInitClearedRestart": "本地数据已清空。请完全关闭并重新打开本应用。",
   "setupPageScanInvite": "扫码填入授权码",
   "setupPageScannerHint": "把授权码二维码对准取景框",
   "setupPageNoEscrow": "❌ 服务器上找不到共享口令的密保箱，无法凭口令加入。请尝试其他方式。",
