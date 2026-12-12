@@ -1,0 +1,19 @@
+{
+  "utc": "20261212T045147.690585Z",
+  "time": "2026-12-12 12:51+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "testAll 修复：entrance_list_sheet 测试的关闭钮锚点过时",
+      "detail": [
+        "flutter test 唯一失败用例：entrance_list_sheet_test.dart:486「只列本人其他通道」——期望卡片右缘对齐 SheetCloseButton 右缘（134），实际 704。",
+        "根因：产品代码没 bug。2026-12-12 弹层关闭钮从右上角移到左上角（b270f120/bd8aae51，SheetFrame Positioned(left:6,top:4)），测试仍假设「关闭钮右缘=内容区右缘」。",
+        "修法：测试改用 SheetFrame 右缘 - 内容 padding 右 16 作为内容区右缘锚点；import 改为 show SheetFrame。该文件 9 例全过。",
+        "服务器套件（node --test，7 例）本就全绿。"
+      ]
+    }
+  ]
+}
