@@ -35,7 +35,6 @@ class EditableField extends StatefulWidget {
     this.style,
     this.onChanged,
     this.editableSuffix,
-    this.editIconTooltip,
     this.filled,
     this.enabled = true,
   });
@@ -58,9 +57,6 @@ class EditableField extends StatefulWidget {
 
   /// 编辑态的尾部控件（小眼睛等）；null = 编辑态无尾标。只读态恒为编辑图标。
   final Widget? editableSuffix;
-
-  /// 只读态编辑图标的 tooltip（如 l10n.chatPageEdit）。
-  final String? editIconTooltip;
 
   /// true = 整框禁用（老板 2026-12-09：锁屏码弹窗停在「停用」顶点时禁掉新 PIN
   /// 框——停用语义下不该同时输新码）：不取焦、点按不解锁、编辑图标变灰。

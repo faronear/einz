@@ -316,7 +316,6 @@
       }
     }
   },
-  "chatPageEdit": "编辑",
   "chatPageRenameFailed": "修改失败: {error}",
   "@chatPageRenameFailed": {
     "placeholders": {

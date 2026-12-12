@@ -3899,74 +3899,132 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                 // 文字+编辑图标一眼可点）。底色淡蓝 tertiaryContainer（老板：
                 // 胶囊底不要粉色，淡蓝/灰皆可——两处胶囊统一淡蓝）。未设置 →
                 // 淡色占位词；点击打开改群名弹窗（同状态条点群名）。
+                //
+                // 行尾最右是「退出群组」（老板 2026-12-12：从底部整块红字按钮收成
+                // 单独一个图标，常态无底色、hover/按住才浮出淡灰）。左侧留同宽空位，
+                // 群名胶囊才仍然落在弹层正中。
                 if (_isGroup)
                   Padding(
                     padding: const EdgeInsets.only(top: 2, bottom: 14),
-                    child: Center(
-                      child: Material(
-                        // 与「添加秘境」/「新建通道」/「邀请新同伴」大按钮同款淡灰
-                        // （老板 2026-10-17：胶囊底也统一成淡灰，不再用淡蓝）
-                        color: Colors.black.withValues(alpha: 0.05),
-                        borderRadius: BorderRadius.circular(999),
-                        clipBehavior: Clip.antiAlias,
-                        child: InkWell(
-                          // key 供测试定位群名行（状态条上可能有同文案，需区分）
-                          key: const ValueKey('membersSheetGroupNameRow'),
-                          mouseCursor: SystemMouseCursors.click,
-                          onTap: () {
-                            // 先收起成员弹层；等它收完再弹改群名弹窗（同
-                            // 「重新邀请」的 route 交接处理，见其注释）
-                            Navigator.of(ctx).pop();
-                            _menuAction(_showGroupNameDialog);
-                          },
-                          child: Padding(
-                            padding:
-                                const EdgeInsets.fromLTRB(16, 9, 12, 9),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Flexible(
-                                  child: Text(
-                                    // 占位词与改群名弹窗标题共用同一键（老板
-                                    // 2026-10-11：合并为一个文案「群组名称/
-                                    // Group name」，不另设占位词键）
-                                    _groupName.isEmpty
-                                        ? l10n.chatPageGroupNameTitle
-                                        : _groupName,
-                                    style: TextStyle(
-                                      // 占位词单独降档（老板 2026-10-11）：字号
-                                      // 小一档 + 更浅的 outline 色，别与真群名
-                                      // 的 20/w700 深色抢眼；有名字 → 胶囊里
-                                      // 最显眼（20/w700，与「我的资料」名字
-                                      // 胶囊同档）
-                                      fontWeight: FontWeight.w700,
-                                      fontSize: _groupName.isEmpty ? 18 : 20,
-                                      height: 1.2,
-                                      color: _groupName.isEmpty
-                                          ? Theme.of(ctx).colorScheme.outline
-                                          : null,
-                                    ),
-                                    overflow: TextOverflow.ellipsis,
+                    child: Row(
+                      children: [
+                        // 左侧对称留白（= 右侧退出图标的命中盒宽）：群名胶囊才仍然
+                        // 落在弹层正中，不会因为多了个图标被推偏。
+                        const SizedBox(width: kMembersSheetExitHitSize),
+                        Expanded(
+                          child: Center(
+                            child: Material(
+                              // 与「添加秘境」/「新建通道」/「邀请新同伴」大按钮同款淡灰
+                              // （老板 2026-10-17：胶囊底也统一成淡灰，不再用淡蓝）
+                              color: Colors.black.withValues(alpha: 0.05),
+                              borderRadius: BorderRadius.circular(999),
+                              clipBehavior: Clip.antiAlias,
+                              child: InkWell(
+                                // key 供测试定位群名行（状态条上可能有同文案，需区分）
+                                key: const ValueKey('membersSheetGroupNameRow'),
+                                mouseCursor: SystemMouseCursors.click,
+                                onTap: () {
+                                  // 先收起成员弹层；等它收完再弹改群名弹窗（同
+                                  // 「重新邀请」的 route 交接处理，见其注释）
+                                  Navigator.of(ctx).pop();
+                                  _menuAction(_showGroupNameDialog);
+                                },
+                                child: Padding(
+                                  padding:
+                                      const EdgeInsets.fromLTRB(16, 9, 12, 9),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Flexible(
+                                        child: Text(
+                                          // 占位词与改群名弹窗标题共用同一键（老板
+                                          // 2026-10-11：合并为一个文案「群组名称/
+                                          // Group name」，不另设占位词键）
+                                          _groupName.isEmpty
+                                              ? l10n.chatPageGroupNameTitle
+                                              : _groupName,
+                                          style: TextStyle(
+                                            // 占位词单独降档（老板 2026-10-11）：字号
+                                            // 小一档 + 更浅的 outline 色，别与真群名
+                                            // 的 20/w700 深色抢眼；有名字 → 胶囊里
+                                            // 最显眼（20/w700，与「我的资料」名字
+                                            // 胶囊同档）
+                                            fontWeight: FontWeight.w700,
+                                            fontSize:
+                                                _groupName.isEmpty ? 18 : 20,
+                                            height: 1.2,
+                                            color: _groupName.isEmpty
+                                                ? Theme.of(ctx)
+                                                    .colorScheme
+                                                    .outline
+                                                : null,
+                                          ),
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 6),
+                                      Icon(Icons.edit_outlined,
+                                          size: 18,
+                                          color: Theme.of(ctx)
+                                              .colorScheme
+                                              .onSurfaceVariant),
+                                    ],
                                   ),
                                 ),
-                                const SizedBox(width: 6),
-                                Icon(Icons.edit_outlined,
-                                    size: 18,
-                                    color: Theme.of(ctx)
-                                        .colorScheme
-                                        .onSurfaceVariant),
-                              ],
+                              ),
                             ),
                           ),
                         ),
-                      ),
+                        // 「退出群组」：单独一个图标贴在这一行最右（老板 2026-12-12：
+                        // 从底部整块红字按钮收成图标）。常态无底色，hover / 按住才
+                        // 浮出淡灰（与状态条电话按钮同档）；图标用 error 红表达破坏性，
+                        // 文字省掉——读屏标签走 Semantics（**不用 Tooltip**：老板
+                        // 2026-12-12 定，App 全局都不挂 tooltip，只有图标悬停提示会
+                        // 多出一层浮层，与其它无文字图标的处理也不一致）。
+                        Semantics(
+                          label: l10n.exitGroupMenuItem,
+                          button: true,
+                          child: Material(
+                            color: Colors.transparent,
+                            shape: const CircleBorder(),
+                            clipBehavior: Clip.antiAlias,
+                            child: InkWell(
+                              key: const ValueKey('membersSheetExitGroup'),
+                              mouseCursor: SystemMouseCursors.click,
+                              // 先收弹层；等它收完再走确认闸门（route 交接，
+                              // 见 _waitRouteHandoff）
+                              onTap: () {
+                                Navigator.of(ctx).pop();
+                                _menuAction(_exitGroup);
+                              },
+                              hoverColor: Colors.black.withValues(alpha: 0.06),
+                              highlightColor:
+                                  Colors.black.withValues(alpha: 0.10),
+                              // 键盘聚焦反馈（与状态条链接同口径）
+                              overlayColor: WidgetStateProperty.resolveWith(
+                                (states) =>
+                                    states.contains(WidgetState.focused)
+                                        ? Colors.black.withValues(alpha: 0.10)
+                                        : null,
+                              ),
+                              child: SizedBox(
+                                width: kMembersSheetExitHitSize,
+                                height: kMembersSheetExitHitSize,
+                                child: Icon(Icons.logout,
+                                    size: 20,
+                                    color: Theme.of(ctx).colorScheme.error),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 // 成员卡列表：**只有这一段滚动**（老板 2026-10-25：高度不够时
-                // 原来是整个弹层一起滚，标题/群名行/邀请/退出全被滚走）。
+                // 原来是整个弹层一起滚，标题/群名行/邀请全被滚走）。
                 // Flexible(loose) + ListView(shrinkWrap)：人少时贴着内容（弹层
-                // 不撑高），人多吃满剩余高度、在这一段内部滚——标题、群名胶囊、
-                // 邀请与退出群组始终固定可见（与 _showInviteDialog、
+                // 不撑高），人多吃满剩余高度、在这一段内部滚——标题、群名胶囊
+                // （含行尾的退出图标）、邀请始终固定可见（与 _showInviteDialog、
                 // ScrollableCardArea 同款口径，见其注释）。
                 Flexible(
                   fit: FlexFit.loose,
@@ -4040,47 +4098,6 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                           _memberCount, _maxMembers),
                       muted: true,
                     ),
-                // 「退出群组」（2026-10-19，aimemo/20261019_groupExitDesign.md §6.1）：
-                // destructive 红字项。与「邀请新同伴」大按钮同款淡灰底（老板
-                // 2026-10-17 统一口径），红图标+红字表达破坏性；**整块可点**
-                // （老板偏好：别让人去点中某个小控件）。
-                if (_isGroup)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 10),
-                    child: Material(
-                      color: Colors.black.withValues(alpha: 0.05),
-                      borderRadius: BorderRadius.circular(12),
-                      clipBehavior: Clip.antiAlias,
-                      child: InkWell(
-                        mouseCursor: SystemMouseCursors.click,
-                        onTap: () {
-                          // 先收弹层；等它收完再走确认闸门（route 交接，
-                          // 见 _waitRouteHandoff）
-                          Navigator.of(ctx).pop();
-                          _menuAction(_exitGroup);
-                        },
-                        hoverColor: Colors.black.withValues(alpha: 0.10),
-                        highlightColor: Colors.black.withValues(alpha: 0.14),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 12),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(Icons.logout,
-                                  color: Theme.of(ctx).colorScheme.error),
-                              const SizedBox(width: 6),
-                              Text(
-                                l10n.exitGroupMenuItem,
-                                style: TextStyle(
-                                  color: Theme.of(ctx).colorScheme.error,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
               ],
             ),
           ),
@@ -12743,7 +12760,6 @@ class _SetLockDialogState extends State<_SetLockDialog> {
                   keyboardType: TextInputType.number,
                   inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                   obscureText: !_newPinRevealed,
-                  editIconTooltip: l10n.chatPageEdit,
                   editableSuffix: IconButton(
                     focusNode: _newPinRevealFocus, // TAB 跳过（State 持有，见上）
                     icon: Icon(_newPinRevealed
@@ -13621,9 +13637,12 @@ class _PreviewTranscribeSheetState extends State<_PreviewTranscribeSheet> {
                     Text(l10n.voiceTranscriptSheetTitle,
                         style: theme.textTheme.titleMedium),
                     const SizedBox(width: 6),
-                    Tooltip(
-                      // 图标含义靠猜不如给文字：桌面悬浮显示「本机/远程」
-                      message: widget.engine == 'server'
+                    // 图标含义靠猜不如给文字：标签给读屏「本机/远程」；
+                    // **不挂 Tooltip**（老板 2026-12-12：App 统一不用 tooltip，
+                    // 无文字图标的提示一律走 Semantics）。
+                    Semantics(
+                      image: true,
+                      label: widget.engine == 'server'
                           ? l10n.voiceTranscriptEngineServerShort
                           : l10n.voiceTranscriptEngineLocalShort,
                       child: Icon(
@@ -13942,6 +13961,12 @@ const double kStatusControlSize = 32;
 /// 状态条上的头像边长（= 名字 + 红绿灯两行的高度）。头像**上下不留白**，
 /// 三面贴住胶囊内壁（老板 2026-09-26）。
 const double kStatusAvatarSize = 40;
+
+/// 「群组同伴」弹层里退出群组图标按钮的命中盒边长（36）。
+///
+/// 也是群名行左侧的对称留白宽度：图标贴在这一行最右，左边留同样宽的空位，
+/// 群名胶囊才仍然落在弹层正中（老板 2026-12-12）。
+const double kMembersSheetExitHitSize = 36;
 
 /// 状态条左侧「成员头像条」里每个头像的直径。
 ///

@@ -613,9 +613,9 @@ void main() {
         reason: '「邀请新同伴」是固定底钮，不该在滚动列表里');
     expect(
         find.descendant(of: membersList,
-            matching: find.text(_zh.exitGroupMenuItem)),
+            matching: find.byKey(const ValueKey('membersSheetExitGroup'))),
         findsNothing,
-        reason: '「退出群组」是固定底钮，不该在滚动列表里');
+        reason: '「退出群组」固定在群名行（不随列表滚），不该在滚动列表里');
 
     // 拖列表 → 列表滚起来、标题原地不动（固定）
     final titleRect =

@@ -30,6 +30,9 @@ Directory? tempDir;
 
 Finder get _statusBar => find.byKey(const ValueKey('chatPageStatusBar'));
 
+/// 「退出群组」入口：2026-12-12 起是群名行最右的图标（不再是底部红字整块按钮）。
+Finder get _exitIcon => find.byKey(const ValueKey('membersSheetExitGroup'));
+
 /// 弹窗里的输入框（聊天页底部另有个消息输入框，必须限定在 AlertDialog 内）。
 Finder get _dialogField => find.descendant(
     of: find.byType(AlertDialog), matching: find.byType(TextField));
@@ -201,14 +204,14 @@ Future<void> _openMembersSheet(WidgetTester tester, {String groupName = '测试�
       reason: '点群名胶囊应打开「我的群组」弹层');
 }
 
-/// 弹层 →「退出群组」→ 确认闸门（输入群组名 / 未命名时输确认词）→ 点确认。
+/// 弹层 → 群名行最右的退出图标 →→ 确认闸门（输入群组名 / 未命名时输确认词）→ 点确认。
 /// 之后按 [expectSuccess] 分流 settle：成功链要清本地（十几次真实异步跳转，
 /// 见 [_settleUntilWizard]）；失败链只弹顶部通知，几轮就够。
 Future<void> _tapExitAndConfirm(WidgetTester tester,
     {required bool expectSuccess, String confirmWord = '测试群'}) async {
-  await tester.tap(find.text(_zh.exitGroupMenuItem));
+  await tester.tap(_exitIcon);
   await tester.pumpAndSettle();
-  // 红字项 onTap = 收弹层 + _menuAction（300ms route 交接）
+  // 图标 onTap = 收弹层 + _menuAction（300ms route 交接）
   await tester.pump(const Duration(milliseconds: 400));
   await tester.pumpAndSettle();
   expect(find.text(_zh.exitGroupTitle), findsOneWidget,
@@ -287,8 +290,48 @@ void main() {
     // 「其他人在线/总数」= 1/2（不含我、不含墓碑）
     expect(_countFinder('1/2'), findsOneWidget,
         reason: '退出者不占名额：两个在册成员，一个在线');
-    // 退出入口在（仅 group）
-    expect(find.text(_zh.exitGroupMenuItem), findsOneWidget);
+    // 退出入口在（仅 group）：群名行最右的图标；文字只给读屏（App 不挂 tooltip）
+    expect(_exitIcon, findsOneWidget);
+    expect(find.ancestor(of: _exitIcon, matching: find.byType(Tooltip)),
+        findsNothing,
+        reason: '悬停不该浮出 tooltip（App 不用 tooltip）');
+  });
+
+  testWidgets('退出图标贴在群名行最右、常态无底色，群名胶囊仍居中', (tester) async {
+    await _pump(tester);
+    await _openMembersSheet(tester);
+
+    final sheetRect = tester.getRect(find.byKey(const ValueKey('membersSheet')));
+    final nameRowRect =
+        tester.getRect(find.byKey(const ValueKey('membersSheetGroupNameRow')));
+    final iconRect = tester.getRect(_exitIcon);
+
+    // 贴在这一行的最右（弹层内容右缘）
+    expect(iconRect.right, closeTo(sheetRect.right, 0.5),
+        reason: '图标应贴在群名行最右（与弹层内容右缘对齐）');
+    // 与群名胶囊竖直对齐（同一行）
+    expect((iconRect.center.dy - nameRowRect.center.dy).abs(), lessThan(1),
+        reason: '图标应与群名胶囊同一行、竖直居中');
+    // 胶囊仍居中：左侧对称留白的用意
+    expect(nameRowRect.center.dx, closeTo(sheetRect.center.dx, 1),
+        reason: '多了行尾图标后，群名胶囊不该被推偏');
+
+    // 常态无底色：Material 透明（hover/按住才浮出淡灰）
+    final material = tester.widget<Material>(find.ancestor(
+        of: _exitIcon, matching: find.byType(Material)).first);
+    expect(material.color, Colors.transparent);
+    // 只剩一个图标：红字「退出群组」整块按钮已移除，文字只给读屏；
+    // **不挂 Tooltip**（老板 2026-12-12：App 全局不用 tooltip，悬停不该浮出提示）
+    expect(find.text(_zh.exitGroupMenuItem), findsNothing);
+    expect(find.ancestor(of: _exitIcon, matching: find.byType(Tooltip)),
+        findsNothing,
+        reason: '悬停不该浮出 tooltip（App 不用 tooltip）');
+    expect(
+        find.byWidgetPredicate((w) =>
+            w is Semantics && w.properties.label == _zh.exitGroupMenuItem),
+        findsOneWidget,
+        reason: '无文字图标要给读屏一个标签');
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('完整退群链：确认后 leaveSpace 调对空间、本地清理、回向导', (tester) async {
@@ -322,7 +365,7 @@ void main() {
     final ctx = await _pump(tester, groupName: '');
 
     await _openMembersSheet(tester, groupName: '');
-    await tester.tap(find.text(_zh.exitGroupMenuItem));
+    await tester.tap(_exitIcon);
     await tester.pumpAndSettle();
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pumpAndSettle();

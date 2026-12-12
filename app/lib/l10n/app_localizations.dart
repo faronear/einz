@@ -1010,12 +1010,6 @@ abstract class AppLocalizations {
   /// **'Copied: {text}'**
   String chatPageCopiedText(String text);
 
-  /// No description provided for @chatPageEdit.
-  ///
-  /// In en, this message translates to:
-  /// **'Edit'**
-  String get chatPageEdit;
-
   /// No description provided for @chatPageRenameFailed.
   ///
   /// In en, this message translates to:

@@ -330,7 +330,6 @@
       }
     }
   },
-  "chatPageEdit": "Edit",
   "chatPageRenameFailed": "Rename failed: {error}",
   "@chatPageRenameFailed": {
     "placeholders": {

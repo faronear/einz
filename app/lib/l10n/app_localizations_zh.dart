@@ -518,9 +518,6 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get chatPageEdit => '编辑';
-
-  @override
   String chatPageRenameFailed(String error) {
     return '修改失败: $error';
   }
