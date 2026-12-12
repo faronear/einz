@@ -581,7 +581,7 @@ abstract class AppLocalizations {
   /// No description provided for @startupInitFailed.
   ///
   /// In en, this message translates to:
-  /// **'Startup failed — the local data may be damaged. Try your luck to reload the data, or clear the data for a fresh automatic restart.'**
+  /// **'Startup failed — the local data may be damaged. Try your luck to reload the data, or clear the data for a fresh restart.'**
   String get startupInitFailed;
 
   /// No description provided for @startupInitRetry.
@@ -605,7 +605,7 @@ abstract class AppLocalizations {
   /// No description provided for @startupInitClearDataMessage.
   ///
   /// In en, this message translates to:
-  /// **'Clearing all data in the app triggers a fresh automatic restart, but your previous data will be unrecoverable.'**
+  /// **'Clear all data in the app for a fresh restart, but your previous content will be unrecoverable.'**
   String get startupInitClearDataMessage;
 
   /// No description provided for @setupPageScanInvite.
