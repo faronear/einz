@@ -82,7 +82,7 @@ void main() {
     expect(fields, findsNWidgets(2), reason: 'create 口令页应为口令 + 确认两个输入框');
     await tester.enterText(fields.first, 'abc12345');
     await tester.enterText(fields.last, 'abc12345');
-    await tester.tap(find.text(_zh.wizardNext));
+    await tester.tap(find.text(_zh.wizardDone));
     // done 页现在有旋转 Logo（无限动画）：pumpAndSettle 永不收敛，改固定 pump
     await tester.pump(const Duration(seconds: 1));
     await tester.pump(const Duration(seconds: 1));

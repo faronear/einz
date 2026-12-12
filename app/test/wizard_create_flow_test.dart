@@ -150,7 +150,7 @@ void main() {
     // 两次不一致：停留本页 + 红字
     await tester.enterText(find.byType(TextField).at(0), 'secret-pass-1');
     await tester.enterText(find.byType(TextField).at(1), 'secret-pass-2');
-    await tester.tap(find.text(_zh.wizardNext));
+    await tester.tap(find.text(_zh.wizardDone));
     await tester.pumpAndSettle();
     expect(find.text(_zh.wizardPassphraseMismatch), findsOneWidget, reason: '不一致应红字提醒');
     expect(find.text(_zh.wizardTitlePassphrase), findsOneWidget, reason: '不一致应停留口令页');
@@ -158,7 +158,7 @@ void main() {
     // 改为一致：放行离开口令页（PIN 步骤已移除，老板 2026-10-19——放行后直接
     // 走完成路径；本用例无 auth fake，后台失败回落本页属正常，只断言不再进 PIN 页）
     await tester.enterText(find.byType(TextField).at(1), 'secret-pass-1');
-    await tester.tap(find.text(_zh.wizardNext));
+    await tester.tap(find.text(_zh.wizardDone));
     await tester.pumpAndSettle();
     expect(find.text(_zh.wizardPassphraseMismatch), findsNothing, reason: '一致后旧红字不应残留');
   });
@@ -171,7 +171,7 @@ void main() {
     // 7 位（不足 8）：红字拦截，停留本页
     await tester.enterText(find.byType(TextField).at(0), '1234567');
     await tester.enterText(find.byType(TextField).at(1), '1234567');
-    await tester.tap(find.text(_zh.wizardNext));
+    await tester.tap(find.text(_zh.wizardDone));
     await tester.pumpAndSettle();
     expect(find.text(_zh.wizardPassphraseTooShort), findsOneWidget, reason: '不足 8 位应红字提醒');
     expect(find.text(_zh.wizardTitlePassphrase), findsOneWidget, reason: '不足 8 位应停留口令页');
@@ -180,7 +180,7 @@ void main() {
     // PIN 步骤已移除（老板 2026-10-19）：断言不再进 PIN 页
     await tester.enterText(find.byType(TextField).at(0), '12345678');
     await tester.enterText(find.byType(TextField).at(1), '12345678');
-    await tester.tap(find.text(_zh.wizardNext));
+    await tester.tap(find.text(_zh.wizardDone));
     await tester.pumpAndSettle();
     expect(find.text(_zh.wizardPassphraseTooShort), findsNothing, reason: '够 8 位不该再报长度');
   });

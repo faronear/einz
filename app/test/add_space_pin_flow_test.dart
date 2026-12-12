@@ -139,7 +139,7 @@ void main() {
     final fields = find.byType(TextField);
     await tester.enterText(fields.first, 'abc12345');
     await tester.enterText(fields.last, 'abc12345');
-    await tester.tap(find.text(_zh.wizardNext));
+    await tester.tap(find.text(_zh.wizardDone));
     await tester.pumpAndSettle();
 
     // 2026-12-11 双方案并存：多空间加空间（onCompleted 非空）→ 不弹欢迎窗，

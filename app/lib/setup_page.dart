@@ -627,14 +627,17 @@ class _SetupPageState extends State<SetupPage> {
                         child: Text(l10n.wizardBack),
                       ),
                       const Spacer(),
-                      // 所有步骤显示"下一步"（create 步骤 2 的下一步触发自动自举登记），
-                      // 完成页（_step == _stepCount）显示"完成"。
+                      // 最后输入页（口令页，步骤 3）显示"完成"——点击即收尾
+                      // （登记/落盘），不再有下一步；其余步骤显示"下一步"
+                      // （create 步骤 2 的下一步触发自动自举登记）。
+                      // 完成页（_step == _stepCount）不显示按钮。
                       // 原 PIN 步骤的「跳过」按钮已随 PIN 步移除（老板 2026-10-19）——
                       // 跳过设锁成为唯一路径，不需要单独的按钮提示。
                       if (_step < _stepCount)
                         FilledButton(
                           onPressed: _nextStep,
-                          child: Text(l10n.wizardNext),
+                          child: Text(
+                              _isPassphraseStep ? l10n.wizardDone : l10n.wizardNext),
                         )
                       else
                         // 完成页「完成」：等待时文字换旋转圈（老板 2026-12-11，
@@ -783,6 +786,13 @@ class _SetupPageState extends State<SetupPage> {
         ? l10n.wizardNameTooLongError(kMemberNameMaxLength)
         : l10n.wizardNameInvalidError;
   }
+
+  /// 口令页（步骤 3，两种角色共同的最后输入页）：按钮显示「完成」而非「下一步」
+  /// （老板要求 2026-12-12）。仅管文案——create 首次进入时点击仍先自举登记
+  /// （_nextStep 内部再判 _enroll）。
+  bool get _isPassphraseStep =>
+      _step == 3 &&
+      (_role == _WizardRole.create || _role == _WizardRole.join);
 
   Future<void> _nextStep() async {
     final l10n = AppLocalizations.of(context)!;

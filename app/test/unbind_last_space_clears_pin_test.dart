@@ -138,7 +138,7 @@ void main() {
     final fields = find.byType(TextField);
     await tester.enterText(fields.first, 'abc12345');
     await tester.enterText(fields.last, 'abc12345');
-    await tester.tap(find.text(_zh.wizardNext));
+    await tester.tap(find.text(_zh.wizardDone));
     debugPrint('TEST-MARK: tapped-next-final');
     await tester.pumpAndSettle();
     debugPrint('TEST-MARK: final-settled');

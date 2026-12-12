@@ -141,7 +141,7 @@ void main() {
   testWidgets('错误口令：提示口令错误并停留口令页（不进入 PIN 页）', (WidgetTester tester) async {
     await pumpToJoinPassphrase(tester, correctPass: '正确口令-abc', payload: payload);
     await tester.enterText(find.byType(TextField), '随便输入的口令');
-    await tester.tap(find.text(_zh.wizardNext));
+    await tester.tap(find.text(_zh.wizardDone));
     await tester.pumpAndSettle();
     expect(find.text(_zh.wizardJoinPassphraseWrong), findsOneWidget,
         reason: '错误口令必须被拦截并提示');
@@ -152,7 +152,7 @@ void main() {
   testWidgets('正确口令：通过验证放行进完成路径（欢迎弹窗）', (WidgetTester tester) async {
     await pumpToJoinPassphrase(tester, correctPass: '正确口令-abc', payload: payload);
     await tester.enterText(find.byType(TextField), '正确口令-abc');
-    await tester.tap(find.text(_zh.wizardNext));
+    await tester.tap(find.text(_zh.wizardDone));
     // done 页现在有旋转 Logo（无限动画）：pumpAndSettle 永不收敛，改固定 pump
     await tester.pump(const Duration(seconds: 1));
     await tester.pump(const Duration(seconds: 1));
@@ -184,7 +184,7 @@ void main() {
 
     // 1) 先输错：应停在口令页，且**不能**已经消费 token
     await tester.enterText(find.byType(TextField), '随便输入的口令');
-    await tester.tap(find.text(_zh.wizardNext));
+    await tester.tap(find.text(_zh.wizardDone));
     await tester.pumpAndSettle();
     expect(find.text(_zh.wizardJoinPassphraseWrong), findsOneWidget,
         reason: '错误口令必须被拦截并提示');
@@ -193,7 +193,7 @@ void main() {
     // 2) 重输正确口令：旧实现此时 joinSpace 报「token 已用」→ 永远失败
     //    （老板 2026-09-12 反馈：一直「口令验证失败。请询问秘境伴侣获得口令。」）
     await tester.enterText(find.byType(TextField), '正确口令-abc');
-    await tester.tap(find.text(_zh.wizardNext));
+    await tester.tap(find.text(_zh.wizardDone));
     // done 页现在有旋转 Logo（无限动画）：pumpAndSettle 永不收敛，改固定 pump
     await tester.pump(const Duration(seconds: 1));
     await tester.pump(const Duration(seconds: 1));
@@ -216,7 +216,7 @@ void main() {
     await pumpToJoinPassphrase(
         tester, correctPass: '正确口令-abc', payload: payload, join: fakeJoin);
     await tester.enterText(find.byType(TextField), '正确口令-abc');
-    await tester.tap(find.text(_zh.wizardNext));
+    await tester.tap(find.text(_zh.wizardDone));
     await tester.pumpAndSettle();
 
     expect(find.textContaining('后台：${_zh.setupTokenSpaceAlreadyAdded}'), findsOneWidget,
@@ -269,7 +269,7 @@ void main() {
   testWidgets('未托管口令（服务器无 escrow 包）：提示并停留', (WidgetTester tester) async {
     await pumpToJoinPassphrase(tester, correctPass: '正确口令-abc', payload: null);
     await tester.enterText(find.byType(TextField), '正确口令-abc');
-    await tester.tap(find.text(_zh.wizardNext));
+    await tester.tap(find.text(_zh.wizardDone));
     await tester.pumpAndSettle();
     expect(find.text(_zh.wizardJoinPassphraseHint('duo')),
         findsOneWidget, reason: '未托管时停留口令页');
