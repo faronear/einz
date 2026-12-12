@@ -1,0 +1,10 @@
+{ "utc": "20261212T000508.080718Z", "time": "2026-12-12 08:05+0800", "host": "doomship.local", "os": "Darwin", "user": "luk", "agent": "codebuddy",
+  "notes": [
+    { "brief": "修空间切换弹层卡片被 LongPressDraggable 抢走点按", "detail": [
+      "老板反馈 dawnWallet 同类修复后左右滑顺畅很多，让审查 einz 是否同样要补。结论：要——space_switcher.dart 的 _dragCard 与 dawnWallet 钱包网格近乎同构，两个毛病都在：①LongPressDraggable(150ms) 包卡片、InkWell.onTap=选中空间，长帧里点按被长按识别器抢走→点了不切换；②onDragEnd 无条件 _persistOrder()→_load→一轮未读网络刷新（对应 dawnWallet 刷新钮转圈）。",
+      "修复（参照 dawnWallet b544c35/8e32be8）：onDragEnd 仅真换序(from!=to)才 _persistOrder；无位移(from==to)的误判点按改补做选中 Navigator.of(context).pop(SpacePick.space(space.spaceId))，绝不触发 _persistOrder。onDragEnd/onDraggableCanceled 加 mounted 守卫。",
+      "新增回归测试 test/space_picker_drag_tap_test.dart：长按卡片 200ms（越过150ms delay）原地松手 → 断言弹层返回选中 spaceId。200ms>150ms 确定走 drag 路径，无此修复则 picked=null，测试有效。",
+      "验证：flutter analyze 我的文件 clean；space_picker 系列测试 + 新回归测试全过；全量 app 测试 452 项仅 entrance_list_sheet_test 1 项失败（卡片宽度/对齐断言，不引用 space_switcher，与本改动无关，疑为工作区在制品/l10n 未提交所致）。",
+      "注意：工作区有其他在制品（local_database.dart、l10n、main.dart、wl...093000 worklog），本次 commit 只提交 space_switcher.dart + 新测试 + 本 worklog，不碰他人工作。未推送。"
+    ] }
+  ] }

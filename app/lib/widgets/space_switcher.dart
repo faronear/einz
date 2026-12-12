@@ -582,25 +582,40 @@ class _SpacePickerSheetState extends State<_SpacePickerSheet> {
               _dragTargetIndex = i;
             }),
             onDragEnd: (_) {
-              setState(() {
-                _dragActive = false;
-                // 落定：被拖卡挪到目标槽位，提交顺序
-                final from = _draggingFrom;
-                final to = _dragTargetIndex;
-                if (from != null && to != null && from != to) {
-                  final moved = spaces.removeAt(from);
-                  spaces.insert(to, moved);
-                }
-                _draggingFrom = null;
-                _dragTargetIndex = null;
-              });
-              _persistOrder();
+              final from = _draggingFrom;
+              final to = _dragTargetIndex;
+              if (mounted) {
+                setState(() {
+                  _dragActive = false;
+                  _draggingFrom = null;
+                  _dragTargetIndex = null;
+                });
+              }
+              if (from != null && to != null && from != to) {
+                // 真·换序：提交新顺序并落库
+                final moved = spaces.removeAt(from);
+                spaces.insert(to, moved);
+                _persistOrder();
+              } else {
+                // 没有实际位移——这是被 LongPressDraggable 抢走的点按
+                // （刷新/派生长帧时高发）：TapGestureRecognizer 在手势竞技场
+                // 输给长按，_SpaceCard.onTap 不触发，于是「点卡片选空间」变成
+                // 「弹层不动 + 多次 _load 刷未读」。在这里补做用户真正想要的
+                // 选中动作（与 _buildCard 的 onTap 同语义）；关键：绝不走
+                // _persistOrder（它 → _load → 一轮未读网络刷新）。
+                // 参照 dawnWallet b544c35 / 8e32be8 同款修复（老板 2026-12-12）。
+                Navigator.of(context).pop(SpacePick.space(space.spaceId));
+              }
             },
-            onDraggableCanceled: (_, _) => setState(() {
-              _dragActive = false;
-              _draggingFrom = null;
-              _dragTargetIndex = null;
-            }),
+            onDraggableCanceled: (_, _) {
+              if (mounted) {
+                setState(() {
+                  _dragActive = false;
+                  _draggingFrom = null;
+                  _dragTargetIndex = null;
+                });
+              }
+            },
           // 拖影缩小一档 + 浮起阴影（dawnWallet 钱包卡同款，老板 2026-12-08）；
           // 不带未读角标（拖动时未读数无关，还省一次头像加载）。
           // 缩放（TweenAnimationBuilder 1.0→0.8，150ms 缓出）必须包在 Material
