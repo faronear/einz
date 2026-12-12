@@ -1,0 +1,11 @@
+{
+  "utc": "20261211T110000.000000Z",
+  "time": "2026-12-11 19:00+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    { "brief": "启动失败页交互定稿：双按钮 + 英文文案同步", "detail": ["失败页恢复双按钮：「试试手气」=重试（带 Logo 加载态）+「清空数据」=直接走清空流程，不再点击先重试/取消隐式重试（老板否掉了这些中间方案）", "键名归位：startupInitRetry=试试手气/Try your luck、startupInitClearData=清空数据/Clear data，临时键 startupInitClearDataConfirm 删除", "英文三轮随老板中文微调同步：最终 startupInitFailed='...Try your luck to reload the data, or clear the data for a fresh automatic restart.'；ClearDataMessage='Clearing all data in the app triggers a fresh automatic restart, but your previous data will be unrecoverable.'", "教训：交互方案先纸面定稿再动手，这几轮反复多是我抢先实现被推翻"] }
+  ]
+}

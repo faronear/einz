@@ -299,7 +299,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get startupInitFailed =>
-      'Startup failed — the local database may be damaged. Try reloading it, or clear all data, then quit and restart the app.';
+      'Startup failed — the local data may be damaged. Try your luck to reload the data, or clear the data for a fresh automatic restart.';
+
+  @override
+  String get startupInitRetry => 'Try your luck';
 
   @override
   String get startupInitClearData => 'Clear data';
@@ -308,7 +311,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get startupInitClearDataTitle => 'Clear data?';
 
   @override
-  String get startupInitClearDataMessage => 'This erases all data in the app.';
+  String get startupInitClearDataMessage =>
+      'Clearing all data in the app triggers a fresh automatic restart, but your previous data will be unrecoverable.';
 
   @override
   String get setupPageScanInvite => 'Scan authorization code QR code';

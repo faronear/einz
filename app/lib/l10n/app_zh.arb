@@ -157,13 +157,14 @@
   "@setupPageInitFailed": {
     "description": "启动初始化（本地数据库/服务器探测）异常时的友好提示，不展示技术细节（如 SqliteException），自动重试中"
   },
-  "startupInitFailed": "启动初始化失败，本地数据库可能已损坏。你可以试试重新加载数据库，或者清空数据库后关闭App并重启",
+  "startupInitFailed": "启动初始化失败，本地数据可能已损坏。你可以试试手气重新加载数据，或者清空数据自动全新重启。",
+  "startupInitRetry": "试试手气",
   "startupInitClearData": "清空数据",
   "@startupInitClearData": {
     "description": "启动失败页的逃生口：清空本应用的全部数据"
   },
   "startupInitClearDataTitle": "清空数据？",
-  "startupInitClearDataMessage": "这会清空本应用的全部数据。",
+  "startupInitClearDataMessage": "清空本应用的全部数据后自动全新重启，但你将无法找回从前的数据。",
   "setupPageScanInvite": "扫码填入授权码",
   "setupPageScannerHint": "把授权码二维码对准取景框",
   "setupPageNoEscrow": "❌ 服务器上找不到共享口令的密保箱，无法凭口令加入。请尝试其他方式。",

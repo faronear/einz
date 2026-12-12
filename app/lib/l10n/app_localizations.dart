@@ -581,8 +581,14 @@ abstract class AppLocalizations {
   /// No description provided for @startupInitFailed.
   ///
   /// In en, this message translates to:
-  /// **'Startup failed — the local database may be damaged. Try reloading it, or clear all data, then quit and restart the app.'**
+  /// **'Startup failed — the local data may be damaged. Try your luck to reload the data, or clear the data and restart the app automatically.'**
   String get startupInitFailed;
+
+  /// No description provided for @startupInitRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try your luck'**
+  String get startupInitRetry;
 
   /// Escape hatch on the startup-failure page: erase all local data and return to onboarding
   ///
@@ -599,7 +605,7 @@ abstract class AppLocalizations {
   /// No description provided for @startupInitClearDataMessage.
   ///
   /// In en, this message translates to:
-  /// **'This erases all data in the app.'**
+  /// **'Clearing all data in the app restarts it automatically, but your previous data will be unrecoverable.'**
   String get startupInitClearDataMessage;
 
   /// No description provided for @setupPageScanInvite.

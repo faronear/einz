@@ -171,13 +171,14 @@
   "@setupPageInitFailed": {
     "description": "Friendly message when startup initialization (local database / server probe) fails — hides technical details (e.g. SqliteException), auto-retrying"
   },
-  "startupInitFailed": "Startup failed — the local database may be damaged. Try reloading it, or clear all data, then quit and restart the app.",
+  "startupInitFailed": "Startup failed — the local data may be damaged. Try your luck to reload the data, or clear the data for a fresh automatic restart.",
+  "startupInitRetry": "Try your luck",
   "startupInitClearData": "Clear data",
   "@startupInitClearData": {
     "description": "Escape hatch on the startup-failure page: erase all local data and return to onboarding"
   },
   "startupInitClearDataTitle": "Clear data?",
-  "startupInitClearDataMessage": "This erases all data in the app.",
+  "startupInitClearDataMessage": "Clearing all data in the app triggers a fresh automatic restart, but your previous data will be unrecoverable.",
   "setupPageScanInvite": "Scan authorization code QR code",
   "setupPageScannerHint": "Point the camera at the authorization code QR code",
   "setupPageNoEscrow": "❌ No escrow package for the shared passphrase on the server — set it on the first device first",

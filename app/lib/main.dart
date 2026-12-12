@@ -400,12 +400,33 @@ class _StartupGateState extends State<StartupGate> {
     exit(0);
   }
 
+  /// 失败后的重试：重置计数 + 重建连接 + `_check()`。
+  ///
+  /// [showLoading]（老板 2026-12-11）：「试试手气」按钮点击 = true，先切
+  /// Logo 旋转加载态（用户点了按钮，需要看到"正在做事"的反馈）；弹窗取消
+  /// 的隐式重试 = false，界面停在原失败页不闪加载页。
+  /// 返回 `_check` 是否成功（`_initError` 被清掉）。
+  Future<bool> _retryAfterFailure({required bool showLoading}) async {
+    if (!mounted) return false;
+    _retryCount = 0;
+    if (showLoading) {
+      setState(() {
+        _initError = null;
+        _hasLock = null; // 回到加载态：Logo 旋转页
+      });
+    }
+    await _check();
+    return mounted && _initError == null && _hasLock != null;
+  }
+
   /// 逃生口：清空本机全部本地数据并重来（启动失败页）。
   ///
-  /// 两条路：① 本地库还能打开 → 按行清（`resetLocalData`）后**原地**回向导；
-  /// ② 本地库打不开（迁移失败/损坏，`resetLocalData` 也走不动）→ 兜底
-  /// `hardResetLocalData`（关连接 + 删库文件 + 清安全存储），此时本进程的库不可再用，
-  /// 提示用户彻底退出重开。两条路都**不可逆**，故先过确认弹窗。
+  /// 确认弹窗直接打开（老板 2026-12-11：重试由旁边的「试试手气」按钮承担，
+  /// 本入口不再点击先重试）。确认后的两条路：① 本地库还能打开 → 按行清
+  /// （`resetLocalData`）后**原地**回向导；② 本地库打不开（迁移失败/损坏，
+  /// `resetLocalData` 也走不动）→ 兜底 `hardResetLocalData`（关连接 + 删库
+  /// 文件 + 清安全存储）+ 重建空库进向导，重建后仍查不动（环境彻底坏）→
+  /// 退出应用。两条路都**不可逆**，故先过确认弹窗。
   Future<void> _clearLocalDataEscape() async {
     final l10n = AppLocalizations.of(context)!;
     final ok = await showEscDialog<bool>(
@@ -442,6 +463,8 @@ class _StartupGateState extends State<StartupGate> {
         ),
       ),
     );
+    // 取消 = 纯关闭弹窗回失败页（老板 2026-12-11：静默重试只在点
+    // 「试试手气」时发生，取消不该附带任何动作）
     if (ok != true || !mounted) return;
     final db = widget.db ?? LocalDatabase.shared;
     try {
@@ -503,14 +526,20 @@ class _StartupGateState extends State<StartupGate> {
                     ),
                   ),
                   const SizedBox(height: 24),
-                  // 只剩「清空本机数据」一个出口（老板 2026-12-11）：瞬态失败
-                  // 已由 _check 的自动重试（含连接重建）消化，耗尽后剩下的
-                  // 只有库文件损坏——重试按钮无意义，删除。
+                  // 双按钮（老板 2026-12-11）：「试试手气」= 重试（带 Logo
+                  // 旋转加载态）；「清空数据」= 直接走清空流程（确认弹窗，
+                  // 不自动重试）。红色留给破坏性操作，重试是常规出口。
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 32),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
+                        FilledButton(
+                          onPressed: () =>
+                              _retryAfterFailure(showLoading: true),
+                          child: Text(l10n.startupInitRetry),
+                        ),
+                        const SizedBox(width: 16),
                         // 逃生口（2026-09-24 老板同意）：迁移失败等会把 App 锁死
                         // 在启动页，给一个"清本机数据并重来"，免去手动删库文件。
                         FilledButton(

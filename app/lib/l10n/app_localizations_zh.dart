@@ -275,8 +275,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get setupPageInitFailed => '初始化失败，正在自动重试…';
 
   @override
-  String get startupInitFailed =>
-      '启动初始化失败，本地数据库可能已损坏。你可以试试重新加载数据库，或者清空数据库后关闭App并重启';
+  String get startupInitFailed => '启动初始化失败，本地数据可能已损坏。你可以试试手气重新加载数据，或者清空数据自动重启。';
+
+  @override
+  String get startupInitRetry => '试试手气';
 
   @override
   String get startupInitClearData => '清空数据';
@@ -285,7 +287,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get startupInitClearDataTitle => '清空数据？';
 
   @override
-  String get startupInitClearDataMessage => '这会清空本应用的全部数据。';
+  String get startupInitClearDataMessage => '清空本应用的全部数据后自动重启，但你将无法找回从前的数据。';
 
   @override
   String get setupPageScanInvite => '扫码填入授权码';
