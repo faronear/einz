@@ -1,0 +1,57 @@
+{
+  "utc": "20261212T042218.265135Z",
+  "time": "2026-12-12 12:22+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "duo 状态条：对方通道被撤销后误挂「邀请」→ DUO_FULL",
+      "detail": [
+        "现象（老板 2026-12-12 本机 debug app）：duo 空间里我方 lukas、对方 1111 明明在成员表里，状态条却显示灰灯「Waiting」+ 右侧「邀请」；点它通知条报「这是双人秘境，不可添加成员」。",
+        "根因（服务端库核对，space 8fc75293）：对方 member 仍 active（slot 1），但唯一通道 iPhone 已 status=revoked（2026-12-10 20:41 撤销）。状态条只看 `_peerJoined`（= 有没有**在用通道**），于是把\"身份在、通道全撤\"当成\"从没加入\"，挂出 invite；而 invite 是开新身份，duo 恒 2 人 → 服务端 409 DUO_FULL。",
+        "前端是自相矛盾的：「我的同伴」弹层里本来就已经是「重新邀请」（按 member_slots 判 joined），只有状态条这一处走的是通道口径。"
+      ]
+    },
+    {
+      "brief": "修法：状态条把「身份在」与「有在用通道」分开",
+      "detail": [
+        "新增 getter `_duoPeerMemberId`（chat_page.dart）：成员表（/space member_slots）里除我之外的那个 id；表拉到过就以它为准，表里只有我 = 真没加入。",
+        "尾块三态：`_peerJoined == true` → 语音通话；身份在但没通道 → 「重新邀请」（调 _reinviteMemberIdentity，attach 回原身份，要共享口令）；从没加入 → 「邀请」（另加 `_canInvite` 守卫，满了不再给假入口）。",
+        "状态行：`label: memberPending` 的判据从 `_peerJoined == false` 改成「且 duoPeerId == null」——对方加入过就显示下线时间，不再写「待加入」。",
+        "顺手把两处链接（邀请/重新邀请）抽成局部 `statusLink(label, onTap)`，外观只留一份。"
+      ]
+    },
+    {
+      "brief": "测试",
+      "detail": [
+        "新增 app/test/duo_peer_revoked_invite_test.dart（3 条）：身份在+通道撤销 → 只有「重新邀请」、没有「邀请」、不写「待加入」；点它弹共享口令框；只有我一个身份 → 仍旧「邀请」+「待加入」。",
+        "members_reinvite_test.dart：两处按文字找「重新邀请」会撞状态条尾块，改为按 `duoPeerSheetActionButton` key 点、按通道码 URL 断言弹窗。",
+        "peer_invite_link_test / duo_peer_sheet_test 原样通过（它们没有 /space 成员表，走\"身份未知\"分支）。"
+      ]
+    },
+    {
+      "brief": "未做（待老板决定）",
+      "detail": "「切换我的秘境」卡片仍按 savePeerPresence 的 peerMemberId 显示「待加入」；那条口径由 refreshEntranceMap（只含 active 通道）决定，本次未动。"
+    },
+    {
+      "brief": "老板确认触发条件",
+      "detail": "老板：\"我猜问题的触发是，用户 1111 unbind 了设备；这种情况应该走 re-invite，但状态条里还是 invite\" —— 与库里的证据一致（对方 member active、唯一通道 revoked），修法同向。"
+    },
+    {
+      "brief": "全套 app 测试",
+      "detail": "flutter test：455 passed / 1 failed（entrance_list_sheet_test「只列本人其他通道」卡片宽度 704 vs 134）。已用 git stash 回 HEAD 的 chat_page.dart 复跑，同样失败 → 与本次改动无关（既有问题，另案）。"
+    },
+    {
+      "brief": "续：切秘境卡片也改成按身份判断",
+      "detail": [
+        "老板：\"切秘境卡片也改成按身份判断\"。改了上游落盘处 `_persistPeerMemberId`（chat_page.dart）：判据从 `_repo.resolvePeerMemberId()`（/space 的通道表，只含 active）换成成员表 member_slots 里除我之外的在册身份；表为空（离线/未拉过）时什么都不写，避免把旧结论误刷成待加入。",
+        "顺手让 `_refreshProfileFromServer` 在 saveProfile 之后 await 一次 `_persistPeerMemberId()`：卡片不再等同步路径，/space 一到就更新（走 WS 的 profile.updated 也会跟着落）。",
+        "抽出 `_firstOtherMemberId` getter，状态条的 `_duoPeerMemberId` 与落盘共用一份口径，避免以后两处再走偏。",
+        "space_switcher.dart 的 peerPending 注释同步改成\"成员表里除我之外没有别的身份\"。",
+        "新增 2 条落盘断言（身份在+通道撤销 → peerJoined=true / peerMemberId 有值；只有我 → peerJoined=false）。测试跑过：duo_peer_revoked_invite、space_switcher_avatar、chat_profile_refresh、peer_invite_link、members_reinvite、duo_peer_sheet 全绿。"
+      ]
+    }
+  ]
+}

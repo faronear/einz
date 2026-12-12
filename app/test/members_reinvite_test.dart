@@ -107,7 +107,10 @@ void main() {
     await tester.pumpAndSettle();
     await tapDeferred(tester, find.text(_zh.chatPageMembersTitle('duo')));
     expect(find.text(_zh.chatPageMembersTitle('duo')), findsOneWidget, reason: '成员弹层应已打开');
-    await tapDeferred(tester, find.text(_zh.chatPageMembersReinvite));
+    // 按 key 定位弹层那颗按钮：duo 里对方身份在、通道没在用时，状态条尾块也挂着
+    // 「重新邀请」（同一文案），按文字找会撞两个（2026-12-12）。
+    await tapDeferred(
+        tester, find.byKey(const ValueKey('duoPeerSheetActionButton')));
 
     // 口令弹窗
     expect(find.text(_zh.chatPageReinvitePassphraseTitle), findsOneWidget,
@@ -132,8 +135,10 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pumpAndSettle();
 
-    // 最终应停在「重新邀请」的通道码弹窗上，且全程无异常
-    expect(find.text(_zh.chatPageInviteDialogTitleReinvite), findsOneWidget,
+    // 最终应停在「重新邀请」的通道码弹窗上，且全程无异常。
+    // 用码本身断言而不是标题文字：「重新邀请」四个字此刻在状态条尾块也有一份
+    // （对方身份在、通道没在用），按文字找会撞两个（2026-12-12）。
+    expect(find.text('https://einz.example/join/e1_TEST'), findsOneWidget,
         reason: '验证口令后应弹出通道码弹窗');
     expect(tester.takeException(), isNull);
   });

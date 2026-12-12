@@ -640,6 +640,40 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
       ? (_maxMembers <= 0 || _memberCount < _maxMembers)
       : _memberCount < 2;
 
+  /// duo 的「对方**身份**」member id（成员表里除我之外唯一那个）。
+  ///
+  /// 与 [_peerJoined] 刻意分开：后者看"有没有**在用通道**"，用来切「语音通话」
+  /// 与邀请入口；这里看"这个空间里有没有对方这个身份"——身份在、通道全被撤销
+  /// （对方丢过设备/被撤过）时仍返回 id，入口该是**重新邀请**（attach 回原身份），
+  /// 而不是**邀请**（开新身份）。
+  ///
+  /// 2026-12-12 修：之前状态条只看 `_peerJoined`，对方通道被撤销后就挂出「邀请」，
+  /// 点下去服务端 409 `DUO_FULL`（duo 恒 2 人，身份没少），通知条报"这是双人秘境，
+  /// 不可添加成员"——而「我的同伴」弹层里其实已经是「重新邀请」，两处口径不一致。
+  String? get _duoPeerMemberId {
+    if (_isGroup) return null;
+    // 成员表（/space 的 member_slots，含未命名成员）是权威：拉到过就以它为准，
+    // 表里只有我 = 对方确实还没加入（不能退回可能已过期的 _peerMemberId）。
+    if (_memberSlots.isNotEmpty &&
+        _myMemberId != null &&
+        _myMemberId!.isNotEmpty) {
+      return _firstOtherMemberId;
+    }
+    final cached = _peerMemberId;
+    return (cached == null || cached.isEmpty) ? null : cached;
+  }
+
+  /// 成员表里**除我之外**的第一个在册身份（duo 就是唯一那个）；成员表没拉到或
+  /// 我还没解析出来 → null（调用方自行区分"未知"与"确实只有我"）。
+  String? get _firstOtherMemberId {
+    final mine = _myMemberId;
+    if (mine == null || mine.isEmpty) return null;
+    for (final id in _memberSlots.keys) {
+      if (id != mine && _memberStatus[id] != 'left') return id;
+    }
+    return null;
+  }
+
   /// 是否在气泡旁显示发送者头像：group 默认开、duo 默认关；
   /// `--dart-define=SHOW_MESSAGE_AVATARS=true` 强制开（含 duo）。
   bool get _showMessageAvatars => kShowMessageAvatarsOverride || _isGroup;
@@ -1411,6 +1445,9 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
         mode: _spaceMode,
         otherMembers: otherMembers,
       );
+      // 切秘境卡片的「待加入 / 头像」跟着成员表走（与状态条同一口径，见
+      // [_persistPeerMemberId]）：不放在同步路径里等，/space 一到就落。
+      await _persistPeerMemberId();
     } catch (_) {
       // 网络失败：保持快照值（下次刷新再试）
     }
@@ -2571,6 +2608,10 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
     //   容器里的居中余量 (40−20)/2 = 10，视觉 16px；这里原先 10 + 10 = 视觉
     //   20px，比右侧宽一截。取 6 后两侧容器间距（6=6）与视觉间距（16=16）都对齐。
     // 加入状态未知（null）时尾块是 shrink，取值不影响视觉。
+    //
+    // 对方的**身份**是否存在（duo）：决定尾块挂「邀请」还是「重新邀请」（见
+    // [_duoPeerMemberId]）。身份在、通道全撤销 = 只能重邀回原身份。
+    final String? duoPeerId = _duoPeerMemberId;
     final pad = _peerJoined == false
         ? const EdgeInsets.fromLTRB(0, 0, 10, 0)
         : const EdgeInsets.fromLTRB(0, 0, 6, 0);
@@ -2658,11 +2699,14 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                             // 绿灯旁是上线时间、红灯旁是下线时间（老板 2026-09-26 设计）；
                             // **对方尚未加入**时灯变灰、右侧显示「待加入 / Waiting」——时间
                             // 对未加入的人没有意义，摆个"上次离线时间"反而误导（2026-09-26）
+                            // 判据是"身份还没有"（duoPeerId == null），不是"没有在用通道"：
+                            // 对方加入过、设备后来被撤销时身份还在（名字都显示出来了），
+                            // 这时显示下线时间 + 右侧「重新邀请」才符合事实（2026-12-12）。
                             _statusLine(
                               online: _peerOnline,
                               offlineColor: Colors.red,
                               sinceMs: _peerSinceMs,
-                              label: _peerJoined == false
+                              label: _peerJoined == false && duoPeerId == null
                                   ? l10n.memberPending
                                   : null,
                             ),
@@ -2677,48 +2721,64 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
               ),
             );
 
-    final Widget inviteLink = _peerJoined != false
-        ? const SizedBox.shrink()
-        : Material(
-            color: Colors.transparent,
-            shape: const StadiumBorder(), // 胶囊：随状态条高度自适应（写死 24 会变圆角矩形）
-            clipBehavior: Clip.antiAlias, // 让 ink 跟着圆角裁
-            child: InkWell(mouseCursor: SystemMouseCursors.click,
-              // 群聊一期（2026-10-03）：purpose 必传——这一块是"邀请对方来这个
-              // 秘境"，必须是 invite（开新身份）。漏传会退化成 attach（绑定
-              // 我自己的身份），对方拿去加入就变成"我"（2026-10-04 审查实测）。
-              onTap: () => _showInviteDialog(purpose: 'invite'),
-              // 与「我的」状态芯片同一档（那块也没有常驻底色）
-              hoverColor: Colors.black.withValues(alpha: 0.05),
-              highlightColor: Colors.black.withValues(alpha: 0.08),
-              // 键盘聚焦反馈（老板 2026-11-26）：Tab 停点清晰可见
-              overlayColor: WidgetStateProperty.resolveWith(
-                (states) => states.contains(WidgetState.focused)
-                    ? Colors.black.withValues(alpha: 0.08)
-                    : null,
-              ),
-              child: Padding(
-                // **不能共用左块的 `pad`**（那个是给头像定制的：左/上/下都是 0，
-                // 好让头像三面贴住胶囊内壁）。共用会让这里的左内边距变成 0——
-                // 按住时的底色紧贴着 "I"（老板 2026-09-26 实测）。
-                // 文字链接用左右**匀称**的留白，底色两边都留得出来。
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                // 背景高度取控件的统一值（32）而不是头像的 40：胶囊形是满高直边，
-                // 撑到 40 会直接贴住状态条的上下边缘（老板 2026-09-26 实测）
-                child: SizedBox(
-                  height: kStatusControlSize,
-                  child: Center(
-                    child: Text(l10n.chatPageInviteJoinLink,
-                        style: const TextStyle(
-                            fontSize: 12,
-                            // 链接蓝 = 品牌深蓝 #2271F7，与通道码弹窗里那条邀请链接
-                            // （本文件 `_showInviteDialog`）同一个蓝，语义同源。
-                            color: Color(0xFF2271F7))),
-                  ),
+    // 尾块里的**文字链接**（「邀请」/「重新邀请」共用一份外观）：常态无底色、
+    // 与「我的」状态芯片同一档 hover/highlight、左右**匀称**留白。
+    // ⚠️ **不能共用左块的 `pad`**（那个是给头像定制的：左/上/下都是 0，好让头像
+    // 三面贴住胶囊内壁）。共用会让这里的左内边距变成 0——按住时的底色紧贴着 "I"
+    // （老板 2026-09-26 实测）。背景高度取控件的统一值（32）而不是头像的 40：
+    // 胶囊形是满高直边，撑到 40 会直接贴住状态条的上下边缘（2026-09-26 实测）。
+    // 链接蓝 = 品牌深蓝 #2271F7，与通道码弹窗里那条邀请链接（_showInviteDialog）
+    // 同一个蓝，语义同源。
+    Widget statusLink(String label, VoidCallback onTap) => Material(
+          color: Colors.transparent,
+          shape: const StadiumBorder(), // 胶囊：随状态条高度自适应（写死 24 会变圆角矩形）
+          clipBehavior: Clip.antiAlias, // 让 ink 跟着圆角裁
+          child: InkWell(
+            mouseCursor: SystemMouseCursors.click,
+            onTap: onTap,
+            hoverColor: Colors.black.withValues(alpha: 0.05),
+            highlightColor: Colors.black.withValues(alpha: 0.08),
+            // 键盘聚焦反馈（老板 2026-11-26）：Tab 停点清晰可见
+            overlayColor: WidgetStateProperty.resolveWith(
+              (states) => states.contains(WidgetState.focused)
+                  ? Colors.black.withValues(alpha: 0.08)
+                  : null,
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: SizedBox(
+                height: kStatusControlSize,
+                child: Center(
+                  child: Text(label,
+                      style: const TextStyle(
+                          fontSize: 12, color: Color(0xFF2271F7))),
                 ),
               ),
             ),
-          );
+          ),
+        );
+
+    // 对方**还没加入**（身份都没有）→「邀请」（开新身份）。群聊一期（2026-10-03）：
+    // purpose 必传——这一块是"邀请对方来这个秘境"，必须是 invite。漏传会退化成
+    // attach（绑定我自己的身份），对方拿去加入就变成"我"（2026-10-04 审查实测）。
+    // 满了（_canInvite 关）也不挂：点下去只会被服务端挡回来（duo → DUO_FULL、
+    // group → SPACE_FULL），不如不给这个假入口。
+    final Widget inviteLink =
+        _peerJoined != false || duoPeerId != null || !_canInvite
+            ? const SizedBox.shrink()
+            : statusLink(
+                l10n.chatPageInviteJoinLink,
+                () => _showInviteDialog(purpose: 'invite'));
+
+    // 对方**身份还在、但没有一条在用通道**（设备丢了/被撤销过）→「重新邀请」：
+    // attach 回原身份（要共享口令），**不能**开新身份——duo 恒 2 人，invite 必被
+    // 服务端 409 DUO_FULL 挡回（2026-12-12 老板实测：状态条挂着「邀请」，点了报
+    // "这是双人秘境，不可添加成员"）。与「我的同伴」弹层那颗按钮同一动作。
+    final Widget reinviteLink =
+        duoPeerId == null || _peerJoined != false
+            ? const SizedBox.shrink()
+            : statusLink(l10n.chatPageMembersReinvite,
+                () => _reinviteMemberIdentity(duoPeerId, _peerName));
     // 「语音通话」：对方**已加入**才挂（未加入时这块位置让给「邀请加入」——
     // 两个互斥，见下面的 `trailing`）。与 invite 同口径：常态无底色、同一档
     // hover/highlight、同一个 `pad`、同一个 24 圆角；蓝色电话图标（品牌深蓝
@@ -2751,10 +2811,12 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
             )
         : const SizedBox.shrink();
 
-    // 芯片右侧挂一块：**未加入=邀请加入 / 已加入=语音通话**（老板 2026-09-26）。
-    // 对方加入状态未知（null）时两块都不挂——与 invite 原本的口径一致，
-    // 避免进页面先闪一下。
-    final Widget trailing = _peerJoined == false ? inviteLink : callButton;
+    // 芯片右侧挂一块（老板 2026-09-26）：**已加入=语音通话 / 从没加入=邀请 /
+    // 身份在但没通道=重新邀请**。对方加入状态未知（null）时都不挂——与 invite
+    // 原本的口径一致，避免进页面先闪一下。
+    final Widget trailing = _peerJoined == true
+        ? callButton
+        : (duoPeerId != null ? reinviteLink : inviteLink);
 
     // 芯片包 Flexible：本 Row 处于状态条 Flexible 的有界宽度里，非 flex 子项会被
     // Row 放到无界宽度 → 长名字不再被省略、冲出胶囊（长名字回归测试 2026-09-24）。
@@ -5211,24 +5273,23 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
   /// 加载我的头像（异步；未设置/失败 → 保持默认图标）。
   /// memberId 缺失时（重启路径）从本地持久化的 entrance→member 映射反查。
   /// 把"本空间对方是谁"（member_id）落进 per-space 资料，与 peerName 并列。
+  /// 切换秘境弹层的卡片靠它显示对方头像、区分"对方还没来"与"来了但没设头像"
+  /// （老板 2026-09-23 指出「卡片有对方名字却不知道对方是谁」）。
   ///
-  /// 为什么要在 `refreshEntranceMap()` 之后做：对方的 member_id 只在那份通道表映射里
-  /// 出现过（服务端 `GET /space` 的 `entranceId → memberId`，排掉自己就是对方），
-  /// 而映射只在内存 + 一张全局表里，**没有"按空间"的落点**。不落的话，切换秘境弹层的卡片
-  /// 就只能显示默认头像——明明有对方名字却不知道对方是谁（老板 2026-09-23 指出）。
+  /// 判据是**成员表**（`/space` 的 member_slots，除我之外那个身份），不是通道表：
+  /// 对方设备 unbind/被撤销后通道全没了，**身份还在**——那时卡片该照常显示他的
+  /// 头像和名字（要重邀他从卡片点进去就行），不该退回「待加入」（老板 2026-12-12：
+  /// "切秘境卡片也改成按身份判断"）。
   ///
-  /// 落两份结论：对方的 member_id（有的话）+ **对方是否已入网**（[savePeerPresence]）。
-  /// 后者让空间卡片能显示「待加入」——只有这里分得清"对方还没来"与"来了但没设头像"。
-  ///
-  /// best-effort，但**前提是通道表新鲜**：本方法只在 `refreshEntranceMap()` 成功之后调用，
-  /// 表非空才说明"排掉我之后没有别人"是确定结论；表为空（离线/还没拉过）时状态未知，
-  /// 直接返回、什么都不写（否则卡片会误报「待加入」）。
+  /// 成员表还没拉到（离线/首次启动前）时状态未定，直接返回、什么都不写——那会把
+  /// 上一次的结论误刷成「待加入」。
   Future<void> _persistPeerMemberId() async {
-    if (!_repo.hasEntranceMap) return;
+    final mine = _myMemberId;
+    if (_memberSlots.isEmpty || mine == null || mine.isEmpty) return;
     try {
       await AppLockService(widget.db ?? LocalDatabase.shared).savePeerPresence(
         spaceId: widget.spaceId,
-        peerMemberId: _repo.resolvePeerMemberId(),
+        peerMemberId: _firstOtherMemberId,
       );
     } catch (_) {
       // 落盘失败不影响聊天；下次刷新再试
