@@ -13536,7 +13536,7 @@ class _PreviewTranscribeSheetState extends State<_PreviewTranscribeSheet> {
     // 结果手指落到了新出现的 Apply 上。现在只切可点状态，位置/尺寸不变。
     final canApply = !_busy && _error == null && _text.isNotEmpty;
     final theme = Theme.of(context);
-    return SafeArea(
+    return SheetFrame(child: SafeArea(
       child: Padding(
         padding: const EdgeInsets.only(bottom: 16),
         child: Column(
@@ -13544,10 +13544,8 @@ class _PreviewTranscribeSheetState extends State<_PreviewTranscribeSheet> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             // 标题组（老板 2026-10-25）：标题**居中**，转写来源图标紧邻标题
-            // 右手（不再占最右——那里让给右上角关闭圆钮）；关闭圆钮用各弹层
-            // 同款 SheetCloseButton（老板 2026-10-24 式样：圆形淡灰底+关闭
-            // 图标），Stack 钉右上角、标题组仍居中（与阅后即焚/About 等
-            // 弹层同布局）。
+            // 右手；关闭圆钮由 SheetFrame 统一钉在弹层左上角贴弧边（2026-12-12
+            // 与其它弹层统一）。
             // 来源图标按当前 Mode 给（芯片=本机 / 云=远程）——预览态转写自
             // 2026-10-25 起与气泡消息同口径遵 Mode 路由（_transcribePreviewAudio），
             // 图标与真正执行的引擎一致（服务端未启用而回落本机的边缘情况有
@@ -13555,38 +13553,28 @@ class _PreviewTranscribeSheetState extends State<_PreviewTranscribeSheet> {
             // 引擎卡片（见 _voiceTranscriptSourceIcon）。
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 18, 16, 14),
-              child: Stack(
-                alignment: Alignment.center,
-                clipBehavior: Clip.none, // 关闭钮推到圆弧角不被裁（dawn 同款）
-                children: [
-                  Center(
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(l10n.voiceTranscriptSheetTitle,
-                            style: theme.textTheme.titleMedium),
-                        const SizedBox(width: 6),
-                        Tooltip(
-                          // 图标含义靠猜不如给文字：桌面悬浮显示「本机/远程」
-                          message: widget.engine == 'server'
-                              ? l10n.voiceTranscriptEngineServerShort
-                              : l10n.voiceTranscriptEngineLocalShort,
-                          child: Icon(
-                            widget.engine == 'server'
-                                ? Icons.cloud_outlined
-                                : Icons.memory,
-                            size: 18,
-                            color: Colors.grey,
-                          ),
-                        ),
-                      ],
+              child: Center(
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(l10n.voiceTranscriptSheetTitle,
+                        style: theme.textTheme.titleMedium),
+                    const SizedBox(width: 6),
+                    Tooltip(
+                      // 图标含义靠猜不如给文字：桌面悬浮显示「本机/远程」
+                      message: widget.engine == 'server'
+                          ? l10n.voiceTranscriptEngineServerShort
+                          : l10n.voiceTranscriptEngineLocalShort,
+                      child: Icon(
+                        widget.engine == 'server'
+                            ? Icons.cloud_outlined
+                            : Icons.memory,
+                        size: 18,
+                        color: Colors.grey,
+                      ),
                     ),
-                  ),
-                  Positioned(
-                    right: 0,
-                    child: SheetCloseButton(),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
             // 内容区：限高+滚动（长转写文本不炸屏）
@@ -13655,7 +13643,7 @@ class _PreviewTranscribeSheetState extends State<_PreviewTranscribeSheet> {
           ],
         ),
       ),
-    );
+    ));
   }
 }
 

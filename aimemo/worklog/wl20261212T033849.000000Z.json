@@ -1,0 +1,19 @@
+{
+  "utc": "20261212T033849.000000Z",
+  "time": "2026-12-12 11:38+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "语音转写弹层的关闭钮统一到左上角贴弧边",
+      "detail": [
+        "老板 2026-12-12 要求：语音转写弹层的关闭钮也要统一到左上角、贴边。此前它是唯一还留在右上角的（Positioned(right: 0)，12-11 那次没动它）。",
+        "改法：该弹层 build 也改走 SheetFrame(child: SafeArea(...))（上一条提交新增的包装，Stack = 整块内容 + Positioned(6,4) 关闭钮），标题行里的 Stack + Positioned(right:0) 删掉，只留 Center(标题组：标题 + 来源图标)。",
+        "位置与其它 12 处弹层完全一致：按钮盒距弹层左缘 6 / 顶缘 4（可视圆底 14/12）。注意这个弹层标题行上内边距是 18（其它是 14/4），不影响按钮定位——按钮挂在 SheetFrame 上，不再跟着标题行的 padding 走。",
+        "验证：flutter analyze 无 issue；chat_page_menu_test 48 例全过（含「语音转写弹层」两个用例）；已 LEVEL=1 热重载。"
+      ]
+    }
+  ]
+}
