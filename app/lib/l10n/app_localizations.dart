@@ -584,12 +584,6 @@ abstract class AppLocalizations {
   /// **'Startup failed — the local database may be damaged. Try reloading it, or clear all data, then quit and restart the app.'**
   String get startupInitFailed;
 
-  /// No description provided for @startupInitRetry.
-  ///
-  /// In en, this message translates to:
-  /// **'Reload data'**
-  String get startupInitRetry;
-
   /// Escape hatch on the startup-failure page: erase all local data and return to onboarding
   ///
   /// In en, this message translates to:

@@ -279,9 +279,6 @@ class AppLocalizationsZh extends AppLocalizations {
       '启动初始化失败，本地数据库可能已损坏。你可以试试重新加载数据库，或者清空数据库后关闭App并重启';
 
   @override
-  String get startupInitRetry => '重新加载';
-
-  @override
   String get startupInitClearData => '清空数据';
 
   @override

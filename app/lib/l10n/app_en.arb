@@ -172,7 +172,6 @@
     "description": "Friendly message when startup initialization (local database / server probe) fails — hides technical details (e.g. SqliteException), auto-retrying"
   },
   "startupInitFailed": "Startup failed — the local database may be damaged. Try reloading it, or clear all data, then quit and restart the app.",
-  "startupInitRetry": "Reload data",
   "startupInitClearData": "Clear data",
   "@startupInitClearData": {
     "description": "Escape hatch on the startup-failure page: erase all local data and return to onboarding"

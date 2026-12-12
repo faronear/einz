@@ -308,6 +308,14 @@ class _StartupGateState extends State<StartupGate> {
       if (!mounted) return;
       if (_retryCount < 4) {
         _retryCount++;
+        // 重试前**重建数据库连接**（老板 2026-12-11）：失败可能是连接本身
+        // wedged（句柄泄漏/竞态卡死）——光重跑查询救不回来，先 close 旧连接
+        // 再建新的（close 失败不阻塞：hardReset 同款尽力而为）。库文件真损坏
+        // 时重建也无用，耗尽后仍落到"清空数据"。
+        try {
+          await (widget.db ?? LocalDatabase.shared).close();
+        } catch (_) {}
+        LocalDatabase.resetShared();
         await Future<void>.delayed(const Duration(seconds: 1));
         if (mounted) _check();
       } else {
@@ -495,22 +503,14 @@ class _StartupGateState extends State<StartupGate> {
                     ),
                   ),
                   const SizedBox(height: 24),
+                  // 只剩「清空本机数据」一个出口（老板 2026-12-11）：瞬态失败
+                  // 已由 _check 的自动重试（含连接重建）消化，耗尽后剩下的
+                  // 只有库文件损坏——重试按钮无意义，删除。
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 32),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        FilledButton(
-                          onPressed: () {
-                            setState(() {
-                              _initError = null;
-                              _retryCount = 0;
-                            });
-                            _check();
-                          },
-                          child: Text(l10n.startupInitRetry),
-                        ),
-                        const SizedBox(width: 16),
                         // 逃生口（2026-09-24 老板同意）：迁移失败等会把 App 锁死
                         // 在启动页，给一个"清本机数据并重来"，免去手动删库文件。
                         FilledButton(

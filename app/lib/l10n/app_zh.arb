@@ -158,7 +158,6 @@
     "description": "启动初始化（本地数据库/服务器探测）异常时的友好提示，不展示技术细节（如 SqliteException），自动重试中"
   },
   "startupInitFailed": "启动初始化失败，本地数据库可能已损坏。你可以试试重新加载数据库，或者清空数据库后关闭App并重启",
-  "startupInitRetry": "重新加载",
   "startupInitClearData": "清空数据",
   "@startupInitClearData": {
     "description": "启动失败页的逃生口：清空本应用的全部数据"

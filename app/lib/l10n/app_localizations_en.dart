@@ -302,9 +302,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Startup failed — the local database may be damaged. Try reloading it, or clear all data, then quit and restart the app.';
 
   @override
-  String get startupInitRetry => 'Reload data';
-
-  @override
   String get startupInitClearData => 'Clear data';
 
   @override
