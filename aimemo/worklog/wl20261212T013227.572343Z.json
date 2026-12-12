@@ -1,0 +1,9 @@
+{ "utc": "20261212T013227.572343Z", "time": "2026-12-12 09:32+0800", "host": "doomship.local", "os": "Darwin", "user": "luk", "agent": "codebuddy",
+  "notes": [
+    { "brief": "复核审查余项：重试死代码 + 注入 db + l10n 注释", "detail": [
+      "main.dart：_retryAfterFailure 删除 showLoading 参数与 bool 返回值（唯一调用点传 true、返回值无人使用），改无参 Future<void>；doc 去掉同一 commit 已删除的「弹窗取消隐式重试」描述；按钮 onPressed 直接指向该方法",
+      "main.dart：_check 自动重连只 close LocalDatabase.shared，不再 close 注入的 widget.db——测试注入的可用库被 close 后紧随的 _check() 仍用已关闭实例；生产 widget.db==null 行为不变；清数据兜底处补注说明注入库正常不进硬重置路径",
+      "app/lib/l10n/app_localizations.dart：两处生成 doc 注释对齐 app_en.arb 的 fresh automatic restart 措辞（此前手改生成文件导致注释与 ARB 不一致）",
+      "验证：flutter analyze 无问题；flutter test test/startup_gate_test.dart 2/2 通过"
+    ] }
+  ] }

@@ -312,8 +312,10 @@ class _StartupGateState extends State<StartupGate> {
         // wedged（句柄泄漏/竞态卡死）——光重跑查询救不回来，先 close 旧连接
         // 再建新的（close 失败不阻塞：hardReset 同款尽力而为）。库文件真损坏
         // 时重建也无用，耗尽后仍落到"清空数据"。
+        // 只重建生产共享连接：测试注入的 widget.db 是可用库，若把它 close
+        // 掉，紧随其后的 _check() 仍会用这个已关闭的实例（2026-12-12 审查）。
         try {
-          await (widget.db ?? LocalDatabase.shared).close();
+          await LocalDatabase.shared.close();
         } catch (_) {}
         LocalDatabase.resetShared();
         await Future<void>.delayed(const Duration(seconds: 1));
@@ -400,23 +402,17 @@ class _StartupGateState extends State<StartupGate> {
     exit(0);
   }
 
-  /// 失败后的重试：重置计数 + 重建连接 + `_check()`。
-  ///
-  /// [showLoading]（老板 2026-12-11）：「试试手气」按钮点击 = true，先切
-  /// Logo 旋转加载态（用户点了按钮，需要看到"正在做事"的反馈）；弹窗取消
-  /// 的隐式重试 = false，界面停在原失败页不闪加载页。
-  /// 返回 `_check` 是否成功（`_initError` 被清掉）。
-  Future<bool> _retryAfterFailure({required bool showLoading}) async {
-    if (!mounted) return false;
+  /// 失败后的重试（「试试手气」按钮）：切 Logo 旋转加载态 → 重置计数 → 重连 + `_check()`。
+  /// （2026-12-12 审查复核：取消弹窗已是纯关闭，不再有隐式重试，故原
+  /// showLoading 开关与布尔返回值一并删除。）
+  Future<void> _retryAfterFailure() async {
+    if (!mounted) return;
     _retryCount = 0;
-    if (showLoading) {
-      setState(() {
-        _initError = null;
-        _hasLock = null; // 回到加载态：Logo 旋转页
-      });
-    }
+    setState(() {
+      _initError = null;
+      _hasLock = null; // 回到加载态：Logo 旋转页
+    });
     await _check();
-    return mounted && _initError == null && _hasLock != null;
   }
 
   /// 逃生口：清空本机全部本地数据并重来（启动失败页）。
@@ -467,6 +463,8 @@ class _StartupGateState extends State<StartupGate> {
     // 「试试手气」时发生，取消不该附带任何动作）
     if (ok != true || !mounted) return;
     final db = widget.db ?? LocalDatabase.shared;
+    // 注：测试注入的 widget.db 是可用库，正常不会走到下面的硬重置兜底；
+    // 该兜底（含 resetShared + SELECT 1 探活）针对生产共享连接（2026-12-12 审查）。
     try {
       await resetLocalData(db); // 库还能打开：清完可原地重来
     } catch (_) {
@@ -535,8 +533,7 @@ class _StartupGateState extends State<StartupGate> {
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         FilledButton(
-                          onPressed: () =>
-                              _retryAfterFailure(showLoading: true),
+                          onPressed: _retryAfterFailure,
                           child: Text(l10n.startupInitRetry),
                         ),
                         const SizedBox(width: 16),
