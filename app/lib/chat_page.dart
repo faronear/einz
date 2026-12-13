@@ -8576,15 +8576,21 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                       activeColor: accent,
                       inactiveColor: accent,
                     );
-                    // 布局同预览态（老板 2026-12-08）：不折行时波形垂直居中、
-                    // 提示叠加在波形上方贴顶；折行时改为上下分区，文字贴底。
+                    // 有提示时统一「波形贴顶、文字贴底」：单行/折行只改变波形
+                    // 高度，两边都不换边（老板 2026-12-13 定）。长按启动没有
+                    // 提示，波形居中（原样）。
                     return SizedBox(
                       height: _kVoiceCapsuleHeight,
-                      child: wrapped
+                      child: _voiceTapStarted
                           ? Stack(
                               children: [
                                 Align(
-                                    alignment: Alignment.topCenter, child: wave),
+                                  alignment: Alignment.topCenter,
+                                  child: Padding(
+                                    padding: const EdgeInsets.only(top: 2),
+                                    child: wave,
+                                  ),
+                                ),
                                 Align(
                                   alignment: Alignment.bottomCenter,
                                   child: Text(
@@ -8597,23 +8603,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                                 ),
                               ],
                             )
-                          : Stack(
-                              children: [
-                                Center(child: wave),
-                                // 长按启动的松手即停，无文字
-                                if (_voiceTapStarted)
-                                  Align(
-                                    alignment: Alignment.topCenter,
-                                    child: Text(
-                                      label,
-                                      textAlign: TextAlign.center,
-                                      maxLines: 2,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: style,
-                                    ),
-                                  ),
-                              ],
-                            ),
+                          : Center(child: wave),
                     );
                   }),
                 ),
@@ -8684,20 +8674,22 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                       activeColor: accent.shade700,
                       inactiveColor: accent.shade200,
                     );
-                    // 布局（老板 2026-10-26 收口）：不折行时 Stack 撑满胶囊内高，
-                    // 波形 Center 垂直居中、文字贴顶叠加；折行时上下分区、文字贴底。
+                    // 统一「波形贴顶、文字贴底」：单行/折行只改变波形高度，两边
+                    // 都不换边（老板 2026-12-13 定）；播放时文字淡出，波形位置
+                    // 不动，避免播放开始/结束跳一下。
                     return SizedBox(
                       height: _kVoiceCapsuleHeight,
                       child: Stack(
                         children: [
-                          if (wrapped)
-                            Align(alignment: Alignment.topCenter, child: wave)
-                          else
-                            Center(child: wave),
                           Align(
-                            alignment: wrapped
-                                ? Alignment.bottomCenter
-                                : Alignment.topCenter,
+                            alignment: Alignment.topCenter,
+                            child: Padding(
+                              padding: const EdgeInsets.only(top: 2),
+                              child: wave,
+                            ),
+                          ),
+                          Align(
+                            alignment: Alignment.bottomCenter,
                             child: IgnorePointer(
                               child: AnimatedOpacity(
                                 opacity: _previewPlaying ? 0 : 1,
@@ -8799,8 +8791,9 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
   }
 
   /// 转写中（老板 2026-12-13）：录音已结束、正在自动转文字。整条**不可点**
-  /// （无手势），左端进度圈替代停止图标，波形冻结在录音时的样子，顶部提示
-  /// 「正在转写…」、右端保留读秒；出结果自动把文字追加进输入框并回文字态。
+  /// （无手势），左端进度圈替代停止图标，波形冻结在录音时的样子，底部提示
+  /// 「正在转写…」（与录音/预览态同布局）、右端保留读秒；出结果自动把文字
+  /// 追加进输入框并回文字态。
   Widget _buildTranscribingBar() {
     final accent = _voiceAccent;
     final elapsed = _recordSeconds.toString().padLeft(2, '0');
@@ -8827,27 +8820,30 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                       height: _kVoiceCapsuleHeight,
                       child: Stack(
                         children: [
-                          Center(
-                            child: _VoiceWaveform(
-                              playing: false,
-                              durationSeconds: _recordSeconds,
-                              samples: _voiceSamples,
-                              slidingWindow: true,
-                              width: constraints.maxWidth,
-                              activeColor: accent.shade700,
-                              inactiveColor: accent.shade200,
+                          Align(
+                            alignment: Alignment.topCenter,
+                            child: Padding(
+                              padding: const EdgeInsets.only(top: 2),
+                              child: _VoiceWaveform(
+                                playing: false,
+                                durationSeconds: _recordSeconds,
+                                samples: _voiceSamples,
+                                slidingWindow: true,
+                                width: constraints.maxWidth,
+                                activeColor: accent.shade700,
+                                inactiveColor: accent.shade200,
+                              ),
                             ),
                           ),
                           Align(
-                            alignment: Alignment.topCenter,
+                            alignment: Alignment.bottomCenter,
                             child: Text(
                               AppLocalizations.of(context)!
                                   .chatPageTranscribing,
-                              style: TextStyle(
-                                color: accent.shade200,
-                                fontSize: 11,
-                                fontWeight: FontWeight.w600,
-                              ),
+                              textAlign: TextAlign.center,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: _voiceBarLabelStyle(accent),
                             ),
                           ),
                         ],
