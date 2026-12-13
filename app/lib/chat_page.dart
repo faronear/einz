@@ -8683,14 +8683,17 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
   /// 60s）。胶囊铺满整个可点区（左起合并图标右缘、右到盒右沿），可点范围一眼
   /// 可见——此前是裸文字，能点哪儿全靠猜。
   ///
-  /// 转写态（老板 2026-12-13）：文案换成「点按或长按开始转写」、左侧换成
-  /// 麦克风+文档的转写图标（[TranscribeIcon]），整条主题色转靛蓝。
+  /// 转写态（老板 2026-12-13）：文案换成「点按或长按开始转写」，左侧图标
+  /// 跟随**当前转写方式**（本机=芯片 [Icons.memory] / 服务端=云
+  /// [Icons.cloud_outlined]），整条主题色转靛蓝；说明文字在窄窗口自动换行。
   Widget _buildHintBar() {
     final accent = _voiceAccent;
     return Row(
       children: [
         Expanded(
           child: _voiceCapsule(
+            // 窄窗口时说明文字要能换行，左右留一点内距，别贴到胶囊圆边
+            padding: const EdgeInsets.symmetric(horizontal: 12),
             onTap: () => unawaited(_startVoice(tapStarted: true)),
             onLongPressStart: (_) => _startVoice(),
             onLongPressEnd: (_) => _stopVoice(),
@@ -8698,18 +8701,34 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  if (_transcribeMode)
-                    TranscribeIcon(color: accent, size: 18)
-                  else
-                    Icon(Icons.mic, size: 16, color: accent),
-                  const SizedBox(width: 6),
-                  Text(
+                  // 转写：用**当前转写方式**的图标（芯片=本机 / 云=远程，与设置
+                  // 弹层、气泡行内入口同口径，老板 2026-12-13）；录音：麦克风
+                  Icon(
                     _transcribeMode
-                        ? AppLocalizations.of(context)!
-                            .chatPageTapOrLongPressToTranscribe
-                        : AppLocalizations.of(context)!
-                            .chatPageLongPressToRecord,
-                    style: TextStyle(color: accent, fontSize: 13),
+                        ? (_voiceTranscriptEngine == 'server'
+                            ? Icons.cloud_outlined
+                            : Icons.memory)
+                        : Icons.mic,
+                    size: 16,
+                    color: accent,
+                  ),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Text(
+                      _transcribeMode
+                          ? AppLocalizations.of(context)!
+                              .chatPageTapOrLongPressToTranscribe
+                          : AppLocalizations.of(context)!
+                              .chatPageLongPressToRecord,
+                      textAlign: TextAlign.center,
+                      // 窗口宽度不足时自动换行（老板 2026-12-13：
+                      // Tap or long-press to / transcribe 会折成两行）；
+                      // 胶囊高固定 46，最多两行，再窄就省略，避免竖向溢出
+                      softWrap: true,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: accent, fontSize: 13, height: 1.2),
+                    ),
                   ),
                 ],
               ),
@@ -12067,8 +12086,9 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                       // 匀 4 给这里）
                       const SizedBox(width: 4),
                       // 输入盒（老板 2026-10-25）：麦克风/键盘入口合并成一枚图标，放盒内左侧，
-                      // 右侧是正式输入区（文字框/录音条）。点它=文字态 ↔ 语音态互换（只切模式、
-                      // 不开录）；录音中/预览态点它切回键盘，已录内容保留。
+                      // 右侧是正式输入区（文字框/录音条）。点它=文字→录音→转写三态循环
+                      // （老板 2026-12-13；只切模式、不开录）；录音中/预览态点它停录回键盘，
+                      // 已录内容保留。
                       Expanded(
                         // ListenableBuilder：文字态盒描边跟随焦点（未聚焦浅粉/聚焦天
                         // 蓝），即旧 TextField 自带的主题描边——图标入盒后改由输入盒
@@ -12105,11 +12125,10 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                                           _inputMode == _InputMode.transcribing
                                               ? null
                                               : _onVoiceEntryTap,
-                                      // 三态循环图标（老板 2026-12-13 追加转写）：右=当前模式
-                                      // （更大、压住左侧一小块），左=点按切过去的目标。
-                                      // 文字态右键盘/左麦；录音提示态右麦/左转写；转写提示态
-                                      // 右转写/左键盘。转写用麦克风+文档自制图标（TranscribeIcon，
-                                      // 与长按菜单「转写」同款），录音仍用 stock mic_none。
+                                      // 三态循环图标（老板 2026-12-13）：右=当前模式
+                                      // （更大、压住左侧一小块），左=键盘/麦的另一模式。
+                                      // 录音态图标保持原样（右麦/左键盘）；转写态右侧用
+                                      // 主菜单「语音转写」同款麦克风+文档图标（TranscribeIcon）。
                                       icon: SizedBox(
                                         width: 34,
                                         height: 24,
@@ -12125,21 +12144,13 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                                             alignment:
                                                 Alignment.centerLeft,
                                             children: [
-                                              // 左：切换目标（小）——文字态=麦；
-                                              // 录音提示态=转写；其余（转写提示/录音中/
-                                              // 预览/转写中）=键盘（点它回文字或停录）
+                                              // 左：小图标=另一模式（录音模式
+                                              // 保持原样，老板 2026-12-13 要求）——
+                                              // 文字态=麦，其余一律键盘
                                               if (_inputMode ==
                                                   _InputMode.text)
                                                 Icon(
                                                   Icons.mic_none,
-                                                  size: 18,
-                                                  color:
-                                                      _inputModeToggleColor(),
-                                                )
-                                              else if (_inputMode ==
-                                                      _InputMode.hint &&
-                                                  !_transcribeMode)
-                                                TranscribeIcon(
                                                   size: 18,
                                                   color:
                                                       _inputModeToggleColor(),

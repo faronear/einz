@@ -1,0 +1,17 @@
+{
+  "utc": "20261213T130242.766679Z",
+  "time": "2026-12-13 21:02+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    { "brief": "转写入口图标按老板验收意见调整", "detail": [
+      "转写态的切换图标：固定用主菜单「语音转写」同款 TranscribeIcon（麦克风+文档），大小 21/18 与既有图标槽一致。",
+      "录音态切换图标恢复原样（老板 2026-12-13 指出此前被改）：右麦/左键盘；不再把转写小图标塞进录音提示态的左侧。",
+      "「Tap or long-press to transcribe」前的图标改为**当前转写方式**：本机=Icons.memory（芯片）、服务端=Icons.cloud_outlined（云），与设置弹层及气泡行内入口同口径。",
+      "说明文字自动换行（老板 2026-12-13）：Text 套 Flexible + softWrap + textAlign.center + maxLines:2 + TextOverflow.ellipsis，胶囊内左右 padding 12；窗口窄时英文折成 Tap or long-press to / transcribe 两行，胶囊固定高 46 不溢出。",
+      "flutter analyze 无问题；本机仍无 einz 的 flutter run 实例（只有 dawnWallet），未热重载。"
+    ]}
+  ]
+}
