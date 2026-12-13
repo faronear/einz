@@ -178,7 +178,7 @@ bool _isLocalReadableFile(String path) {
 /// **三态之间循环**——文字 → 录音提示 → 转写提示 → 文字（老板 2026-12-13 追加
 /// 第三态）。录音中/预览态点击回文字态但**保留**已录内容，再点可直接回预览态用
 /// （或点 X 删除）。`hint`/`recording` 用 [_transcribeMode] 区分本次录入是「录音」
-/// 还是「录音后自动转写」：前者绿色、松手进预览；后者靛蓝色、松手立刻转写。
+/// 还是「录音后自动转写」：前者绿色、松手进预览；后者红色、松手立刻转写。
 enum _InputMode { text, hint, recording, preview, transcribing }
 
 /// 「通道列表」卡片间距（一卡占满整行后只剩纵向间距，老板 2026-10-11）。
@@ -463,7 +463,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
   Duration? _currentTickerInterval;
   _InputMode _inputMode = _InputMode.text; // 输入区模式（文字/提示/录音中/预览/转写中）
   /// 本次语音录入的目标（老板 2026-12-13）：false=录音消息（绿色，松手进预览）、
-  /// true=录音后自动转文字（靛蓝色，松手立刻转写）。只在 hint 态由入口图标
+  /// true=录音后自动转文字（红色，松手立刻转写）。只在 hint 态由入口图标
   /// 循环切换；每次从文字态进语音态都重置为 false，保证「文字→录音→转写→文字」
   /// 的循环顺序固定、图标下一步永远可预期。
   bool _transcribeMode = false;
@@ -7869,12 +7869,12 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
     }
   }
 
-  /// 本次语音录入的主题色：录音=青绿（原样）、转写=靛蓝（老板 2026-12-13
+  /// 本次语音录入的主题色：录音=青绿（原样）、转写=红色（老板 2026-12-13
   /// 要求与录音明显区分）。提示文案、波形、停止图标、读秒、盒底色都跟它走。
-  MaterialColor get _voiceAccent => _transcribeMode ? Colors.indigo : Colors.green;
+  MaterialColor get _voiceAccent => _transcribeMode ? Colors.red : Colors.green;
 
   /// 合并图标颜色：文字态=默认图标色，语音态=该次录入的主题色——录音青绿、
-  /// 转写靛蓝（[_voiceAccent]，老板 2026-12-13）。文字态仍是 onSurfaceVariant
+  /// 转写红色（[_voiceAccent]，老板 2026-12-13）。文字态仍是 onSurfaceVariant
   /// （与邻居 IconButton 默认色一致；fromSeed 的 primary 深蓝近黑曾与灰难分辨，
   /// 老板 2026-10-25）。
   Color _inputModeToggleColor() {
@@ -7902,7 +7902,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
     final Color background;
     if (_inputMode == _InputMode.recording ||
         _inputMode == _InputMode.transcribing) {
-      // 录音/转写中：旧录音条的浅底色，按本次录入主题色（录音绿/转写靛蓝）
+      // 录音/转写中：旧录音条的浅底色，按本次录入主题色（录音绿/转写红色）
       background = _voiceAccent.shade50;
     } else if (_inputMode == _InputMode.text) {
       // 白底（老板 2026-10-25）：默认 transparent 会透出页面淡粉背景，
@@ -8435,7 +8435,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
   /// 波形+读秒；预览态=播放键+波形（可试听/长按转写）+盒外关闭钮；转写中=
   /// 进度圈+冻结波形+「正在转写…」（整条不可点，老板 2026-12-13）。
   ///
-  /// 提示/录音/转写中三态按 [_voiceAccent] 换主题色（录音青绿、转写靛蓝）。
+  /// 提示/录音/转写中三态按 [_voiceAccent] 换主题色（录音青绿、转写红色）。
   ///
   /// 圆角盒/底色/描边由输入盒 Container 统一给出（见 [_inputBoxDecoration]），
   /// 合并图标也在盒内左侧原位；本方法只填盒内右侧，高度由外层 Positioned.fill
@@ -8498,7 +8498,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
   Widget _buildRecordingBar() {
     // 录音上限 60s：直接数秒（00 → 60），不必写成分秒（老板要求 2026-09-13）
     final elapsed = _recordSeconds.toString().padLeft(2, '0');
-    // 录音=青绿、转写=靛蓝（老板 2026-12-13）：停止图标/波形/读秒/提示同色
+    // 录音=青绿、转写=红色（老板 2026-12-13）：停止图标/波形/读秒/提示同色
     final accent = _voiceAccent;
     return Row(
       children: [
@@ -8582,7 +8582,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
   /// 预览态：播放胶囊（点=播放/停止、长按=即时转写）+ 盒外关闭钮。
   /// 关闭钮留在胶囊外——删除是破坏性操作，不该混进「点哪都播放」的范围。
   Widget _buildPreviewBar() {
-    // 转写失败/没识别到语音时会落到预览态（保留录音）：此时沿用靛蓝主题色
+    // 转写失败/没识别到语音时会落到预览态（保留录音）：此时沿用红色主题色
     final accent = _voiceAccent;
     return Row(
       children: [
@@ -8600,7 +8600,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                   child: Icon(
                     _previewPlaying ? Icons.stop_circle : Icons.play_circle,
                     size: 22,
-                    // 与本次录入同主题色（录音青绿/转写靛蓝，老板 2026-12-13）
+                    // 与本次录入同主题色（录音青绿/转写红色，老板 2026-12-13）
                     color: accent,
                   ),
                 ),
@@ -8685,7 +8685,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
   ///
   /// 转写态（老板 2026-12-13）：文案换成「点按或长按开始转写」，左侧图标
   /// 跟随**当前转写方式**（本机=芯片 [Icons.memory] / 服务端=云
-  /// [Icons.cloud_outlined]），整条主题色转靛蓝；说明文字在窄窗口自动换行。
+  /// [Icons.cloud_outlined]），整条主题色转红色；说明文字在窄窗口自动换行。
   Widget _buildHintBar() {
     final accent = _voiceAccent;
     return Row(
