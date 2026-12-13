@@ -1778,6 +1778,24 @@ abstract class AppLocalizations {
   /// **'Long press to text'**
   String get chatPageLongPressToTranscribe;
 
+  /// No description provided for @chatPageTapOrLongPressToTranscribe.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap or long-press to transcribe'**
+  String get chatPageTapOrLongPressToTranscribe;
+
+  /// No description provided for @chatPageTapToStopTranscribe.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to stop and transcribe'**
+  String get chatPageTapToStopTranscribe;
+
+  /// No description provided for @chatPageTranscribing.
+  ///
+  /// In en, this message translates to:
+  /// **'Transcribing…'**
+  String get chatPageTranscribing;
+
   /// No description provided for @chatPageInputHint.
   ///
   /// In en, this message translates to:

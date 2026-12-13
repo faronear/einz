@@ -981,6 +981,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get chatPageLongPressToTranscribe => '长按转文字';
 
   @override
+  String get chatPageTapOrLongPressToTranscribe => '点按或长按开始转写';
+
+  @override
+  String get chatPageTapToStopTranscribe => '点按结束并转写';
+
+  @override
+  String get chatPageTranscribing => '正在转写…';
+
+  @override
   String get chatPageInputHint => '输入消息…';
 
   @override

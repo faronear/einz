@@ -169,14 +169,17 @@ bool _isLocalReadableFile(String path) {
   }
 }
 
-/// 输入区模式：text=文字输入框；hint=提示态（录音条显示「长按开始录音」，入口
-/// 图标点击回文字态）；recording=按住录音中（波形实时）；preview=松手后预览态
-/// （试听/取消，发送复用右侧发送键）。
+/// 输入区模式：text=文字输入框；hint=提示态（录音条显示「点按/长按开始录音」，
+/// 入口图标点击切下一态）；recording=按住录音中（波形实时）；preview=松手后预览态
+/// （试听/取消，发送复用右侧发送键）；transcribing=转写态（录音已结束、正在自动
+/// 转文字，期间入口图标与录音条都不可再点，出结果后把文字追加进输入框）。
 ///
-/// 入口为输入盒内左侧**合并图标**（麦克风+文档，老板 2026-10-25）：点击=文字态 ↔
-/// 语音态互换——文字态进**提示态**（不自动开录，长按录音条才开始录）；录音中/预览态
-/// 点击回文字态但**保留**已录内容，再点可直接回预览态用（或点 X 删除）。
-enum _InputMode { text, hint, recording, preview }
+/// 入口为输入盒内左侧**合并图标**（麦克风+文档，老板 2026-10-25）：点击在
+/// **三态之间循环**——文字 → 录音提示 → 转写提示 → 文字（老板 2026-12-13 追加
+/// 第三态）。录音中/预览态点击回文字态但**保留**已录内容，再点可直接回预览态用
+/// （或点 X 删除）。`hint`/`recording` 用 [_transcribeMode] 区分本次录入是「录音」
+/// 还是「录音后自动转写」：前者绿色、松手进预览；后者靛蓝色、松手立刻转写。
+enum _InputMode { text, hint, recording, preview, transcribing }
 
 /// 「通道列表」卡片间距（一卡占满整行后只剩纵向间距，老板 2026-10-11）。
 const double _entranceCardSpacing = 12;
@@ -458,7 +461,12 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
 
   /// 当前 ticker 周期（用于判断是否需要按退避重设）。
   Duration? _currentTickerInterval;
-  _InputMode _inputMode = _InputMode.text; // 输入区模式（文字/提示/录音中/预览）
+  _InputMode _inputMode = _InputMode.text; // 输入区模式（文字/提示/录音中/预览/转写中）
+  /// 本次语音录入的目标（老板 2026-12-13）：false=录音消息（绿色，松手进预览）、
+  /// true=录音后自动转文字（靛蓝色，松手立刻转写）。只在 hint 态由入口图标
+  /// 循环切换；每次从文字态进语音态都重置为 false，保证「文字→录音→转写→文字」
+  /// 的循环顺序固定、图标下一步永远可预期。
+  bool _transcribeMode = false;
   // 表情面板展开中（输入栏内联，与键盘互斥：打开时收起键盘；输入框重新获焦时自动收起）
   bool _emojiPanelOpen = false;
   // 桌面端拖入文件的高亮浮层开关（desktop_drop 的 onDragEntered/Exited 驱动）
@@ -474,6 +482,9 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
   // 此后再松手没人会去停它——只能等 60s 上限自动停。用该标记让 _stopVoice 在
   // 「还没进录音态但正在启动」时也能执行取消，而不是被 inputMode 检查直接放过。
   bool _voiceStarting = false;
+  /// 停录进行中（recorder.stop 的 await 期间）：防止连点/切图标重入，把同一条
+  /// 录音停两次——转写模式下那会重复转写、同一段文字被追加两遍。
+  bool _voiceStopping = false;
   /// 本次录音是否由**单击**启动（false=长按启动）：录音中的停止提示文案据此切换。
   bool _voiceTapStarted = false;
   int _recordSeconds = 0;
@@ -6969,7 +6980,12 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
   void _openEmojiPanel() {
     // 录音中/预览态（有未发送录音）不打断——面板只服务文字输入
     if (_inputMode == _InputMode.recording || _inputMode == _InputMode.preview) return;
-    if (_inputMode == _InputMode.hint) setState(() => _inputMode = _InputMode.text);
+    if (_inputMode == _InputMode.hint) {
+      setState(() {
+        _transcribeMode = false;
+        _inputMode = _InputMode.text;
+      });
+    }
     _inputFocusNode.unfocus();
     setState(() => _emojiPanelOpen = true);
   }
@@ -7795,15 +7811,20 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
     );
   }
 
-  // ---------- 语音：点输入盒内合并图标切提示态 → 长按提示态录音条录音 → 松手预览（试听/取消）→ 发送 ----------
+  // ---------- 语音：点输入盒内合并图标循环 文字 → 录音提示 → 转写提示 → 文字；提示态录音条录音 → 松手预览（录音）或自动转写（转写） ----------
 
   /// 输入盒内合并图标（麦克风+文档，Vocie transcription 同款自制图标）点击：
-  /// 文字态 ↔ 语音态互换（老板 2026-10-25）：
-  /// - 文字态且无保留录音 → 进**提示态**（不自动开录；长按录音条才开始录）；
+  /// **三态循环**（老板 2026-12-13：原「文字 ↔ 语音」两态之外再追加转写）：
+  /// - 文字态且无保留录音 → 进**录音提示态**（不自动开录；点按/长按录音条才开始录）；
   /// - 文字态且有保留录音 → 直接回该录音的**预览态**（可直接用，见下方注释）；
-  /// - 录音中 → 停录并**保留**已录内容，回键盘（文字）态；
-  /// - 预览态 → 回键盘态，录音仍保留（再点本图标可直接用，或点 X 删除）。
+  /// - 录音提示态 → 切到**转写提示态**（同一条胶囊，文字/配色换成「转写」）；
+  /// - 转写提示态 → 回键盘（文字）态；
+  /// - 录音中 → 停录：录音模式保留内容回文字态；转写模式停录即自动转写；
+  /// - 预览态 → 回键盘态，录音仍保留（再点本图标可直接用，或点 X 删除）；
+  /// - 转写中 → 不响应（转写期间禁止再点，转写完成自动回文字态）。
   void _onVoiceEntryTap() {
+    // 转写中：入口禁用（按钮本身也置灰了，这里兜底）
+    if (_inputMode == _InputMode.transcribing) return;
     // 首次录音的授权弹窗等待期间再点 = 作废本次启动（等价于旧的松手，
     // 见 _startVoice / _stopVoice 里 _voiceStarting 的处理）
     if (_voiceStarting) {
@@ -7817,28 +7838,48 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
         // 波形冻结、可试听/发送/X 删除——不用重新录（老板 2026-10-25）
         setState(() => _inputMode = _InputMode.preview);
       } else {
-        setState(() => _inputMode = _InputMode.hint);
+        // 从文字态进入固定从「录音」开始，循环顺序稳定
+        setState(() {
+          _transcribeMode = false;
+          _inputMode = _InputMode.hint;
+        });
       }
     } else if (_inputMode == _InputMode.hint) {
-      setState(() => _inputMode = _InputMode.text);
+      if (!_transcribeMode) {
+        // 录音提示 → 转写提示（同一个胶囊只换文案/配色/图标）
+        setState(() => _transcribeMode = true);
+      } else {
+        // 转写提示 → 键盘
+        setState(() {
+          _transcribeMode = false;
+          _inputMode = _InputMode.text;
+        });
+      }
     } else if (_inputMode == _InputMode.recording) {
-      // 录音中切回键盘：停录但保留内容
-      unawaited(_stopVoice(backToTextInput: true));
+      if (_transcribeMode) {
+        // 转写录音：停录即转写（与点胶囊等价，不保留预览）
+        unawaited(_stopVoice());
+      } else {
+        // 录音中切回键盘：停录但保留内容
+        unawaited(_stopVoice(backToTextInput: true));
+      }
     } else if (_inputMode == _InputMode.preview) {
       // 预览态切回键盘：录音保留（再点本图标可直接用）；X 键才删除回提示态
       setState(() => _inputMode = _InputMode.text);
     }
   }
 
-  /// 合并图标颜色：**两态**（老板 2026-10-26：不再用青绿提示「语音模式里还
-  /// 留着一条录音」）——文字态=默认图标色，语音态（提示/录音中/预览）=标准青绿。
-  ///
-  /// 保留提示原先用 colorScheme.primary——fromSeed 派生的深蓝近黑，与默认灰
-  /// 难分辨（老板 2026-10-25）；随后老板要求提示态图标与「长按开始录音」文字
-  /// 一并统一青绿，即整个语音态都是标准青绿。
+  /// 本次语音录入的主题色：录音=青绿（原样）、转写=靛蓝（老板 2026-12-13
+  /// 要求与录音明显区分）。提示文案、波形、停止图标、读秒、盒底色都跟它走。
+  MaterialColor get _voiceAccent => _transcribeMode ? Colors.indigo : Colors.green;
+
+  /// 合并图标颜色：文字态=默认图标色，语音态=该次录入的主题色——录音青绿、
+  /// 转写靛蓝（[_voiceAccent]，老板 2026-12-13）。文字态仍是 onSurfaceVariant
+  /// （与邻居 IconButton 默认色一致；fromSeed 的 primary 深蓝近黑曾与灰难分辨，
+  /// 老板 2026-10-25）。
   Color _inputModeToggleColor() {
     if (_inputMode != _InputMode.text) {
-      return Colors.green;
+      return _voiceAccent;
     }
     return Theme.of(context).colorScheme.onSurfaceVariant; // 与邻居 IconButton 默认色一致
   }
@@ -7859,8 +7900,10 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
         ? Border.all(color: side.borderSide.color, width: side.borderSide.width)
         : null;
     final Color background;
-    if (_inputMode == _InputMode.recording) {
-      background = Colors.green.shade50; // 录音中：旧录音条的绿底
+    if (_inputMode == _InputMode.recording ||
+        _inputMode == _InputMode.transcribing) {
+      // 录音/转写中：旧录音条的浅底色，按本次录入主题色（录音绿/转写靛蓝）
+      background = _voiceAccent.shade50;
     } else if (_inputMode == _InputMode.text) {
       // 白底（老板 2026-10-25）：默认 transparent 会透出页面淡粉背景，
       // 与语音态录音条的底色观感不一致
@@ -7884,7 +7927,9 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
     // 避免误触从头重录、冲掉刚录好的那条。只有播放键、X、发送键和合并图标可点；
     // 点 X（_cancelVoice）回到等待录音的提示态，就又能长按开录了
     // （老板要求 2026-09-13）。
-    if (_inputMode == _InputMode.recording || _inputMode == _InputMode.preview) {
+    if (_inputMode == _InputMode.recording ||
+        _inputMode == _InputMode.preview ||
+        _inputMode == _InputMode.transcribing) {
       return;
     }
     // 录音时收起键盘（输入框被录音条覆盖，键盘占屏无意义）
@@ -8009,14 +8054,30 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
   /// 松手 / 点合并图标 / 60s 到点：停录音 → 文件有效进预览态（不自动发送）；
   /// [backToTextInput]=true（录音中点合并图标切回键盘）→ 回文字态但**保留**录音
   /// 内容，之后点合并图标可直接回预览态用；空录音直接取消回输入框。
+  ///
+  /// **转写模式**（[_transcribeMode]）例外：停录不进预览，直接进
+  /// [_InputMode.transcribing] 并自动转写，结果追加进输入框（老板 2026-12-13）；
+  /// 此态忽略 [backToTextInput]——已经说出口的内容不该因为切键盘被丢掉。
   Future<void> _stopVoice({bool backToTextInput = false}) async {
+    // 停录重入（recorder.stop 的 await 期间又点了一次）：直接返回，见
+    // [_voiceStopping]。转写模式下重入会重复转写并追加两遍文字。
+    if (_voiceStopping) return;
+    // 录音尚未真正开始（首次授权弹窗期间已松手/又点了入口）：只标记
+    // 「本次启动作废」，_startVoice 在 recorder.start() 完成后看到标记
+    // 会自行停掉并丢弃。
     if (_inputMode != _InputMode.recording) {
-      // 录音尚未真正开始（首次授权弹窗期间已松手/又点了入口）：只标记
-      // 「本次启动作废」，_startVoice 在 recorder.start() 完成后看到标记
-      // 会自行停掉并丢弃。
       _voiceStarting = false;
       return;
     }
+    _voiceStopping = true;
+    try {
+      await _stopVoiceNow(backToTextInput: backToTextInput);
+    } finally {
+      _voiceStopping = false;
+    }
+  }
+
+  Future<void> _stopVoiceNow({bool backToTextInput = false}) async {
     final path = _recordingPath;
     _recordTimer?.cancel();
     _recordTimer = null;
@@ -8043,6 +8104,13 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
       if (!mounted) return;
       // 空录音（权限被系统拒后仍可能走到这里）不再静默回文字态，给明确反馈
       if (!ok) _notice(context, AppLocalizations.of(context)!.chatPageVoiceEmpty);
+      if (ok && _transcribeMode && path != null) {
+        // 转写：停录后不弹预览，直接进「正在转写」态并自动出文字（老板
+        // 2026-12-13）。转写期间入口与录音条都不响应，出结果自动回文字态。
+        setState(() => _inputMode = _InputMode.transcribing);
+        unawaited(_autoTranscribeRecording(path));
+        return;
+      }
       setState(() {
         _inputMode = ok
             ? (backToTextInput ? _InputMode.text : _InputMode.preview)
@@ -8057,6 +8125,79 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
       });
       _notice(context, AppLocalizations.of(context)!.chatPageVoiceFailed('$e'));
     }
+  }
+
+  /// 转写模式的收尾（老板 2026-12-13）：录音停稳后按当前**转写方式**
+  /// （[_voiceTranscriptEngine]）出文字，trim 后追加到输入框末尾（合并口径同
+  /// [_applyPreviewTranscript]），自动切回文字态。
+  ///
+  /// 失败/没识别到语音：保留录音进**预览态**（可试听、直接发送语音、或长按波形
+  /// 重试转写）并出通知条——刚说出口的内容不该因一次转写失败就丢掉。
+  /// 转写期间入口图标/录音条均已禁点，[cancelled] 只会在页面卸载或状态被外部
+  /// 改走时触发（让 isolate 里的转写尽早收手）。
+  Future<void> _autoTranscribeRecording(String path) async {
+    final l10n = AppLocalizations.of(context)!;
+    bool stillTranscribing() =>
+        mounted &&
+        _inputMode == _InputMode.transcribing &&
+        _recordingPath == path;
+    // 本地方式先备模型（与预览态长按转写同口径）；服务端方式不需要本机模型，
+    // 未启用时执行器按既定语义回落本地、现场备（那种路径的取消在下面按
+    // 'cancelled' 静默处理）。安装被用户取消不算失败：不报错，保留录音进预览。
+    if (_voiceTranscriptEngine != 'server') {
+      try {
+        if (!await VoiceTranscriptModel.isReady()) {
+          final prep = await _prepareVoiceModel();
+          if (!mounted || !stillTranscribing()) return;
+          if (!prep.ok) {
+            if (prep.error != null) {
+              _notice(context, l10n.voiceTranscriptPrepareFailed(prep.error!));
+            }
+            setState(() => _inputMode = _InputMode.preview);
+            return;
+          }
+        }
+      } catch (e) {
+        if (!mounted || !stillTranscribing()) return;
+        _notice(context, l10n.voiceTranscriptPrepareFailed('$e'));
+        setState(() => _inputMode = _InputMode.preview);
+        return;
+      }
+    }
+    String error = '';
+    try {
+      final (text, _) = await _transcribePreviewAudio(
+        path,
+        cancelled: () => !stillTranscribing(),
+      );
+      if (!mounted || !stillTranscribing()) return;
+      final trimmed = text.trim();
+      if (trimmed.isEmpty) {
+        // 静音/没听清：与气泡转写同文案（voiceTranscriptNoText）
+        _notice(context, l10n.voiceTranscriptNoText);
+        setState(() => _inputMode = _InputMode.preview);
+        return;
+      }
+      // 追加文字后回文字态即可——不主动抢焦点（与全 app「移动端不弹键盘」
+      // 口径一致，老板 2026-10-12；要改/发送自己点输入框或发送键）
+      await _applyPreviewTranscript(trimmed);
+      return;
+    } on StateError catch (e) {
+      // 服务端未启用→回落本地时现场备模型，用户取消会以 'cancelled' 抛出
+      // （见 [_transcribePreviewAudio] / _prepareVoiceModel 约定）：不是失败。
+      if (e.message == 'cancelled') {
+        if (stillTranscribing()) {
+          setState(() => _inputMode = _InputMode.preview);
+        }
+        return;
+      }
+      error = e.message;
+    } catch (e) {
+      error = '$e';
+    }
+    if (!mounted || !stillTranscribing()) return;
+    _notice(context, l10n.voiceTranscriptFailed(error));
+    setState(() => _inputMode = _InputMode.preview);
   }
 
   /// 预览态发送（右侧发送键）：加密上传（type=voice）→ 恢复文字输入框。
@@ -8252,6 +8393,8 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
     final path = _recordingPath;
     setState(() {
       _inputMode = _InputMode.text;
+      // 回到文字态即结束本次语音流程：下一次点入口图标从「录音」重新开始
+      _transcribeMode = false;
       _recordingPath = null;
       _recordSeconds = 0;
       _voiceSamples.clear();
@@ -8287,9 +8430,12 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
     }
   }
 
-  /// 语音态输入区**内容**：三态共用同一套白胶囊外壳（[_voiceCapsule]），只是
-  /// 填的东西不同——提示态=「点按或长按开始录音」；录音中=停止提示+实时波形+
-  /// 读秒；预览态=播放键+波形（可试听/长按转写）+盒外关闭钮。
+  /// 语音态输入区**内容**：四态共用同一套白胶囊外壳（[_voiceCapsule]），只是
+  /// 填的东西不同——提示态=「点按或长按开始录音/转写」；录音中=停止提示+实时
+  /// 波形+读秒；预览态=播放键+波形（可试听/长按转写）+盒外关闭钮；转写中=
+  /// 进度圈+冻结波形+「正在转写…」（整条不可点，老板 2026-12-13）。
+  ///
+  /// 提示/录音/转写中三态按 [_voiceAccent] 换主题色（录音青绿、转写靛蓝）。
   ///
   /// 圆角盒/底色/描边由输入盒 Container 统一给出（见 [_inputBoxDecoration]），
   /// 合并图标也在盒内左侧原位；本方法只填盒内右侧，高度由外层 Positioned.fill
@@ -8300,6 +8446,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
   Widget _buildVoiceBarContent() {
     if (_inputMode == _InputMode.recording) return _buildRecordingBar();
     if (_inputMode == _InputMode.preview) return _buildPreviewBar();
+    if (_inputMode == _InputMode.transcribing) return _buildTranscribingBar();
     return _buildHintBar();
   }
 
@@ -8351,6 +8498,8 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
   Widget _buildRecordingBar() {
     // 录音上限 60s：直接数秒（00 → 60），不必写成分秒（老板要求 2026-09-13）
     final elapsed = _recordSeconds.toString().padLeft(2, '0');
+    // 录音=青绿、转写=靛蓝（老板 2026-12-13）：停止图标/波形/读秒/提示同色
+    final accent = _voiceAccent;
     return Row(
       children: [
         Expanded(
@@ -8363,11 +8512,11 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
               children: [
                 // 停止图标只是提示：整条都能点停，故不挂 onPressed——内层挂
                 // InkWell 会赢手势竞技场，把胶囊的按压变色顶成圆形水波纹
-                // （与预览态播放图标同一处理）。绿色与播放/停止图标同族，
+                // （与预览态播放图标同一处理）。主题色与播放/停止图标同族，
                 // 区别于预览态的灰色删除钮 X。
-                const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 6),
-                  child: Icon(Icons.stop_circle, size: 22, color: Colors.green),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  child: Icon(Icons.stop_circle, size: 22, color: accent),
                 ),
                 Expanded(
                   child: LayoutBuilder(builder: (context, constraints) {
@@ -8385,8 +8534,8 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                               samples: _voiceSamples,
                               slidingWindow: true,
                               width: constraints.maxWidth,
-                              activeColor: Colors.green,
-                              inactiveColor: Colors.green,
+                              activeColor: accent,
+                              inactiveColor: accent,
                             ),
                           ),
                           // 单击启动（不会因松手结束）：显式提示「点按结束录音」，
@@ -8396,11 +8545,16 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                             Align(
                               alignment: Alignment.topCenter,
                               child: Text(
-                                AppLocalizations.of(context)!
-                                    .chatPageTapToStopRecord,
+                                // 单击启动（不会因松手结束）：录音「点按结束录音」；
+                                // 转写「点按结束并转写」（松手不会停，得点一下）
+                                _transcribeMode
+                                    ? AppLocalizations.of(context)!
+                                        .chatPageTapToStopTranscribe
+                                    : AppLocalizations.of(context)!
+                                        .chatPageTapToStopRecord,
                                 style: TextStyle(
-                                  // 淡青绿=波形未播静态同款 shade200（同「长按转文字」）
-                                  color: Colors.green.shade200,
+                                  // 淡色=波形未播静态同款 shade200（同「长按转文字」）
+                                  color: accent.shade200,
                                   fontSize: 11,
                                   fontWeight: FontWeight.w600,
                                 ),
@@ -8413,8 +8567,8 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                 ),
                 const SizedBox(width: 10),
                 Text(elapsed,
-                    style: const TextStyle(
-                        color: Colors.green,
+                    style: TextStyle(
+                        color: accent,
                         fontSize: 13,
                         fontWeight: FontWeight.w600)),
               ],
@@ -8428,6 +8582,8 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
   /// 预览态：播放胶囊（点=播放/停止、长按=即时转写）+ 盒外关闭钮。
   /// 关闭钮留在胶囊外——删除是破坏性操作，不该混进「点哪都播放」的范围。
   Widget _buildPreviewBar() {
+    // 转写失败/没识别到语音时会落到预览态（保留录音）：此时沿用靛蓝主题色
+    final accent = _voiceAccent;
     return Row(
       children: [
         Expanded(
@@ -8444,8 +8600,8 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                   child: Icon(
                     _previewPlaying ? Icons.stop_circle : Icons.play_circle,
                     size: 22,
-                    // 青绿=录音同款色（老板 2026-10-25）
-                    color: Colors.green,
+                    // 与本次录入同主题色（录音青绿/转写靛蓝，老板 2026-12-13）
+                    color: accent,
                   ),
                 ),
                 Expanded(
@@ -8474,8 +8630,8 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                               durationSeconds: _recordSeconds,
                               samples: _voiceSamples,
                               width: constraints.maxWidth,
-                              activeColor: Colors.green.shade700,
-                              inactiveColor: Colors.green.shade200,
+                              activeColor: accent.shade700,
+                              inactiveColor: accent.shade200,
                             ),
                           ),
                           Align(
@@ -8489,8 +8645,8 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                                   AppLocalizations.of(context)!
                                       .chatPageLongPressToTranscribe,
                                   style: TextStyle(
-                                    // 淡青绿=波形未播静态同款 shade200
-                                    color: Colors.green.shade200,
+                                    // 淡色=波形未播静态同款 shade200
+                                    color: accent.shade200,
                                     fontSize: 11,
                                     fontWeight: FontWeight.w600,
                                   ),
@@ -8523,10 +8679,14 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
     );
   }
 
-  /// 提示态：白胶囊 + 「点按或长按开始录音」（点按即开录，不必按住最长 60s）。
-  /// 胶囊铺满整个可点区（左起合并图标右缘、右到盒右沿），可点范围一眼可见
-  /// ——此前是裸文字，能点哪儿全靠猜。
+  /// 提示态：白胶囊 + 「点按或长按开始录音 / 转写」（点按即开录，不必按住最长
+  /// 60s）。胶囊铺满整个可点区（左起合并图标右缘、右到盒右沿），可点范围一眼
+  /// 可见——此前是裸文字，能点哪儿全靠猜。
+  ///
+  /// 转写态（老板 2026-12-13）：文案换成「点按或长按开始转写」、左侧换成
+  /// 麦克风+文档的转写图标（[TranscribeIcon]），整条主题色转靛蓝。
   Widget _buildHintBar() {
+    final accent = _voiceAccent;
     return Row(
       children: [
         Expanded(
@@ -8538,14 +8698,92 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.mic, size: 16, color: Colors.green),
+                  if (_transcribeMode)
+                    TranscribeIcon(color: accent, size: 18)
+                  else
+                    Icon(Icons.mic, size: 16, color: accent),
                   const SizedBox(width: 6),
                   Text(
-                    AppLocalizations.of(context)!.chatPageLongPressToRecord,
-                    style: const TextStyle(color: Colors.green, fontSize: 13),
+                    _transcribeMode
+                        ? AppLocalizations.of(context)!
+                            .chatPageTapOrLongPressToTranscribe
+                        : AppLocalizations.of(context)!
+                            .chatPageLongPressToRecord,
+                    style: TextStyle(color: accent, fontSize: 13),
                   ),
                 ],
               ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// 转写中（老板 2026-12-13）：录音已结束、正在自动转文字。整条**不可点**
+  /// （无手势），左端进度圈替代停止图标，波形冻结在录音时的样子，顶部提示
+  /// 「正在转写…」、右端保留读秒；出结果自动把文字追加进输入框并回文字态。
+  Widget _buildTranscribingBar() {
+    final accent = _voiceAccent;
+    final elapsed = _recordSeconds.toString().padLeft(2, '0');
+    return Row(
+      children: [
+        Expanded(
+          child: _voiceCapsule(
+            padding: const EdgeInsets.only(left: 6, right: 14),
+            child: Row(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  child: SizedBox.square(
+                    dimension: 18,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: accent,
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: LayoutBuilder(builder: (context, constraints) {
+                    return SizedBox(
+                      height: _kVoiceCapsuleHeight,
+                      child: Stack(
+                        children: [
+                          Center(
+                            child: _VoiceWaveform(
+                              playing: false,
+                              durationSeconds: _recordSeconds,
+                              samples: _voiceSamples,
+                              slidingWindow: true,
+                              width: constraints.maxWidth,
+                              activeColor: accent.shade700,
+                              inactiveColor: accent.shade200,
+                            ),
+                          ),
+                          Align(
+                            alignment: Alignment.topCenter,
+                            child: Text(
+                              AppLocalizations.of(context)!
+                                  .chatPageTranscribing,
+                              style: TextStyle(
+                                color: accent.shade200,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  }),
+                ),
+                const SizedBox(width: 10),
+                Text(elapsed,
+                    style: TextStyle(
+                        color: accent,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600)),
+              ],
             ),
           ),
         ),
@@ -11861,9 +12099,17 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                                       // ClipRRect 裁成椭圆（老板 2026-10-25）
                                       splashRadius:
                                           _kInputModeToggleSize / 2,
-                                      onPressed: _onVoiceEntryTap,
-                                      // 麦+键盘并排（老板 2026-10-25）：右=当前输入模式（更大、压住左侧一小
-                                      // 块），左=点按切过去的目标；两枚 stock 图标排在 48 圆形热区内。
+                                      // 转写中禁用入口（老板 2026-12-13：转写期间禁止
+                                      // 再点按钮）——图标保持转写主题色，只是不响应。
+                                      onPressed:
+                                          _inputMode == _InputMode.transcribing
+                                              ? null
+                                              : _onVoiceEntryTap,
+                                      // 三态循环图标（老板 2026-12-13 追加转写）：右=当前模式
+                                      // （更大、压住左侧一小块），左=点按切过去的目标。
+                                      // 文字态右键盘/左麦；录音提示态右麦/左转写；转写提示态
+                                      // 右转写/左键盘。转写用麦克风+文档自制图标（TranscribeIcon，
+                                      // 与长按菜单「转写」同款），录音仍用 stock mic_none。
                                       icon: SizedBox(
                                         width: 34,
                                         height: 24,
@@ -11879,30 +12125,57 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                                             alignment:
                                                 Alignment.centerLeft,
                                             children: [
-                                              // 左：切换目标（小）
-                                              Icon(
-                                                _inputMode ==
-                                                        _InputMode.text
-                                                    ? Icons.mic_none
-                                                    : Icons
-                                                        .keyboard_alt_outlined,
-                                                size: 18,
-                                                color:
-                                                    _inputModeToggleColor(),
-                                              ),
-                                              // 右：当前主力（大，压住左元素一小块）
-                                              Positioned(
-                                                left: 12,
-                                                child: Icon(
-                                                  _inputMode ==
-                                                          _InputMode.text
-                                                      ? Icons
-                                                          .keyboard_alt_outlined
-                                                      : Icons.mic_none,
-                                                  size: 21,
+                                              // 左：切换目标（小）——文字态=麦；
+                                              // 录音提示态=转写；其余（转写提示/录音中/
+                                              // 预览/转写中）=键盘（点它回文字或停录）
+                                              if (_inputMode ==
+                                                  _InputMode.text)
+                                                Icon(
+                                                  Icons.mic_none,
+                                                  size: 18,
+                                                  color:
+                                                      _inputModeToggleColor(),
+                                                )
+                                              else if (_inputMode ==
+                                                      _InputMode.hint &&
+                                                  !_transcribeMode)
+                                                TranscribeIcon(
+                                                  size: 18,
+                                                  color:
+                                                      _inputModeToggleColor(),
+                                                )
+                                              else
+                                                Icon(
+                                                  Icons
+                                                      .keyboard_alt_outlined,
+                                                  size: 18,
                                                   color:
                                                       _inputModeToggleColor(),
                                                 ),
+                                              // 右：当前主力（大，压住左元素一小块）
+                                              Positioned(
+                                                left: 12,
+                                                child: _inputMode ==
+                                                        _InputMode.text
+                                                    ? Icon(
+                                                        Icons
+                                                            .keyboard_alt_outlined,
+                                                        size: 21,
+                                                        color:
+                                                            _inputModeToggleColor(),
+                                                      )
+                                                    : _transcribeMode
+                                                        ? TranscribeIcon(
+                                                            size: 21,
+                                                            color:
+                                                                _inputModeToggleColor(),
+                                                          )
+                                                        : Icon(
+                                                            Icons.mic_none,
+                                                            size: 21,
+                                                            color:
+                                                                _inputModeToggleColor(),
+                                                          ),
                                               ),
                                             ],
                                           ),

@@ -1,0 +1,22 @@
+{
+  "utc": "20261213T121000.706589Z",
+  "time": "2026-12-13 20:10+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    { "brief": "输入条第三态：录音转写", "detail": [
+      "入口合并图标改为三态循环：文字 → 录音提示 → 转写提示 → 文字（老板 2026-12-13 要求）。从文字态进入固定先到录音，循环顺序稳定。",
+      "转写提示态复用同一条白胶囊：标签 Tap or long-press to transcribe / 点按或长按开始转写，左侧用 TranscribeIcon（麦+文档），整条主题色改靛蓝（Colors.indigo）与录音的青绿区分；输入盒底色 shade50 同步。",
+      "录音/转写共用 _buildRecordingBar：单击开始再点结束、长按开始松手结束，实时波形；转写录音中停止提示为 Tap to stop and transcribe。",
+      "转写录音停录后不进预览，直接进入新增 _InputMode.transcribing：进度圈 + 冻结波形 + 正在转写… + 读秒，整条不可点、入口 IconButton onPressed=null；出结果自动 append 进输入框（与已有文字空格分隔）并回文字态。",
+      "失败/无语音保留录音进预览态并出通知条（可试听/发语音/长按波形重试转写）——刚说出的内容不因一次转写失败丢失。",
+      "转写链路复用 _transcribePreviewAudio（server/local 路由）；本地方式停录后先 _prepareVoiceModel，用户取消模型安装按 cancelled 静默处理。",
+      "新增 _voiceStopping 防停录重入（recorder.stop 的 await 期间连点会重复转写、同一段文字追加两遍）。",
+      "l10n 新增 chatPageTapOrLongPressToTranscribe / chatPageTapToStopTranscribe / chatPageTranscribing（中英），已跑 flutter gen-l10n。"
+    ]},
+    { "brief": "验证", "detail": "flutter analyze 无问题；本机当前没有跑 einz 的 flutter run（只有 dawnWallet 的实例），按老板规则未自行构建，热重载留给老板验收。" },
+    { "brief": "环境修复", "detail": "本机 pub-cache 有 12 个平台插件目录为空（Seafile 同步缺内容）：gal/flutter_webrtc/mobile_scanner/open_filex/pasteboard/video_thumbnail/wakelock_plus/audioplayers_darwin/file_picker_darwin/image_picker_ios/record_ios/video_player_avfoundation；先用 mv 挪走空目录再 dart pub cache add 对应版本补齐（audioplayers_darwin/record_ios 本身无 lib，属正常），随后 flutter analyze 通过。" }
+  ]
+}
