@@ -1775,7 +1775,7 @@ abstract class AppLocalizations {
   /// No description provided for @chatPageLongPressToTranscribe.
   ///
   /// In en, this message translates to:
-  /// **'Long press to text'**
+  /// **'Tap to play & long-press to text'**
   String get chatPageLongPressToTranscribe;
 
   /// No description provided for @chatPageTapOrLongPressToTranscribe.

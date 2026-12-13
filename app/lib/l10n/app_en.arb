@@ -634,7 +634,7 @@
   "chatPageVoiceEmpty": "Recording was empty and was discarded.",
   "chatPageLongPressToRecord": "Tap or long-press to record",
   "chatPageTapToStopRecord": "Tap to stop recording",
-  "chatPageLongPressToTranscribe": "Long press to text",
+  "chatPageLongPressToTranscribe": "Tap to play & long-press to text",
   "chatPageTapOrLongPressToTranscribe": "Tap or long-press to transcribe",
   "chatPageTapToStopTranscribe": "Tap to stop and transcribe",
   "chatPageTranscribing": "Transcribing…",

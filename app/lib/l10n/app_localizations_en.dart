@@ -1039,7 +1039,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatPageTapToStopRecord => 'Tap to stop recording';
 
   @override
-  String get chatPageLongPressToTranscribe => 'Long press to text';
+  String get chatPageLongPressToTranscribe =>
+      'Tap to play & long-press to text';
 
   @override
   String get chatPageTapOrLongPressToTranscribe =>
