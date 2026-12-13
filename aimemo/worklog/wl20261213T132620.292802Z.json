@@ -1,0 +1,16 @@
+{
+  "utc": "20261213T132620.292802Z",
+  "time": "2026-12-13 21:26+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    { "brief": "转写态切换图标只留一枚", "detail": [
+      "老板 2026-12-13 验收：转写态看起来是「键盘+麦克风+文书」三枚，不对；只要 voice transcript 同款（麦克风+文书）一枚。",
+      "改法：_transcribeMode 且非文字态时，入口图标只渲染 TranscribeIcon（size 24，居中、不偏移）；文字/录音态保持原来的双图标（右麦/左键盘、右键盘/左麦）。",
+      "注意残留态：_transcribeMode 可能在文字态仍为 true（转写失败预览→发语音回文字），所以单图标分支同时要求 _inputMode != text，Stack 对齐/Transform 偏移同条件。",
+      "flutter analyze 无问题；本机仍无 einz 的 flutter run 实例，未热重载。"
+    ]}
+  ]
+}

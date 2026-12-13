@@ -12125,69 +12125,77 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                                           _inputMode == _InputMode.transcribing
                                               ? null
                                               : _onVoiceEntryTap,
-                                      // 三态循环图标（老板 2026-12-13）：右=当前模式
-                                      // （更大、压住左侧一小块），左=键盘/麦的另一模式。
-                                      // 录音态图标保持原样（右麦/左键盘）；转写态右侧用
-                                      // 主菜单「语音转写」同款麦克风+文档图标（TranscribeIcon）。
+                                      // 三态循环图标（老板 2026-12-13）：录音态保持原样
+                                      // （右麦/左键盘）；**转写态只画一枚**主菜单「语音
+                                      // 转写」同款图标（TranscribeIcon = 麦克风+文档），
+                                      // 不再叠键盘——否则看起来像键盘+麦+文档三枚。
                                       icon: SizedBox(
                                         width: 34,
                                         height: 24,
                                         // 语音态整体右移 3px（老板 2026-10-26）：mic_none 侧留白大，同几何会显
-                                        // 偏左、贴外面的 +；只平移不改线条大小，溢出落在 48 圆钮的留白里。
+                                        // 偏左、贴外面的 +；转写态只有一枚自绘图标，居中不平移。
                                         child: Transform.translate(
                                           offset: Offset(
                                               _inputMode == _InputMode.text
                                                   ? 0
-                                                  : 3,
+                                                  : (_transcribeMode ? 0 : 3),
                                               0),
                                           child: Stack(
-                                            alignment:
-                                                Alignment.centerLeft,
+                                            alignment: _transcribeMode &&
+                                                    _inputMode !=
+                                                        _InputMode.text
+                                                ? Alignment.center
+                                                : Alignment.centerLeft,
                                             children: [
-                                              // 左：小图标=另一模式（录音模式
-                                              // 保持原样，老板 2026-12-13 要求）——
-                                              // 文字态=麦，其余一律键盘
-                                              if (_inputMode ==
-                                                  _InputMode.text)
-                                                Icon(
-                                                  Icons.mic_none,
-                                                  size: 18,
+                                              if (_transcribeMode &&
+                                                  _inputMode !=
+                                                      _InputMode.text)
+                                                // 转写态：只有麦+文档一枚
+                                                TranscribeIcon(
+                                                  size: 24,
                                                   color:
                                                       _inputModeToggleColor(),
                                                 )
-                                              else
-                                                Icon(
-                                                  Icons
-                                                      .keyboard_alt_outlined,
-                                                  size: 18,
-                                                  color:
-                                                      _inputModeToggleColor(),
+                                              else ...[
+                                                // 左：小图标=另一模式——文字态=麦，
+                                                // 录音态=键盘（原样）
+                                                if (_inputMode ==
+                                                    _InputMode.text)
+                                                  Icon(
+                                                    Icons.mic_none,
+                                                    size: 18,
+                                                    color:
+                                                        _inputModeToggleColor(),
+                                                  )
+                                                else
+                                                  Icon(
+                                                    Icons
+                                                        .keyboard_alt_outlined,
+                                                    size: 18,
+                                                    color:
+                                                        _inputModeToggleColor(),
+                                                  ),
+                                                // 右：当前主力（大，压住左元素一小块）
+                                                Positioned(
+                                                  left: 12,
+                                                  child:
+                                                      _inputMode ==
+                                                              _InputMode.text
+                                                          ? Icon(
+                                                              Icons
+                                                                  .keyboard_alt_outlined,
+                                                              size: 21,
+                                                              color:
+                                                                  _inputModeToggleColor(),
+                                                            )
+                                                          : Icon(
+                                                              Icons.mic_none,
+                                                              size: 21,
+                                                              color:
+                                                                  _inputModeToggleColor(),
+                                                            ),
                                                 ),
-                                              // 右：当前主力（大，压住左元素一小块）
-                                              Positioned(
-                                                left: 12,
-                                                child: _inputMode ==
-                                                        _InputMode.text
-                                                    ? Icon(
-                                                        Icons
-                                                            .keyboard_alt_outlined,
-                                                        size: 21,
-                                                        color:
-                                                            _inputModeToggleColor(),
-                                                      )
-                                                    : _transcribeMode
-                                                        ? TranscribeIcon(
-                                                            size: 21,
-                                                            color:
-                                                                _inputModeToggleColor(),
-                                                          )
-                                                        : Icon(
-                                                            Icons.mic_none,
-                                                            size: 21,
-                                                            color:
-                                                                _inputModeToggleColor(),
-                                                          ),
-                                              ),
+                                              ],
                                             ],
                                           ),
                                         ),
