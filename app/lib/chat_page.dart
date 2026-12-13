@@ -176,8 +176,9 @@ bool _isLocalReadableFile(String path) {
 ///
 /// 入口为输入盒内左侧**合并图标**（麦克风+文档，老板 2026-10-25）：点击在
 /// **三态之间循环**——文字 → 录音提示 → 转写提示 → 文字（老板 2026-12-13 追加
-/// 第三态）。录音中/预览态点击回文字态但**保留**已录内容，再点可直接回预览态用
-/// （或点 X 删除）。`hint`/`recording` 用 [_transcribeMode] 区分本次录入是「录音」
+/// 第三态）。录音中点击回文字态但**保留**已录内容；预览态点击进转写提示（再点回
+/// 文字，录音仍保留，文字态点图标可回预览）；X 删除后回提示态。`hint`/`recording`
+/// 用 [_transcribeMode] 区分本次录入是「录音」
 /// 还是「录音后自动转写」：前者绿色、松手进预览；后者红色、松手立刻转写。
 enum _InputMode { text, hint, recording, preview, transcribing }
 
@@ -7820,7 +7821,8 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
   /// - 录音提示态 → 切到**转写提示态**（同一条胶囊，文字/配色换成「转写」）；
   /// - 转写提示态 → 回键盘（文字）态；
   /// - 录音中 → 停录：录音模式保留内容回文字态；转写模式停录即自动转写；
-  /// - 预览态 → 回键盘态，录音仍保留（再点本图标可直接用，或点 X 删除）；
+  /// - 预览态 → **转写提示态**（老板 2026-12-13：此前回键盘，有保留录音时
+  ///   会永远在「键盘↔预览」之间打转、进不了转写），录音仍保留，X 才删除；
   /// - 转写中 → 不响应（转写期间禁止再点，转写完成自动回文字态）。
   void _onVoiceEntryTap() {
     // 转写中：入口禁用（按钮本身也置灰了，这里兜底）
@@ -7864,8 +7866,13 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
         unawaited(_stopVoice(backToTextInput: true));
       }
     } else if (_inputMode == _InputMode.preview) {
-      // 预览态切回键盘：录音保留（再点本图标可直接用）；X 键才删除回提示态
-      setState(() => _inputMode = _InputMode.text);
+      // 预览态 → 转写提示（老板 2026-12-13）：不能再回键盘——有保留录音时
+      // 文字态点本图标又会直接回预览，形成「键盘↔预览」死循环、永远进不了
+      // 转写态。录音仍保留（文字态入口还能回预览），X 才删除。
+      setState(() {
+        _transcribeMode = true;
+        _inputMode = _InputMode.hint;
+      });
     }
   }
 
@@ -8450,6 +8457,29 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
     return _buildHintBar();
   }
 
+  /// 语音条说明文字样式（11px/w600/shade200）；带 1.2 行高，让 TextPainter
+  /// 量出的行数与 Text 实际渲染一致（用于判断是否折行，见 [_voiceBarLabelLines]）。
+  TextStyle _voiceBarLabelStyle(MaterialColor accent) => TextStyle(
+        color: accent.shade200,
+        fontSize: 11,
+        fontWeight: FontWeight.w600,
+        height: 1.2,
+      );
+
+  /// 说明文字在 [maxWidth] 下折成几行（最多按 2 行量）。折行时语音条把波形
+  /// 压短、文字整体落到胶囊底部（老板 2026-12-13），第二行不再压在波形上。
+  int _voiceBarLabelLines(
+      BuildContext context, String text, TextStyle style, double maxWidth) {
+    final painter = TextPainter(
+      text: TextSpan(text: text, style: style),
+      textDirection: Directionality.of(context),
+      maxLines: 2,
+    )..layout(maxWidth: maxWidth);
+    final lines = painter.computeLineMetrics().length;
+    painter.dispose();
+    return lines;
+  }
+
   /// 白胶囊外壳（三态共用）：高 = 盒高-2px（上下各留 1px，避免盖住盒的 1px
   /// 描边）、半径 = 半高（两端标准半圆）、白底从盒底色里浮出。
   ///
@@ -8520,48 +8550,70 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                 ),
                 Expanded(
                   child: LayoutBuilder(builder: (context, constraints) {
-                    // 布局同预览态（老板 2026-12-08）：波形垂直居中，「点按结束
-                    // 录音」提示叠加在波形上方贴顶——不占布局空间，不把波形往下推
-                    //（此前是 Column 先排文字再排波形，文字一出现波形就被下推）。
+                    // 单击启动的提示：录音「点按结束录音」/ 转写「点按结束并转写」。
+                    final l10n = AppLocalizations.of(context)!;
+                    final label = _transcribeMode
+                        ? l10n.chatPageTapToStopTranscribe
+                        : l10n.chatPageTapToStopRecord;
+                    final style = _voiceBarLabelStyle(accent);
+                    // 小窗口折成两行时：波形压短贴顶、文字整块落到胶囊底部
+                    // （老板 2026-12-13），第二行底部贴住下边沿、不再压波形。
+                    final wrapped = _voiceTapStarted &&
+                        _voiceBarLabelLines(
+                                context, label, style, constraints.maxWidth) >
+                            1;
+                    final wave = _VoiceWaveform(
+                      playing: false,
+                      durationSeconds: _recordSeconds,
+                      samples: _voiceSamples,
+                      slidingWindow: true,
+                      width: constraints.maxWidth,
+                      // 折行时把两行文字的高度让出来（46 - 2×13.2 - 2 ≈ 17.6）
+                      height: wrapped
+                          ? math.max(10.0,
+                              _kVoiceCapsuleHeight - style.fontSize! * 1.2 * 2 - 2)
+                          : 28,
+                      activeColor: accent,
+                      inactiveColor: accent,
+                    );
+                    // 布局同预览态（老板 2026-12-08）：不折行时波形垂直居中、
+                    // 提示叠加在波形上方贴顶；折行时改为上下分区，文字贴底。
                     return SizedBox(
                       height: _kVoiceCapsuleHeight,
-                      child: Stack(
-                        children: [
-                          Center(
-                            child: _VoiceWaveform(
-                              playing: false,
-                              durationSeconds: _recordSeconds,
-                              samples: _voiceSamples,
-                              slidingWindow: true,
-                              width: constraints.maxWidth,
-                              activeColor: accent,
-                              inactiveColor: accent,
-                            ),
-                          ),
-                          // 单击启动（不会因松手结束）：显式提示「点按结束录音」，
-                          // 位置与字体同预览态的「长按转文字」；长按启动的松手
-                          // 即停，无文字
-                          if (_voiceTapStarted)
-                            Align(
-                              alignment: Alignment.topCenter,
-                              child: Text(
-                                // 单击启动（不会因松手结束）：录音「点按结束录音」；
-                                // 转写「点按结束并转写」（松手不会停，得点一下）
-                                _transcribeMode
-                                    ? AppLocalizations.of(context)!
-                                        .chatPageTapToStopTranscribe
-                                    : AppLocalizations.of(context)!
-                                        .chatPageTapToStopRecord,
-                                style: TextStyle(
-                                  // 淡色=波形未播静态同款 shade200（同「长按转文字」）
-                                  color: accent.shade200,
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w600,
+                      child: wrapped
+                          ? Stack(
+                              children: [
+                                Align(
+                                    alignment: Alignment.topCenter, child: wave),
+                                Align(
+                                  alignment: Alignment.bottomCenter,
+                                  child: Text(
+                                    label,
+                                    textAlign: TextAlign.center,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: style,
+                                  ),
                                 ),
-                              ),
+                              ],
+                            )
+                          : Stack(
+                              children: [
+                                Center(child: wave),
+                                // 长按启动的松手即停，无文字
+                                if (_voiceTapStarted)
+                                  Align(
+                                    alignment: Alignment.topCenter,
+                                    child: Text(
+                                      label,
+                                      textAlign: TextAlign.center,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: style,
+                                    ),
+                                  ),
+                              ],
                             ),
-                        ],
-                      ),
                     );
                   }),
                 ),
@@ -8609,47 +8661,54 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                     // 波形按播放进度从左往右高亮（与气泡里的语音波形一致，
                     // 老板 2026-09-13）：active=shade700 深青绿（已播+进度
                     // 竖线）、inactive=shade200 浅青绿（未播静态）。
-                    // 波形上叠「长按转文字」提示（老板 2026-10-26）：落在波形
-                    // **上方**（不要压在中间），11px 淡青绿；**播放时淡出**
-                    // （200ms easeInOut）——播放时波形自己在「说话」，提示不抢
-                    // 注意力，停止/播完淡回。IgnorePointer 不吃手势，点播/长按
-                    // 仍归胶囊统一处理。
-                    //
-                    // 布局（老板 2026-10-26 收口）：Stack 撑满胶囊内高，波形
-                    // Center 垂直居中、文字 Align(topCenter) 贴顶。此前是
-                    // 「Padding 下移 2px + Transform 上移 12px」把文字画到 Stack
-                    // 边界外——靠 Stack「布局没溢出就不裁剪」侥幸成立，真出现
-                    // 布局溢出时文字会整块消失。现在位置由布局决定，没有负偏移。
+                    // 提示**播放时淡出**（200ms easeInOut）：播放时波形自己在
+                    // 「说话」，提示不抢注意力，停止/播完淡回。IgnorePointer
+                    // 不吃手势，点播/长按仍归胶囊统一处理。
+                    final label =
+                        AppLocalizations.of(context)!.chatPageLongPressToTranscribe;
+                    final style = _voiceBarLabelStyle(accent);
+                    // 小窗口折成两行时：波形压短贴顶、文字整块落到胶囊底部
+                    // （老板 2026-12-13），第二行底部贴住下边沿、不再压波形。
+                    final wrapped = _voiceBarLabelLines(
+                            context, label, style, constraints.maxWidth) >
+                        1;
+                    final wave = _VoiceWaveform(
+                      playing: _previewPlaying,
+                      durationSeconds: _recordSeconds,
+                      samples: _voiceSamples,
+                      width: constraints.maxWidth,
+                      height: wrapped
+                          ? math.max(10.0,
+                              _kVoiceCapsuleHeight - style.fontSize! * 1.2 * 2 - 2)
+                          : 28,
+                      activeColor: accent.shade700,
+                      inactiveColor: accent.shade200,
+                    );
+                    // 布局（老板 2026-10-26 收口）：不折行时 Stack 撑满胶囊内高，
+                    // 波形 Center 垂直居中、文字贴顶叠加；折行时上下分区、文字贴底。
                     return SizedBox(
                       height: _kVoiceCapsuleHeight,
                       child: Stack(
                         children: [
-                          Center(
-                            child: _VoiceWaveform(
-                              playing: _previewPlaying,
-                              durationSeconds: _recordSeconds,
-                              samples: _voiceSamples,
-                              width: constraints.maxWidth,
-                              activeColor: accent.shade700,
-                              inactiveColor: accent.shade200,
-                            ),
-                          ),
+                          if (wrapped)
+                            Align(alignment: Alignment.topCenter, child: wave)
+                          else
+                            Center(child: wave),
                           Align(
-                            alignment: Alignment.topCenter,
+                            alignment: wrapped
+                                ? Alignment.bottomCenter
+                                : Alignment.topCenter,
                             child: IgnorePointer(
                               child: AnimatedOpacity(
                                 opacity: _previewPlaying ? 0 : 1,
                                 duration: const Duration(milliseconds: 200),
                                 curve: Curves.easeInOut,
                                 child: Text(
-                                  AppLocalizations.of(context)!
-                                      .chatPageLongPressToTranscribe,
-                                  style: TextStyle(
-                                    // 淡色=波形未播静态同款 shade200
-                                    color: accent.shade200,
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w600,
-                                  ),
+                                  label,
+                                  textAlign: TextAlign.center,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: style,
                                 ),
                               ),
                             ),
@@ -14038,6 +14097,7 @@ class _VoiceWaveform extends StatefulWidget {
     this.samples,
     this.seed,
     this.width = 120,
+    this.height = 28,
     this.slidingWindow = false,
   });
 
@@ -14048,6 +14108,10 @@ class _VoiceWaveform extends StatefulWidget {
   final List<double>? samples; // 真实振幅采样（非空时优先于 seed）
   final String? seed;
   final double width;
+
+  /// 波形高度：默认 28（气泡/预览常态）。语音条上的说明文字换行时，外面会把
+  /// 高度压小，给底部文字让位（见 [_buildRecordingBar]/[_buildPreviewBar]）。
+  final double height;
 
   /// 采样多到放不下时的处理：[false]=整段重采样压进可用宽度（预览态：要看到
   /// 完整包络）；[true]=只取**最新**的一段、从左往右排（录音中：波形随录音
@@ -14063,7 +14127,6 @@ class _VoiceWaveformState extends State<_VoiceWaveform>
     with SingleTickerProviderStateMixin {
   static const double _barWidth = 3;
   static const double _barGap = 2;
-  static const double _height = 28;
 
   late final AnimationController _progress;
   late List<double> _amplitudes;
@@ -14170,7 +14233,7 @@ class _VoiceWaveformState extends State<_VoiceWaveform>
     return AnimatedBuilder(
       animation: _progress,
       builder: (context, _) => CustomPaint(
-        size: Size(widget.width, _height),
+        size: Size(widget.width, widget.height),
         painter: _WaveformPainter(
           amplitudes: _amplitudes,
           progress: _progress.value,
