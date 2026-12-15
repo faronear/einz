@@ -1,0 +1,30 @@
+{
+  "utc": "20261215T033744.883Z",
+  "time": "2026-12-15 11:37+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "锁屏设置弹窗标题拆成两个 l10n 键",
+      "detail": [
+        "老板 2026-12-15 要求：标题按有无 PIN 分键——无 PIN「Create PIN/新建锁屏码」，有 PIN「PIN/锁屏码」。删掉旧键 chatPageSetLockTitle，新增 setLockDialogTitleNoPin / setLockDialogTitleHasPin（老板指定键名）。",
+        "chat_page.dart 弹窗 title 按 _hasPin 选键，与下方备注的 HintNoPin/HasPin 同款分法。",
+        "chat_page_menu_test.dart 9 处标题断言改绑新键；无 PIN 用例 7 处绑 NoPin，两条有 PIN 用例（清空后关窗、只调时长后关窗）绑 HasPin。"
+      ]
+    },
+    {
+      "brief": "gen-l10n 顺带同步了老板未提交的老文案",
+      "detail": "arb 里录音相关标签与 lockPageNoPinSet 此前已改但生成文件还是旧的；本次 flutter gen-l10n 把三个生成 dart 同步到 arb 现状（录音文案精简 + lockPageNoPinSet 去括号备注）。pubspec.lock 未被镜像污染。"
+    },
+    {
+      "brief": "本次提交范围",
+      "detail": "依老板指示连同他的文案修改一起提交：AGENTS.md（worklog 规范）、.vscode/sessions.json（路径/会话名改到 ~/productX/einz）、arb + 生成 l10n、chat_page.dart、chat_page_menu_test.dart、本 worklog。未跟踪的空文件 aimemo/resourceMap.md 不提交。"
+    },
+    {
+      "brief": "验证",
+      "detail": "flutter analyze 通过（No issues found）；已发 LEVEL=1 npm run app-mac-reload 热重载。按惯例 UI 文案由老板自测，未代跑测试/构建。"
+    }
+  ]
+}

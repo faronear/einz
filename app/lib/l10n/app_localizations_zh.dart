@@ -331,7 +331,10 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get chatPageSetLockTitle => '设置锁屏码';
+  String get setLockDialogTitleNoPin => '新建锁屏码';
+
+  @override
+  String get setLockDialogTitleHasPin => '锁屏码';
 
   @override
   String get chatPageSetLockHintNoPin => '每次离开一定时间就自动锁屏';
@@ -972,19 +975,19 @@ class AppLocalizationsZh extends AppLocalizations {
   String get chatPageVoiceEmpty => '录音内容为空，已丢弃。';
 
   @override
-  String get chatPageLongPressToRecord => '点按或长按开始录音';
+  String get chatPageLongPressToRecord => '开始录音';
 
   @override
-  String get chatPageTapToStopRecord => '点按结束录音';
+  String get chatPageTapToStopRecord => '点按结束';
 
   @override
   String get chatPageLongPressToTranscribe => '长按转文字';
 
   @override
-  String get chatPageTapOrLongPressToTranscribe => '点按或长按开始转写';
+  String get chatPageTapOrLongPressToTranscribe => '开始录音并转写';
 
   @override
-  String get chatPageTapToStopTranscribe => '点按结束并转写';
+  String get chatPageTapToStopTranscribe => '点按结束';
 
   @override
   String get chatPageTranscribing => '正在转写…';
@@ -1205,7 +1208,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get lockPageNoPinSet => '尚未设置锁屏码（为空时不启用）';
+  String get lockPageNoPinSet => '尚未设置锁屏码';
 
   @override
   String get lockPageUnlock => '解锁';

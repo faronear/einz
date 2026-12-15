@@ -191,7 +191,8 @@
       }
     }
   },
-  "chatPageSetLockTitle": "设置锁屏码",
+  "setLockDialogTitleNoPin": "新建锁屏码",
+  "setLockDialogTitleHasPin": "锁屏码",
   "chatPageSetLockHintNoPin": "每次离开一定时间就自动锁屏",
   "chatPageSetLockHintHasPin": "更改或停用当前锁屏码",
   "chatPageSetLockNewPinLabel": "设置新锁屏码（可选）",
@@ -594,11 +595,11 @@
   },
   "chatPageVoicePermissionDenied": "麦克风权限被拒绝，请到系统设置里开启。",
   "chatPageVoiceEmpty": "录音内容为空，已丢弃。",
-  "chatPageLongPressToRecord": "点按或长按开始录音",
-  "chatPageTapToStopRecord": "点按结束录音",
+  "chatPageLongPressToRecord": "开始录音",
+  "chatPageTapToStopRecord": "点按结束",
   "chatPageLongPressToTranscribe": "长按转文字",
-  "chatPageTapOrLongPressToTranscribe": "点按或长按开始转写",
-  "chatPageTapToStopTranscribe": "点按结束并转写",
+  "chatPageTapOrLongPressToTranscribe": "开始录音并转写",
+  "chatPageTapToStopTranscribe": "点按结束",
   "chatPageTranscribing": "正在转写…",
   "chatPageInputHint": "输入消息…",
   "chatPageAudioMetaMissing": "音频附件元数据缺失",
@@ -754,7 +755,7 @@
       }
     }
   },
-  "lockPageNoPinSet": "尚未设置锁屏码（为空时不启用）",
+  "lockPageNoPinSet": "尚未设置锁屏码",
   "lockPageUnlock": "解锁",
   "lockPageWrongPin": "锁屏码错误",
   "lockPageTooManyAttempts": "尝试次数过多，请 {seconds} 秒后再试",

@@ -205,12 +205,13 @@
       }
     }
   },
-  "chatPageSetLockTitle": "Lock PIN",
+  "setLockDialogTitleNoPin": "Create PIN",
+  "setLockDialogTitleHasPin": "Update PIN",
   "chatPageSetLockHintNoPin": "Lock screen after being inactive for a while.",
-  "chatPageSetLockHintHasPin": "Change or stop the current PIN.",
+  "chatPageSetLockHintHasPin": "Update or stop the current PIN.",
   "chatPageSetLockNewPinLabel": "Set new PIN (optional)",
   "chatPageSetLockNewPinLabelNoPin": "PIN (at least 6 digits)",
-  "chatPageSetLockSubmitChange": "Change",
+  "chatPageSetLockSubmitChange": "Update",
   "chatPageSetLockDurationLabel": "Lock after inactivity",
   "chatPageSetLockOffLabel": "Stop",
   "lockDurationSecs": "{n} s",
@@ -238,7 +239,7 @@
   },
   "chatPageSetLockNothingChanged": "You haven't changed anything",
   "@chatPageSetLockNothingChanged": {
-    "description": "Inline error when the change-PIN dialog is submitted with neither the PIN nor the auto-lock delay modified"
+    "description": "Inline error when the update-PIN dialog is submitted with neither the PIN nor the auto-lock delay modified"
   },
   "chatPageSetLockDone": "PIN set. Einz will lock itself everytime after inactivity of {duration}.",
   "@chatPageSetLockDone": {
@@ -484,7 +485,7 @@
   "chatPageEntranceScopeHint": "You can connect multiple devices to this space.",
   "chatPageEntranceName": "Current device name",
   "chatPageEntranceListNew": "Add device",
-  "chatPagePinLabel": "Lock PIN",
+  "chatPagePinLabel": "Lock-screen PIN",
   "chatPagePinMenuValue": "{duration}",
   "chatPageNotifyLabel": "Notifications",
   "chatPageNotifyTitle": "Notifications",
@@ -632,11 +633,11 @@
   },
   "chatPageVoicePermissionDenied": "Microphone permission denied. Please enable it in system settings.",
   "chatPageVoiceEmpty": "Recording was empty and was discarded.",
-  "chatPageLongPressToRecord": "Tap or long-press to record",
-  "chatPageTapToStopRecord": "Tap to stop recording",
-  "chatPageLongPressToTranscribe": "Tap to play & long-press to text",
-  "chatPageTapOrLongPressToTranscribe": "Tap or long-press to transcribe",
-  "chatPageTapToStopTranscribe": "Tap to stop and transcribe",
+  "chatPageLongPressToRecord": "Start recording",
+  "chatPageTapToStopRecord": "Stop recording",
+  "chatPageLongPressToTranscribe": "Long-press to transcribe",
+  "chatPageTapOrLongPressToTranscribe": "Record and transcribe",
+  "chatPageTapToStopTranscribe": "Stop and transcribe",
   "chatPageTranscribing": "Transcribing…",
   "chatPageInputHint": "Type a message…",
   "chatPageAudioMetaMissing": "Audio metadata missing",
@@ -792,7 +793,7 @@
       }
     }
   },
-  "lockPageNoPinSet": "No PIN set (lock screen activates only with a PIN)",
+  "lockPageNoPinSet": "No PIN set",
   "lockPageUnlock": "Unlock",
   "lockPageWrongPin": "Incorrect PIN",
   "lockPageTooManyAttempts": "Too many attempts, try again in {seconds}s",
@@ -879,7 +880,7 @@
   "resetEntranceNameMismatch": "Enter the correct device name",
   "resetEntranceConfirmWord": "RESET",
   "resetEntrancePinLabel": "",
-  "resetEntrancePinHint": "Enter PIN to proceed",
+  "resetEntrancePinHint": "Enter your PIN",
   "resetEntranceServerResidualHint": "⚠️ Local data erased, but retiring it on the server failed; the others may still see this device",
   "spaceListHint": "Tap to switch space, long-press to drag & sort",
   "spaceListTitle": "My Einz spaces",
@@ -887,7 +888,7 @@
   "spaceListAdd": "Add space",
   "spaceListSwitch": "My Einz spaces",
   "promptLockCodeTitle": "Verify PIN",
-  "promptLockCodeHint": "Enter PIN to proceed",
+  "promptLockCodeHint": "The PIN is required to verify yourself and setup new spaces. Please enter your PIN to continue.",
   "leaveSpaceConfirm": "Unbind",
   "exitGroupTitle": "Leave group?",
   "exitGroupMessage": "Leave this group and erase its data from all your devices. This cannot be undone!",

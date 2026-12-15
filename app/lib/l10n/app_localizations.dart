@@ -680,11 +680,17 @@ abstract class AppLocalizations {
   /// **'Setup failed: {error}'**
   String setPinDialogSetupFailed(String error);
 
-  /// No description provided for @chatPageSetLockTitle.
+  /// No description provided for @setLockDialogTitleNoPin.
   ///
   /// In en, this message translates to:
-  /// **'Lock PIN'**
-  String get chatPageSetLockTitle;
+  /// **'Create PIN'**
+  String get setLockDialogTitleNoPin;
+
+  /// No description provided for @setLockDialogTitleHasPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Update PIN'**
+  String get setLockDialogTitleHasPin;
 
   /// No description provided for @chatPageSetLockHintNoPin.
   ///
@@ -695,7 +701,7 @@ abstract class AppLocalizations {
   /// No description provided for @chatPageSetLockHintHasPin.
   ///
   /// In en, this message translates to:
-  /// **'Change or stop the current PIN.'**
+  /// **'Update or stop the current PIN.'**
   String get chatPageSetLockHintHasPin;
 
   /// No description provided for @chatPageSetLockNewPinLabel.
@@ -713,7 +719,7 @@ abstract class AppLocalizations {
   /// No description provided for @chatPageSetLockSubmitChange.
   ///
   /// In en, this message translates to:
-  /// **'Change'**
+  /// **'Update'**
   String get chatPageSetLockSubmitChange;
 
   /// No description provided for @chatPageSetLockDurationLabel.
@@ -764,7 +770,7 @@ abstract class AppLocalizations {
   /// **'Enter a new PIN'**
   String get chatPageSetLockPinRequired;
 
-  /// Inline error when the change-PIN dialog is submitted with neither the PIN nor the auto-lock delay modified
+  /// Inline error when the update-PIN dialog is submitted with neither the PIN nor the auto-lock delay modified
   ///
   /// In en, this message translates to:
   /// **'You haven\'t changed anything'**
@@ -1763,31 +1769,31 @@ abstract class AppLocalizations {
   /// No description provided for @chatPageLongPressToRecord.
   ///
   /// In en, this message translates to:
-  /// **'Tap or long-press to record'**
+  /// **'Start recording'**
   String get chatPageLongPressToRecord;
 
   /// No description provided for @chatPageTapToStopRecord.
   ///
   /// In en, this message translates to:
-  /// **'Tap to stop recording'**
+  /// **'Stop recording'**
   String get chatPageTapToStopRecord;
 
   /// No description provided for @chatPageLongPressToTranscribe.
   ///
   /// In en, this message translates to:
-  /// **'Tap to play & long-press to text'**
+  /// **'Long-press to transcribe'**
   String get chatPageLongPressToTranscribe;
 
   /// No description provided for @chatPageTapOrLongPressToTranscribe.
   ///
   /// In en, this message translates to:
-  /// **'Tap or long-press to transcribe'**
+  /// **'Record and transcribe'**
   String get chatPageTapOrLongPressToTranscribe;
 
   /// No description provided for @chatPageTapToStopTranscribe.
   ///
   /// In en, this message translates to:
-  /// **'Tap to stop and transcribe'**
+  /// **'Stop and transcribe'**
   String get chatPageTapToStopTranscribe;
 
   /// No description provided for @chatPageTranscribing.
@@ -2177,7 +2183,7 @@ abstract class AppLocalizations {
   /// No description provided for @lockPageNoPinSet.
   ///
   /// In en, this message translates to:
-  /// **'No PIN set (lock screen activates only with a PIN)'**
+  /// **'No PIN set'**
   String get lockPageNoPinSet;
 
   /// No description provided for @lockPageUnlock.

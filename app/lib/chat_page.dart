@@ -13152,8 +13152,12 @@ class _SetLockDialogState extends State<_SetLockDialog> {
     final screenWidth = MediaQuery.sizeOf(context).width;
     final dialogWidth = lockDialogWidthFor(screenWidth);
     return AlertDialog(
-      // 老板 2026-12-09：不再有 Change/Clear 双标签，有无 PIN 共用同一个普通标题。
-      title: Center(child: Text(l10n.chatPageSetLockTitle)),
+      // 老板 2026-12-15：标题按有无 PIN 分两个键——无 PIN「Create PIN/新建锁屏码」，
+      // 有 PIN「PIN/锁屏码」（与下方备注的 NoPin/HasPin 同款分法）。
+      title: Center(
+          child: Text(_hasPin
+              ? l10n.setLockDialogTitleHasPin
+              : l10n.setLockDialogTitleNoPin)),
       contentPadding: const EdgeInsets.fromLTRB(24, 4, 24, 24),
       // 手机版 insetPadding 与 Dialog 默认一致（左右各 40）；minWidth 兜底理由
       // 见 [_setLockAxisWidth]，maxWidth 防桌面端被内容 intrinsic 无限拉宽。

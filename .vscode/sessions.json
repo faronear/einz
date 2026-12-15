@@ -8,60 +8,61 @@
     "einz": [
       [
         {
-          "name": "codebuddy",
+          "name": "einz atomcode",
           "autoExecuteCommands": true,
           "commands": [
-            "cd ~/einz && codebuddy -c -y"
+            "cd ~/productX/einz",
+            "if [ $(hostname) = 'DoomBase' ]; then atomcode -c -y; else atom -c -y; fi"
           ]
         },
         {
-          "name": "atomcode",
+          "name": "einz codebuddy",
           "autoExecuteCommands": true,
           "commands": [
-            "cd ~/einz && atomcode -c -y"
+            "cd ~/productX/einz && codebuddy -c -y"
           ]
         },
         {
-          "name": "终端",
+          "name": "einz terminal",
           "autoExecuteCommands": true,
           "commands": [
-            "cd ~/einz"
+            "cd ~/productX/einz"
           ]
         }
       ],
       [
         {
-          "name": "本机server",
+          "name": "einz server",
           "autoExecuteCommands": true,
           "commands": [
-            "cd ~/einz && npm run server-run-dev"
+            "cd ~/productX/einz && npm run server-run-dev"
           ]
         },
         {
-          "name": "tui--本机",
+          "name": "einz tui",
           "autoExecuteCommands": true,
           "commands": [
-            "cd ~/einz && npm run tui-cli"
+            "cd ~/productX/einz && npm run tui-cli"
           ]
         },
         {
-          "name": "MacOS--本机",
+          "name": "einz MacOS",
           "autoExecuteCommands": true,
           "commands": [
-            "cd ~/einz",
+            "cd ~/productX/einz",
             "npm run app-mac-run"
           ]
         },
         {
-          "name": "安卓--本机",
+          "name": "einz android",
           "autoExecuteCommands": true,
           "commands": [
-            "cd ~/einz",
+            "cd ~/productX/einz",
             "if [ $(hostname) = 'DoomBase' ]; then npm run app-apk-run --mode=local; else exit; fi;"
           ]
         },
         {
-          "name": "苹果--本机",
+          "name": "einz iOS",
           "autoExecuteCommands": true,
           "commands": [
             "cd ~/einz",

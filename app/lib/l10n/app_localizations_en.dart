@@ -358,14 +358,17 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get chatPageSetLockTitle => 'Lock PIN';
+  String get setLockDialogTitleNoPin => 'Create PIN';
+
+  @override
+  String get setLockDialogTitleHasPin => 'Update PIN';
 
   @override
   String get chatPageSetLockHintNoPin =>
       'Lock screen after being inactive for a while.';
 
   @override
-  String get chatPageSetLockHintHasPin => 'Change or stop the current PIN.';
+  String get chatPageSetLockHintHasPin => 'Update or stop the current PIN.';
 
   @override
   String get chatPageSetLockNewPinLabel => 'Set new PIN (optional)';
@@ -374,7 +377,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatPageSetLockNewPinLabelNoPin => 'PIN (at least 6 digits)';
 
   @override
-  String get chatPageSetLockSubmitChange => 'Change';
+  String get chatPageSetLockSubmitChange => 'Update';
 
   @override
   String get chatPageSetLockDurationLabel => 'Lock after inactivity';
@@ -1033,21 +1036,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatPageVoiceEmpty => 'Recording was empty and was discarded.';
 
   @override
-  String get chatPageLongPressToRecord => 'Tap or long-press to record';
+  String get chatPageLongPressToRecord => 'Start recording';
 
   @override
-  String get chatPageTapToStopRecord => 'Tap to stop recording';
+  String get chatPageTapToStopRecord => 'Stop recording';
 
   @override
-  String get chatPageLongPressToTranscribe =>
-      'Tap to play & long-press to text';
+  String get chatPageLongPressToTranscribe => 'Long-press to transcribe';
 
   @override
-  String get chatPageTapOrLongPressToTranscribe =>
-      'Tap or long-press to transcribe';
+  String get chatPageTapOrLongPressToTranscribe => 'Record and transcribe';
 
   @override
-  String get chatPageTapToStopTranscribe => 'Tap to stop and transcribe';
+  String get chatPageTapToStopTranscribe => 'Stop and transcribe';
 
   @override
   String get chatPageTranscribing => 'Transcribing…';
@@ -1277,8 +1278,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get lockPageNoPinSet =>
-      'No PIN set (lock screen activates only with a PIN)';
+  String get lockPageNoPinSet => 'No PIN set';
 
   @override
   String get lockPageUnlock => 'Unlock';

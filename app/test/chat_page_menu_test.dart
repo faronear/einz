@@ -397,7 +397,7 @@ void main() {
     // 点"PIN: 未设置"菜单项
     await tapDeferred(tester, find.text(_zh.chatPagePinLabel));
     // 弹窗应出现（设置启动锁）
-    expect(find.text(_zh.chatPageSetLockTitle), findsOneWidget);
+    expect(find.text(_zh.setLockDialogTitleNoPin), findsOneWidget);
     // 返回：模拟系统返回键（与真机"返回"一致；barrier/取消按钮均走 Navigator.pop）
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
@@ -432,7 +432,7 @@ void main() {
     await tester.tap(find.byIcon(Icons.menu));
     await tester.pumpAndSettle();
     await tapDeferred(tester, find.text(_zh.chatPagePinLabel));
-    expect(find.text(_zh.chatPageSetLockTitle), findsOneWidget);
+    expect(find.text(_zh.setLockDialogTitleNoPin), findsOneWidget);
 
     // 输入有效 PIN——限定在弹窗内查找，避免匹配聊天页消息输入框
     // （确认框已删（老板 2026-10-20）：弹窗只有一框：新 PIN；新 PIN 框初始
@@ -449,7 +449,7 @@ void main() {
     // 不应有任何异常（若 setPin/async UI 竞态触发 _dependents.isEmpty 则此处失败）
     expect(tester.takeException(), isNull);
     // 弹窗应已关闭，锁已落盘
-    expect(find.text(_zh.chatPageSetLockTitle), findsNothing);
+    expect(find.text(_zh.setLockDialogTitleNoPin), findsNothing);
     expect(await AppLockService(db).isSetup, true);
   });
 
@@ -481,13 +481,13 @@ void main() {
     await tester.tap(find.byIcon(Icons.menu));
     await tester.pumpAndSettle();
     await tapDeferred(tester, find.text(_zh.chatPagePinLabel));
-    expect(find.text(_zh.chatPageSetLockTitle), findsOneWidget);
+    expect(find.text(_zh.setLockDialogTitleNoPin), findsOneWidget);
 
     // 什么都不填直接点「启用」
     await tester.tap(find.text('启用'));
     await tester.pumpAndSettle();
     // 弹窗不关，红字要求输入新 PIN
-    expect(find.text(_zh.chatPageSetLockTitle), findsOneWidget,
+    expect(find.text(_zh.setLockDialogTitleNoPin), findsOneWidget,
         reason: '两空提交应报错留在弹窗内');
     expect(find.text(_zh.chatPageSetLockPinRequired), findsOneWidget);
     // 锁未落盘
@@ -681,7 +681,7 @@ void main() {
     await tester.tap(_lockActionButton());
     await tester.pumpAndSettle();
 
-    expect(find.text(_zh.chatPageSetLockTitle), findsNothing, reason: '清空成功后设置弹窗应关闭');
+    expect(find.text(_zh.setLockDialogTitleHasPin), findsNothing, reason: '清空成功后设置弹窗应关闭');
     expect(await AppLockService(db).isSetup, false, reason: '锁包应已删除');
     // 打开菜单：锁屏码项不应再有「已设置 · 时长」尾缀（回归点——此前仍显示已设置）
     await tester.tap(find.byIcon(Icons.menu));
@@ -796,7 +796,7 @@ void main() {
     await tester.enterText(fields.first, oldPin); // 当前锁屏码
     await tester.tap(_lockActionButton());
     await tester.pumpAndSettle();
-    expect(find.text(_zh.chatPageSetLockTitle), findsNothing);
+    expect(find.text(_zh.setLockDialogTitleHasPin), findsNothing);
     expect(await AppLockService(db).isSetup, true, reason: '只调时长不清锁');
     expect(await AppLockService(db).loadLockSeconds(), 240);
   });
@@ -1105,14 +1105,14 @@ void main() {
     await tester.tap(find.byIcon(Icons.menu));
     await tester.pumpAndSettle();
     await tapDeferred(tester, find.text(_zh.chatPagePinLabel));
-    expect(find.text(_zh.chatPageSetLockTitle), findsOneWidget); // 弹窗标题
+    expect(find.text(_zh.setLockDialogTitleNoPin), findsOneWidget); // 弹窗标题
     // 两空点「启用」＝什么都没设（老板 2026-10-19）：不再当"无改动"放行+顶部通知，
     // 而是留在弹窗内红字要求输入新 PIN——不想设的正确出路是「取消」按钮
     await tester.tap(find.text('启用'));
     await tester.pumpAndSettle();
     expect(find.text(_zh.chatPageSetLockPinRequired), findsOneWidget,
         reason: '两空提交应红字要求输入新 PIN');
-    expect(find.text(_zh.chatPageSetLockTitle), findsOneWidget, reason: '弹窗应保持打开');
+    expect(find.text(_zh.setLockDialogTitleNoPin), findsOneWidget, reason: '弹窗应保持打开');
     final lock = AppLockService(db);
     expect(await lock.isSetup, false);
     expect(await lock.hasConfig, false, reason: '什么都没设：不做任何写盘');
