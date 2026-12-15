@@ -1,0 +1,18 @@
+{
+  "utc": "20261215T054224.662Z",
+  "time": "2026-12-15 13:42+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "testAll 失败根因与修复",
+      "detail": "npm run testAll 中 app·flutter test 挂 2 例：test/lock_page_test.dart 的「未设置 PIN（无锁包）」与「未设置 PIN + canDismiss=false」。根因：上一提交 7a56528b 把 l10n 键 lockPageNoPinSet 文案从「尚未设置锁屏码（为空时不启用）」改成「尚未设置锁屏码」（同步老板未提交的改动），但测试两处断言没跟着改，findsOneWidget 找旧文案得 0。改测试断言绑定新文案后单文件 9/9 通过。"
+    },
+    {
+      "brief": "附带观察：drift 多实例警告与偶发抖动",
+      "detail": "lock_app_bar_button_test 在第一次全量跑时疑似 pumpAndSettle 抖动失败（单跑与第二次全量均通过），未处理；全量跑持续有 drift「LocalDatabase 多次创建」WARNING（测试各自 forTesting 内存库，属噪音）。"
+    }
+  ]
+}
