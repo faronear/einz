@@ -869,7 +869,7 @@
       }
     }
   },
-  "resetEntranceNameHint": "Type the current device name “{name}”",
+  "resetEntranceNameHint": "Enter this device name “{name}”",
   "@resetEntranceNameHint": {
     "placeholders": {
       "name": {

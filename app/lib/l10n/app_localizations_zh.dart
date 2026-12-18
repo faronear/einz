@@ -1331,7 +1331,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get resetEntranceNameMismatch => '请输入正确的设备名称';
+  String get resetEntranceNameMismatch => '输入本机名称';
 
   @override
   String get resetEntranceConfirmWord => '重置';
@@ -1340,7 +1340,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get resetEntrancePinLabel => '';
 
   @override
-  String get resetEntrancePinHint => '请输入锁屏码';
+  String get resetEntrancePinHint => '输入锁屏码';
 
   @override
   String get resetEntranceServerResidualHint =>

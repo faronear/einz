@@ -784,7 +784,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatPageEntranceListNew => 'Add device';
 
   @override
-  String get chatPagePinLabel => 'Lock PIN';
+  String get chatPagePinLabel => 'Lock-screen PIN';
 
   @override
   String chatPagePinMenuValue(String duration) {
@@ -1399,7 +1399,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String resetEntranceNameHint(String name) {
-    return 'Type the current device name “$name”';
+    return 'Enter this device name “$name”';
   }
 
   @override
@@ -1412,7 +1412,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get resetEntrancePinLabel => '';
 
   @override
-  String get resetEntrancePinHint => 'Enter PIN to proceed';
+  String get resetEntrancePinHint => 'Enter your PIN';
 
   @override
   String get resetEntranceServerResidualHint =>
@@ -1437,7 +1437,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get promptLockCodeTitle => 'Verify PIN';
 
   @override
-  String get promptLockCodeHint => 'Enter PIN to proceed';
+  String get promptLockCodeHint =>
+      'The PIN is required to verify yourself and setup new spaces. Please enter your PIN to continue.';
 
   @override
   String get leaveSpaceConfirm => 'Unbind';

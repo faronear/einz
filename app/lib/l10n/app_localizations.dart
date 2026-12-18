@@ -1385,7 +1385,7 @@ abstract class AppLocalizations {
   /// No description provided for @chatPagePinLabel.
   ///
   /// In en, this message translates to:
-  /// **'Lock PIN'**
+  /// **'Lock-screen PIN'**
   String get chatPagePinLabel;
 
   /// No description provided for @chatPagePinMenuValue.
@@ -2393,7 +2393,7 @@ abstract class AppLocalizations {
   /// No description provided for @resetEntranceNameHint.
   ///
   /// In en, this message translates to:
-  /// **'Type the current device name “{name}”'**
+  /// **'Enter this device name “{name}”'**
   String resetEntranceNameHint(String name);
 
   /// No description provided for @resetEntranceNameMismatch.
@@ -2417,7 +2417,7 @@ abstract class AppLocalizations {
   /// No description provided for @resetEntrancePinHint.
   ///
   /// In en, this message translates to:
-  /// **'Enter PIN to proceed'**
+  /// **'Enter your PIN'**
   String get resetEntrancePinHint;
 
   /// No description provided for @resetEntranceServerResidualHint.
@@ -2465,7 +2465,7 @@ abstract class AppLocalizations {
   /// No description provided for @promptLockCodeHint.
   ///
   /// In en, this message translates to:
-  /// **'Enter PIN to proceed'**
+  /// **'The PIN is required to verify yourself and setup new spaces. Please enter your PIN to continue.'**
   String get promptLockCodeHint;
 
   /// No description provided for @leaveSpaceConfirm.
