@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
+import 'full_width_track_shape.dart';
 import 'labeled_checkbox.dart';
 import 'sheet_close_button.dart';
 
@@ -250,10 +251,17 @@ class _BurnDurationSheetState extends State<BurnDurationSheet> {
             ),
           ),
         ),
-        Slider(
-          value: _t,
-          // 始终可拖：从最右的「关闭」顶点往左拖即恢复时长
-          onChanged: (v) => setState(() => _t = v),
+        // 轴线两端向外伸展（2026-12-20）：用与标注同源的 FullWidthTrackShape，
+        // 圆点贴近标注外沿（与 dawnWallet 锁屏轴、einz 锁屏轴同款）
+        SliderTheme(
+          data: SliderTheme.of(context).copyWith(
+            trackShape: const FullWidthTrackShape(),
+          ),
+          child: Slider(
+            value: _t,
+            // 始终可拖：从最右的「关闭」顶点往左拖即恢复时长
+            onChanged: (v) => setState(() => _t = v),
+          ),
         ),
         _axisLabels(l10n, scheme),
       ],

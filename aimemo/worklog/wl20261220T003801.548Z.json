@@ -1,0 +1,14 @@
+{
+  "utc": "20261220T003801.548Z",
+  "time": "2026-12-20 08:38+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "锁屏设置轴 + 阅后即焚轴：两端向外伸展（dawnWallet 同款方案）",
+      "detail": "把 dawnWallet 的 FullWidthTrackShape 方案移植到 einz 两处时间轴。新建共享 widgets/full_width_track_shape.dart：inset=max(overlayW/2,thumbW/2)-4（默认 24-4=20），与两处标注定位同源、抗主题变化，thumb 大圆点贴近标注外沿。chat_page.dart 锁屏轴 Slider、burn_duration_sheet.dart 阅后即焚轴 Slider 各包 SliderTheme 设 trackShape=FullWidthTrackShape。flutter analyze 无问题；burn_duration_sheet_test + chat_page_menu_test 共 59 项通过。einz macOS app 未运行（无 pid），未热重载。老板要求改后先不热重载由他验收。"
+    }
+  ]
+}

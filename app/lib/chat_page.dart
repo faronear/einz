@@ -36,6 +36,7 @@ import 'widgets/busy_submit_button.dart';
 import 'app_lock_enforcer.dart';
 import 'brand_logo.dart';
 import 'widgets/burn_duration_sheet.dart';
+import 'widgets/full_width_track_shape.dart';
 import 'widgets/version_gate.dart';
 import 'data/attachment_storage_settings.dart';
 import 'data/tombstone_settings.dart';
@@ -13285,15 +13286,22 @@ class _SetLockDialogState extends State<_SetLockDialog> {
                   ],
                 ),
                 const SizedBox(height: 8),
-                Slider(
-                  value: _axisT,
-                  min: 0,
-                  // 未设 PIN 时没有停用顶点，轴只到时长段末尾（60 分钟档）
-                  max: _hasPin ? 1.0 : _kDurationTMax,
-                  label: _off
-                      ? l10n.chatPageSetLockOffLabel
-                      : _formatLockSeconds(_axisSeconds, l10n),
-                  onChanged: (value) => setState(() => _axisT = value),
+                // 轴线两端向外伸展（2026-12-20）：用与标注同源的
+                // FullWidthTrackShape，圆点贴近标注外沿（dawnWallet 同款）
+                SliderTheme(
+                  data: SliderTheme.of(context).copyWith(
+                    trackShape: const FullWidthTrackShape(),
+                  ),
+                  child: Slider(
+                    value: _axisT,
+                    min: 0,
+                    // 未设 PIN 时没有停用顶点，轴只到时长段末尾（60 分钟档）
+                    max: _hasPin ? 1.0 : _kDurationTMax,
+                    label: _off
+                        ? l10n.chatPageSetLockOffLabel
+                        : _formatLockSeconds(_axisSeconds, l10n),
+                    onChanged: (value) => setState(() => _axisT = value),
+                  ),
                 ),
                 // 轴下阶段性可点标注：10 秒 / 1 分钟 / 10 分钟 / 60 分钟；
                 // 已设 PIN 时最右端换成「停用」顶点（老板 2026-12-09）
