@@ -281,6 +281,18 @@ class MessageRepository {
     return row?.lastServerSequence ?? 0;
   }
 
+  /// 上报回执用的高水位：可见的对方消息最大 seq 与**本机同步锚点**取较大者。
+  ///
+  /// 锚点 = 已同步到的最新序号。若某条对方消息因本地缺口/墓碑/归属误判没能进入
+  /// 可见列表，单看可见消息会把读取水位永久卡在它前面 → 服务端未读角标恒亮
+  /// （2026-12-21 线上实测：t1 的 seq33 已随锚点同步，t2 却一直报 read=29）。
+  /// 同步过的消息视为已读是安全的：服务端未读口径本就按 member 排除自己发的
+  /// 消息，报高水位只会清角标，不会把对方消息误标成已读。
+  Future<int> receiptWatermark({required int visiblePeerSeq}) async {
+    final anchor = await lastSequence;
+    return visiblePeerSeq > anchor ? visiblePeerSeq : anchor;
+  }
+
   /// 撤回标记水位（已应用到的服务端 recalls.id 高水位；2026-11-07 第二期）。
   Future<int> get lastRecallId async {
     final row = await (db.select(db.syncState)

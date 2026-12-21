@@ -1,0 +1,37 @@
+{
+  "utc": "20261221T131202.974Z",
+  "time": "2026-12-21 21:12+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "诊断：t1/t2 测试空间未读角标恒 1（正式版 cn1 / GitHub CI iOS）",
+      "detail": [
+        "现象：t2 的「我的秘境」卡片与顶部标题栏对该空间恒显 1 条新消息，老板称已看完。",
+        "生产库取证（cn1 /faronear/einz/server/data/einz.sqlite.db，只读）：空间 f416bd58…39ba（t1=7a4a7f35…、t2=32890eeb…）。GET /messages/unread 对 t2 返回 1，因 seq33（t1 于 2026-12-20 发的 text）在 t2 读取水位 29 之上；t2 的 receipt read_upto_seq=29 今天 12:34/12:56/12:57 反复上报，t1 的 read=32。",
+        "老板确认：seq33 在 t2 客户端聊天列表里根本看不到 → 不是「看了没标已读」，而是这条消息没进本机可见列表，服务端却按它算未读。",
+        "排除「序号回收补洞未实施」假设：该空间 recalls 表为空、seq 1..33 无空洞，补洞（靠 recalls 候选 seq 精确补拉）在此空间无的放矢；全局 65 条 recalls 都在别的空间。",
+        "根因：回执上报水位 _maxLoadedPeerSeq 只取「可见的对方消息」最大 seq。若某条对方消息因本地缺口/墓碑/归属误判没进可见列表，水位永久卡在前一条 → 服务端未读角标恒亮。"
+      ]
+    },
+    {
+      "brief": "修复：回执水位取「可见 peer seq」与「本机同步锚点」较大者",
+      "detail": [
+        "message_repository.dart 新增 receiptWatermark({visiblePeerSeq}) = max(visiblePeerSeq, lastSequence)。锚点 = 已同步到的最新 seq；同步过的消息视为已读是安全的（服务端未读本就按 member 排除自己发的，报高水位只清角标）。",
+        "chat_page.dart 的 _reportDeliveredIfAdvanced 与 _scheduleReadReport 改走 receiptWatermark；后者 postFrame 回调转 async，await 后补 mounted 校验。",
+        "覆盖：缺口消息、墓碑隐藏、归属误判三类「同步过但不可见」导致的恒亮角标，不再依赖可见列表完整性。"
+      ]
+    },
+    {
+      "brief": "验证与状态",
+      "detail": [
+        "新增回归用例：同步锚点=3、可见 peer seq=1 → 水位取 3（缺口不卡角标）；可见 seq=5 > 锚点 → 取 5；空库 → 0。",
+        "flutter test test/message_repository_test.dart 全绿（37 passed）；flutter analyze 0 issue。",
+        "未做：seq33 本身在 t2 本机仍不可见——本修复只清角标，不补回缺失消息。若老板要那条消息本体，需另做「低于锚点的缺口重拉」而非旧的 recalls 补洞。",
+        "未推送、未热重载（当前无 booted 模拟器，老板在 CI 版真机自测）。"
+      ]
+    }
+  ]
+}

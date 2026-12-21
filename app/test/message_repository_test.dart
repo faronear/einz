@@ -711,6 +711,37 @@ void main() {
     expect((await repo.sync()).added, 0, reason: '锚点已到 1，二次 sync 应无新增');
   });
 
+  test('回执水位取可见 peer seq 与同步锚点的较大者：缺口消息不卡住角标（2026-12-21）', () async {
+    final api = FakeApi();
+    final envs = [
+      for (var i = 1; i <= 3; i++) await _makeEnv(spaceKey, 'peer', 'msg-$i', '对方消息 $i'),
+    ];
+    api.pages = [
+      (messages: envs, attachmentsMeta: <Map<String, dynamic>>[], lastSequence: 3, hasMore: false, recalls: const [], lastRecallId: 0),
+    ];
+    final repo = makeRepo(api, token: 'tok');
+    await repo.sync(); // 锚点推进到 3
+
+    // 锚点已到 3，但某条对方消息(seq=3)因本地缺口/墓碑/归属误判没进可见列表 →
+    // 可见 peer seq 只有 1。水位必须取锚点，否则服务端未读角标恒亮。
+    expect(await repo.receiptWatermark(visiblePeerSeq: 1), 3);
+    // 可见消息比锚点更新时（本机新收到的实时消息尚未推进锚点）取可见值。
+    expect(await repo.receiptWatermark(visiblePeerSeq: 5), 5);
+    // 全新空间：锚点 0、无可见消息 → 0（用独立空库，避免共享 db 已被推进锚点）。
+    final freshDb = LocalDatabase.forTesting(NativeDatabase.memory());
+    final fresh = MessageRepository(
+      db: freshDb,
+      api: FakeApi(),
+      spaceKey: spaceKey,
+      spaceId: 'space-test',
+      entranceId: 'dev-a',
+      keyVersion: 1,
+      token: 'tok',
+    );
+    expect(await fresh.receiptWatermark(visiblePeerSeq: 0), 0);
+    await freshDb.close();
+  });
+
   test('同步回来的自己消息：status=sent 且信封回填 server_sequence（分页/锚点依赖）', () async {
     final api = FakeApi();
     final env = await _makeEnv(spaceKey, 'dev-a', 'msg-own', '我自己发的');

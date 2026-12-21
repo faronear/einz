@@ -6537,7 +6537,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
 
   /// 上报"已送达"（单调 + 防抖；失败忽略，下次会再报——重复上报服务端幂等）。
   Future<void> _reportDeliveredIfAdvanced() async {
-    final seq = _maxLoadedPeerSeq;
+    final seq = await _repo.receiptWatermark(visiblePeerSeq: _maxLoadedPeerSeq);
     if (seq <= _lastReportedDeliveredSeq) return;
     // 成功才推进防抖标记：否则一次失败就再也不会重报（服务端永远缺这一档）
     if (await _reportReceiptQuietly(deliveredUptoSeq: seq)) {
@@ -6549,14 +6549,14 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
   /// 贴底（用户确实看到了最新消息）时才报——避免把没看过的消息标已读。
   /// post-frame 执行：setState 刚提交时布局未完成，extentAfter 不可信。
   void _scheduleReadReport() {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted || !_appResumed) return;
       if (ModalRoute.of(context)?.isCurrent != true) return;
       if (!_scrollController.hasClients) return;
       // reverse: true：offset 0 = 贴底；extentBefore = 距底部的剩余量
       if (_scrollController.position.extentBefore > 48) return; // 上滑看历史 → 不标已读
-      final seq = _maxLoadedPeerSeq;
-      if (seq <= _lastReportedReadSeq) return;
+      final seq = await _repo.receiptWatermark(visiblePeerSeq: _maxLoadedPeerSeq);
+      if (!mounted || seq <= _lastReportedReadSeq) return;
       // 同上：成功才推进防抖标记
       unawaited(_reportReceiptQuietly(readUptoSeq: seq).then((ok) {
         if (ok) _lastReportedReadSeq = seq;
