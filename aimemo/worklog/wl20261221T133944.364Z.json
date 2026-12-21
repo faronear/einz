@@ -1,0 +1,19 @@
+{
+  "utc": "20261221T133944.364Z",
+  "time": "2026-12-21 21:39+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "消 GitHub dependabot 唯一未修复告警：semver 7.8.5 → 7.8.6",
+      "detail": [
+        "告警 #5：GHSA-rfgr-cjwv-66j6 / CVE-2026-137201，node-semver <7.8.6 解析 range 的 ReDoS（长串 v/= 二次方耗时、阻塞事件循环，纯 DoS）。装的是 7.8.5，修复版 7.8.6。",
+        "依赖链全为传递依赖：better-sqlite3 → prebuild-install → node-abi → semver（node-abi 要求 ^7.3.5，7.8.6 满足）。server/src 无 require('semver')，仅原生模块安装/构建期使用，运行时不喂外部输入 → 实际风险低，但修复成本极小，顺手消红字。",
+        "改法：只改 server/package-lock.json 的 node_modules/semver 三条（version / resolved / integrity），用 npm view 取的官方 integrity，registry 本就是 npmjs.org、无镜像污染。diff 仅 3 行，未动 package.json、未动 node_modules。",
+        "验证：npm ci --dry-run --ignore-scripts 通过（显示 change semver 7.8.5=>7.8.6）。dry-run 里另有 ws 8.21.3=>8.23.1 是本地 node_modules 陈旧、lock 本就是 8.23.1，与本改动无关。"
+      ]
+    }
+  ]
+}
