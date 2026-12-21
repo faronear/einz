@@ -327,6 +327,13 @@ export function openDb(path?: string): Database.Database {
   } catch {
     // 列已存在（新库）→ 忽略
   }
+  // 迁移：entrances 表补充 platform（设备平台，POST /entrances/client 上报；
+  // 存量行/旧客户端留 NULL，显示层不显示平台段）。纯展示字段，不参与鉴权。
+  try {
+    db.exec(`ALTER TABLE entrances ADD COLUMN platform TEXT`);
+  } catch {
+    // 列已存在（新库）→ 忽略
+  }
   // 迁移：entrances 表补充 offline_since（最后断开时刻；App/CLI 显示"离线 since 时刻"用）
   try {
     db.exec(`ALTER TABLE entrances ADD COLUMN offline_since INTEGER`);

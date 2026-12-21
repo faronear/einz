@@ -36,9 +36,10 @@ class _FakeEntranceApi extends ApiClient {
   /// 所以测试里比的是**增量**，不是绝对值）。
   int listCalls = 0;
 
-  /// reportClientInfo（启动上报）收到的（client, appVersion）——本机卡片版本段/
-  /// 上报行为断言用。
-  final List<({String client, String? appVersion})> clientReports = [];
+  /// reportClientInfo（启动上报）收到的（client, appVersion, platform）——本机
+  /// 卡片版本段/平台图标与上报行为断言用。
+  final List<({String client, String? appVersion, String? platform})>
+      clientReports = [];
 
   @override
   Future<List<Map<String, dynamic>>> listEntrances(String token) async {
@@ -48,8 +49,9 @@ class _FakeEntranceApi extends ApiClient {
 
   @override
   Future<void> reportClientInfo(String client, String token,
-      {String? appVersion}) async {
-    clientReports.add((client: client, appVersion: appVersion));
+      {String? appVersion, String? platform}) async {
+    clientReports.add(
+        (client: client, appVersion: appVersion, platform: platform));
   }
 
   @override
@@ -297,6 +299,8 @@ void main() {
     expect(api.clientReports, isNotEmpty, reason: '进聊天页应上报客户端信息');
     expect(api.clientReports.last.client, 'app');
     expect(api.clientReports.last.appVersion, '2610.1409.00');
+    expect(api.clientReports.last.platform, isNotNull,
+        reason: '启动上报应带本机平台码（卡片据此选图标）');
     // 本机卡片第二行：时间靠左、版本段**靠右**（老板 2026-10-14 要求右对齐）
     expect(find.text('v2610.1409.00'), findsOneWidget,
         reason: '本机卡片应显示 App 版本段');
@@ -311,7 +315,7 @@ void main() {
     expect(sheetTimeText(), findsOneWidget);
   });
 
-  testWidgets('其他设备的卡片按上报显示客户端段：App 版本 / TUI / 存量无',
+  testWidgets('其他设备卡片：客户端段（App 版本/TUI/存量无）+ 平台图标（已知/未知）',
       (tester) async {
     final db = LocalDatabase.forTesting(NativeDatabase.memory());
     addTearDown(db.close);
@@ -326,7 +330,7 @@ void main() {
         'last_seen': now,
         'status': 'active',
       },
-      // 我的另一台设备：App 报了版本
+      // 我的另一台设备：App 报了版本 + iOS 平台
       {
         'entrance_id': 'dev-b2',
         'entrance_name': 'iPad',
@@ -336,8 +340,9 @@ void main() {
         'status': 'active',
         'client': 'app',
         'app_version': '2610.1409.00',
+        'platform': 'ios',
       },
-      // 我的另一台设备：TUI（只报类型，二进制拿不到自身版本）
+      // 我的另一台设备：TUI（只报类型/平台，二进制拿不到自身版本）
       {
         'entrance_id': 'dev-tui',
         'entrance_name': 'Terminal',
@@ -347,6 +352,7 @@ void main() {
         'offline_since': now - 3600 * 1000,
         'status': 'active',
         'client': 'tui',
+        'platform': 'linux',
       },
       // 存量行：没上报过客户端信息 → 不显示该段
       {
@@ -387,6 +393,25 @@ void main() {
         find.descendant(
             of: cardFinder('旧Mac'), matching: find.textContaining('v2610')),
         findsNothing);
+
+    // 平台用图标表达、不显示文字（老板 2026-12-21）：iPad=iOS 图标、
+    // Terminal=Linux 图标；存量行没上报平台 → 特殊图标 device_unknown。
+    expect(
+        find.descendant(
+            of: cardFinder('iPad'), matching: find.byIcon(Icons.phone_iphone)),
+        findsOneWidget,
+        reason: 'iOS 设备应显示手机图标');
+    expect(
+        find.descendant(
+            of: cardFinder('Terminal'), matching: find.byIcon(Icons.terminal)),
+        findsOneWidget,
+        reason: 'Linux 设备应显示终端图标');
+    expect(
+        find.descendant(
+            of: cardFinder('旧Mac'),
+            matching: find.byIcon(Icons.device_unknown)),
+        findsOneWidget,
+        reason: '未知/未上报平台的设备应显示特殊图标');
   });
 
   testWidgets('只列本人其他通道：对方的通道不列、当前通道不列', (tester) async {

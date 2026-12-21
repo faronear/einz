@@ -48,6 +48,17 @@ const _clearHome = '$_esc[2J$_esc[3J$_esc[H';
 const _hideCursor = '$_esc[?25l';
 const _showCursor = '$_esc[?25h';
 
+/// 本机平台码（POST /entrances/client 的 platform 字段），与 shared
+/// `kPlatformTypes` / 服务端 `kPlatformTypes` 一致。识别不了返回 null（不上报）。
+String? _currentPlatformCode() {
+  if (Platform.isMacOS) return 'macos';
+  if (Platform.isWindows) return 'windows';
+  if (Platform.isLinux) return 'linux';
+  if (Platform.isIOS) return 'ios';
+  if (Platform.isAndroid) return 'android';
+  return null;
+}
+
 /// 全局界面状态（单会话 TUI，简化处理）。
 class _TuiState {
   _TuiState(this.session, this.storePath);
@@ -936,13 +947,14 @@ Future<void> _activateAfterBind(ChatSession session, EntranceStore store, String
     }
   }
 
-  // 客户端信息上报（POST /entrances/client，幂等）：TUI 只报**类型标记**——
+  // 客户端信息上报（POST /entrances/client，幂等）：TUI 报**类型标记 + 平台码**——
   // AOT 二进制拿不到自身版本（buildTui.sh 的时间戳只写进产物文件名，没注入
   // 编译期常量），报不了 yymm.ddhh.mm。「我的设备通道」/本命令的通道列表据此
-  // 把本机显示为 TUI 而不是 App。best-effort：老服务端没这个端点也不影响启动。
+  // 把本机显示为 TUI + 平台，而不是 App。best-effort：老服务端没这个端点也不影响启动。
   if (store.sessionToken != null && server.isNotEmpty) {
     try {
-      await ApiClient(server).reportClientInfo('tui', store.sessionToken!);
+      await ApiClient(server).reportClientInfo('tui', store.sessionToken!,
+          platform: _currentPlatformCode());
     } catch (_) {
       // 忽略：纯展示字段
     }
@@ -2523,7 +2535,7 @@ class _EntranceRow {
     required this.when,
     required this.isMe,
     required this.revoked,
-    this.clientLabel,
+    this.deviceLabel,
   });
 
   final int no; // 1 基序号（与 /entrances 输出一致；/revoke 按它选通道）
@@ -2537,17 +2549,18 @@ class _EntranceRow {
   final bool isMe;
   final bool revoked;
 
-  /// 客户端段（2026-10-14）：App → `v2610.1409.00`；TUI → `TUI`；存量行/旧
-  /// 客户端（没上报过）→ null（不显示）。与 App 卡片第二行同一 shared 判定。
-  final String? clientLabel;
+  /// 设备段（平台 + 客户端段，2026-12-21）：`macOS · v2610.1409.00` /
+  /// `Linux · TUI`；存量行/旧客户端（没上报过）→ null（不显示）。
+  /// TUI 是纯文本界面（无图标能力），平台只能以文字呈现；App 卡片用平台图标。
+  final String? deviceLabel;
 
   /// 列表行文本（/entrances 与 /revoke 的列表、确认提示共用，保证逐字一致）。
   /// 圈标三态（与标题栏灯同语义，老板 2026-10-08）：🟢=在线 ⊘=已撤销（独立态，
   /// 区别于离线）⚪=离线。消息流是纯文本（不渲染 ANSI），故此处只用符号不带颜色。
-  /// 客户端段接在时间后面（与 App 卡片第二行「时间 · 版本」同序）。
+  /// 设备段接在时间后面（与 App 卡片第二行「时间 · 客户端/版本」同序）。
   String get line {
-    final client = clientLabel != null ? ' · $clientLabel' : '';
-    return '\n  $no) ${online ? '🟢' : (revoked ? '⊘' : '⚪')} $label [$memberName] $tag$when$client';
+    final device = deviceLabel != null ? ' · $deviceLabel' : '';
+    return '\n  $no) ${online ? '🟢' : (revoked ? '⊘' : '⚪')} $label [$memberName] $tag$when$device';
   }
 }
 
@@ -2598,8 +2611,8 @@ Future<List<_EntranceRow>> _fetchEntranceRows(_TuiState s) async {
       when: when,
       isMe: isMe,
       revoked: revoked,
-      // 客户端段（App 版本/TUI）：与 App 卡片第二行同一 shared 判定
-      clientLabel: entranceClientLabel(d),
+      // 设备段（平台 + 客户端段）：与 App 卡片同一 shared 判定
+      deviceLabel: entranceDeviceLabel(d),
     ));
   }
   return rows;

@@ -1,0 +1,19 @@
+{
+  "utc": "20261221T144818.850Z",
+  "time": "2026-12-21 22:48+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "「我的设备」卡片改为实心背景",
+      "detail": [
+        "老板要求设备列表每张卡从空心（透明底 + 一圈黑框）改成实心背景、更有实物感；边框可留但不要空心。",
+        "改 app/lib/chat_page.dart 的 _showEntranceListSheet 卡片 BoxDecoration：color 由 `revoked ? 黑4% : null` 改为 `revoked ? Colors.grey.shade100 : scheme.tertiaryContainer`（淡蓝底与弹窗粉底分层）。老板随即纠正：白底是他默认的『可输入』暗示，不能用白卡 → 初版用 surfaceContainerLowest 白卡被否，改为品牌淡蓝 tertiaryContainer。border 由黑12% 改为 scheme.outlineVariant@60%；已撤销卡保留淡灰底 + 内容降透明度 + 阻止角标。",
+        "flutter analyze --no-pub 通过（No issues found）。",
+        "微小 UI 改动，按仓库规范不 commit，先让老板验收。无正在运行的 flutter run 调试会话，未发热重载。"
+      ]
+    }
+  ]
+}

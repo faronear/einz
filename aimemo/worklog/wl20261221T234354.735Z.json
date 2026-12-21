@@ -1,0 +1,23 @@
+{
+  "utc": "20261221T234354.735Z",
+  "time": "2026-12-22 07:43+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "设备卡片加平台字段（client/server/UI 全链路）",
+      "detail": [
+        "老板问客户端能否判断各设备类型（windows/mac/ios/android/linux）：本机可以（Platform.is*），其他设备不行（原先只上报 client/app_version，entrances 表无 OS 列）。拍板实现 platform 字段。",
+        "shared：entrance_status.dart 加 kPlatformTypes 白名单（macos/windows/linux/ios/android/web）+ entrancePlatformCode（原始码，App 选图标用）+ entrancePlatformLabel（文字版，TUI 用）+ entranceDeviceLabel（平台·客户端段合并）；api_client.dart reportClientInfo 加 platform 命名参数。",
+        "server：db.ts 加 ALTER TABLE entrances ADD COLUMN platform TEXT 迁移；entrances.ts 的 setClientInfo 加平台白名单校验（非法 400）与只在带值时写（同 app_version 只进不退），listEntrances SELECT/类型带出 platform；app.ts 路由注释同步。",
+        "App：chat_page.dart 加 _currentPlatformCode（kIsWeb 先挡 dart:io）+ _platformIcon（macos→laptop_mac / windows→laptop_windows / linux→terminal / ios→phone_iphone / android→phone_android / web→language / 未知→device_unknown 特殊图标）；冷启动上报 platform；本机卡行带 platform；卡片第一行名称前加平台图标（不显示文字，老板 2026-12-21 明确要求）。",
+        "TUI：einz_tui.dart 加 _currentPlatformCode 并上报；_EntranceRow 的 clientLabel 改为 deviceLabel（entranceDeviceLabel），行尾显示 `macOS · v...` / `Linux · TUI`（终端无图标能力，只能用文字）。",
+        "测试：shared entrance_status_test 加 platform helpers 组；server client_info.test 加 platform 落库/对端可见/非法 400/只在带值时写；app entrance_list_sheet_test 的 fake 加 platform 记录 + 卡片图标断言（iOS/Linux/未知）。",
+        "验证：app flutter analyze / flutter test 全量 464 通过；cli dart analyze / dart test 通过；shared dart analyze / dart test 95 通过；server tsc --noEmit / npm test 全量通过。",
+        "注：chat_page.dart 未按当前 dart format 版本重排（全量格式化会改 1.2 万行无关代码），只手工对齐了新增块的缩进。"
+      ]
+    }
+  ]
+}

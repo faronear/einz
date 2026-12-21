@@ -251,4 +251,53 @@ void main() {
       );
     });
   });
+
+  group('platform helpers', () {
+    test('entrancePlatformCode：白名单内返回原始码，未知/未上报 → null', () {
+      for (final code in kPlatformTypes) {
+        expect(entrancePlatformCode({'platform': code}), code);
+      }
+      expect(entrancePlatformCode({'entrance_id': 'e1'}), isNull);
+      expect(entrancePlatformCode({'platform': null}), isNull);
+      expect(entrancePlatformCode({'platform': 'haiku'}), isNull);
+    });
+
+    test('entrancePlatformLabel：映射成展示文字（App 不用，TUI 用）', () {
+      expect(entrancePlatformLabel({'platform': 'macos'}), 'macOS');
+      expect(entrancePlatformLabel({'platform': 'windows'}), 'Windows');
+      expect(entrancePlatformLabel({'platform': 'linux'}), 'Linux');
+      expect(entrancePlatformLabel({'platform': 'ios'}), 'iOS');
+      expect(entrancePlatformLabel({'platform': 'android'}), 'Android');
+      expect(entrancePlatformLabel({'platform': 'web'}), 'Web');
+      expect(entrancePlatformLabel({'platform': 'haiku'}), isNull);
+      expect(entrancePlatformLabel({}), isNull);
+    });
+
+    test('entranceDeviceLabel：平台 + 客户端段拼成一行，两者都无才 null', () {
+      expect(
+        entranceDeviceLabel({
+          'platform': 'macos',
+          'client': 'app',
+          'app_version': '2610.1409.00',
+        }),
+        'macOS · v2610.1409.00',
+      );
+      expect(
+        entranceDeviceLabel({'platform': 'linux', 'client': 'tui'}),
+        'Linux · TUI',
+      );
+      // 只有一项时不带分隔符
+      expect(entranceDeviceLabel({'platform': 'android'}), 'Android');
+      expect(
+        entranceDeviceLabel({'client': 'app', 'app_version': '2610.1409.00'}),
+        'v2610.1409.00',
+      );
+      expect(entranceDeviceLabel({}), isNull);
+      // 未知平台码虽不上报，但已知 client 仍要显示
+      expect(
+        entranceDeviceLabel({'platform': 'haiku', 'client': 'tui'}),
+        'TUI',
+      );
+    });
+  });
 }

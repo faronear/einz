@@ -277,13 +277,14 @@ class ApiClient {
   /// 版本，只报类型标记）。每次冷启动调一次——App 升级后下次启动自动跟上。
   ///
   /// 只写本会话那一行；/entrances 响应带出，「我的设备通道」卡片与 TUI 通道行
-  /// 据此显示各设备跑的客户端/版本。纯展示字段，失败 best-effort（同
-  /// registerInstallUid），不影响聊天。
+  /// 据此显示各设备跑的客户端/版本/平台（platform 见 shared kPlatformTypes）。
+  /// 纯展示字段，失败 best-effort（同 registerInstallUid），不影响聊天。
   Future<void> reportClientInfo(String client, String token,
-      {String? appVersion}) async {
+      {String? appVersion, String? platform}) async {
     await _post(Api.clientInfo, {
       'client': client,
       if (appVersion != null && appVersion.isNotEmpty) 'app_version': appVersion,
+      if (platform != null && platform.isNotEmpty) 'platform': platform,
     }, token: token);
   }
 

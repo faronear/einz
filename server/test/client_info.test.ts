@@ -44,6 +44,14 @@ function clientInfoOf (entranceId: string): { client: string | null; app_version
   return { client: row?.client ?? null, app_version: row?.app_version ?? null }
 }
 
+/** 某条通道上报的平台码（独立取，避免动到上面 clientInfoOf 的既有断言）。 */
+function platformOf (entranceId: string): string | null {
+  const row = getDb()
+    .prepare(`SELECT platform FROM entrances WHERE entrance_id = ?`)
+    .get(entranceId) as { platform: string | null } | undefined
+  return row?.platform ?? null
+}
+
 /** /entrances 里某条通道的客户端段（显示层口径，同 shared entranceClientLabel）。 */
 function clientLabelOf (entranceId: string): string | null {
   const rows = listEntrances(spaceTokenOf(entranceId)).entrances as Array<Record<string, unknown>>
@@ -146,3 +154,62 @@ test('非法输入 400：client 白名单 + app_version 格式', async () => {
     })
   })
 })
+
+test('platform 上报落库 + /entrances 带出 + 非法输入 400 + 只在带值时写', async () => {
+  await withDb(async () => {
+    const spaceA = await createSpace(undefined, '我', 'male', undefined, undefined, 'pk-a', 'iPhone')
+    tokenByEntrance.set(spaceA.entranceId, spaceA.sessionToken)
+    // B 必须加入 A 的空间——/entrances 只返回本空间可见通道
+    const joinToken = createJoinToken(spaceA.spaceId, undefined, 'invite').joinToken
+    const spaceB = joinSpace(joinToken, 'pk-b', 'Terminal')
+    tokenByEntrance.set(spaceB.entranceId, spaceB.sessionToken)
+
+    // 存量行：没上报过 → NULL，/entrances 里带出 NULL
+    assert.equal(platformOf(spaceA.entranceId), null)
+    assert.equal(entranceRowOf(spaceB.sessionToken, spaceA.entranceId)?.platform, null)
+
+    // App 上报 platform（连同 client/版本，一次写完）
+    setClientInfo(spaceA.sessionToken, {
+      client: 'app',
+      app_version: '2610.1409.00',
+      platform: 'macos',
+    })
+    assert.equal(platformOf(spaceA.entranceId), 'macos')
+    // 对端可见：B 的列表里能看到 A 的平台
+    assert.equal(entranceRowOf(spaceB.sessionToken, spaceA.entranceId)?.platform, 'macos')
+
+    // TUI 上报自己的平台（只报类型 + 平台，不带版本）
+    setClientInfo(spaceB.sessionToken, { client: 'tui', platform: 'linux' })
+    assert.equal(platformOf(spaceB.entranceId), 'linux')
+    assert.equal(
+      entranceRowOf(spaceA.sessionToken, spaceB.entranceId)?.platform,
+      'linux',
+    )
+
+    // 只报 client 不带 platform → 不清掉已存平台（同 app_version 的"只进不退"）
+    setClientInfo(spaceA.sessionToken, { client: 'app' })
+    assert.equal(platformOf(spaceA.entranceId), 'macos')
+
+    // 换机：新值覆盖
+    setClientInfo(spaceA.sessionToken, { client: 'app', platform: 'windows' })
+    assert.equal(platformOf(spaceA.entranceId), 'windows')
+
+    // 非法平台码 → 400，且不得改动已存值
+    for (const bad of ['', 'MacOS', 'haiku', 42, 'desktop']) {
+      assert.throws(
+        () => setClientInfo(spaceA.sessionToken, { client: 'app', platform: bad }),
+        (e: unknown) => e instanceof ApiError && e.httpStatus === 400,
+        `非法 platform 应 400：${String(bad)}`,
+      )
+    }
+    assert.equal(platformOf(spaceA.entranceId), 'windows')
+  })
+})
+
+/** 从 viewer 的 /entrances 里取某条通道行（验证 platform 对端可见）。 */
+function entranceRowOf (viewerToken: string, entranceId: string) {
+  const rows = listEntrances(viewerToken).entrances as Array<Record<string, unknown>>
+  return rows.find(r => r.entrance_id === entranceId)
+}
+
+

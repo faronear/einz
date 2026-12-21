@@ -305,3 +305,43 @@ String? entranceClientLabel(Map<String, dynamic> row) {
   }
   return null;
 }
+
+/// 平台码白名单（POST /entrances/client 的 `platform` 字段）。与
+/// `server/src/entrances.ts` 的 `kPlatformTypes` 保持一致；只用于显示，不参与鉴权。
+/// 本机由 App / TUI 冷启动上报，存量行/未上报为 null（不显示平台段）。
+const Set<String> kPlatformTypes = {
+  'macos', 'windows', 'linux', 'ios', 'android', 'web',
+};
+
+/// 通道行上报的**原始平台码**（已按白名单校验）。未知/未上报 → null。
+/// App 卡片据此选平台图标（不显示文字）；TUI 用下面的文字版。
+String? entrancePlatformCode(Map<String, dynamic> row) {
+  final platform = row['platform'] as String?;
+  return (platform != null && kPlatformTypes.contains(platform)) ? platform : null;
+}
+
+/// 通道行的**平台段文字版**（TUI 通道行用；App 卡片改用平台图标，不显示文字）：
+/// 把上报的平台码映射成给人看的名字。未知/未上报 → null（不显示）。
+String? entrancePlatformLabel(Map<String, dynamic> row) {
+  final platform = entrancePlatformCode(row);
+  return switch (platform) {
+    'macos' => 'macOS',
+    'windows' => 'Windows',
+    'linux' => 'Linux',
+    'ios' => 'iOS',
+    'android' => 'Android',
+    'web' => 'Web',
+    _ => null,
+  };
+}
+
+/// 通道行的**设备标识段** = 平台 + 客户端段，形如 `macOS · v2610.1409.00`
+/// （只有一项时就不带分隔符）。App 卡片与 TUI 通道行都用它，保证两端口径一致。
+/// 两项都没有 → null（存量行/旧客户端不显示）。
+String? entranceDeviceLabel(Map<String, dynamic> row) {
+  final platform = entrancePlatformLabel(row);
+  final client = entranceClientLabel(row);
+  if (platform == null) return client;
+  if (client == null) return platform;
+  return '$platform · $client';
+}

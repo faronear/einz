@@ -133,6 +133,31 @@ bool get _screenshotSupported =>
 bool get _pasteboardFilesSupported =>
     !kIsWeb && (Platform.isMacOS || Platform.isWindows || Platform.isLinux);
 
+/// 本机平台码（POST /entrances/client 上报 + 本机卡片平台段）。取值与 shared
+/// `kPlatformTypes` / 服务端 `kPlatformTypes` 一致；识别不了返回 null（不上报）。
+String? get _currentPlatformCode {
+  // dart:io 的 Platform 在 web 上不可用，必须先挡掉（同上面几个平台 getter 的口径）。
+  if (kIsWeb) return 'web';
+  if (Platform.isMacOS) return 'macos';
+  if (Platform.isWindows) return 'windows';
+  if (Platform.isLinux) return 'linux';
+  if (Platform.isIOS) return 'ios';
+  if (Platform.isAndroid) return 'android';
+  return null;
+}
+
+/// 平台码 → 设备卡片上的平台图标。未识别/未上报（或服务端给了陌生码）→
+/// 特殊图标 `device_unknown`，不退化成"随便一个电脑图标"。
+IconData _platformIcon(String? platform) => switch (platform) {
+      'macos' => Icons.laptop_mac,
+      'windows' => Icons.laptop_windows,
+      'linux' => Icons.terminal,
+      'ios' => Icons.phone_iphone,
+      'android' => Icons.phone_android,
+      'web' => Icons.language,
+      _ => Icons.device_unknown,
+    };
+
 /// 拖入文件的类型归类（扩展名 → 附件类型）。桌面拖放与相册/文件对话框各入口
 /// 共用同一个发送收口（`_ChatPageState._sendAttachmentOptimistic`）。
 const Set<String> _kDropImageExts = {
@@ -4585,8 +4610,10 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
               'status': 'active',
               '_local': true,
               // 本机的客户端信息：App + 本机版本号（读不到版本 → 客户端段不显示）
+              // + 平台码（卡片左侧平台图标用；离线时也照常显示）
               'client': 'app',
               'app_version': _myAppVersion,
+              'platform': _currentPlatformCode,
             },
             if (loaded != null)
               for (final d in loaded)
@@ -4659,7 +4686,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                   ),
                   const SizedBox(height: 20),
                   // 通道卡片：**一卡占满整行**（老板 2026-10-11：不再一行 3 张）。
-                  // 卡片 = 边框 + 名称 + 状态红绿灯（绿在线/红离线/灰已撤销）+ 时间
+                  // 卡片 = 实心背景 + 名称 + 状态红绿灯（绿在线/红离线/灰已撤销）+ 时间
                   // （在线→上线时刻；离线/已撤销→下线时刻；无数据不显示）；
                   // 右上角固定角标：本机=编辑图标（点击改名）、已撤销=阻止图标+整卡蒙版
                   // （老板 2026-10-02：当前通道改名改从本机卡片进，弹层不再放改名行）
@@ -4713,14 +4740,17 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                                   child: Container(
                                     decoration: BoxDecoration(
                                       borderRadius: BorderRadius.circular(12),
-                                      border: Border.all(
-                                          color:
-                                              Colors.black.withValues(alpha: 0.12)),
-                                      // 已撤销：极淡灰底 —— "这张卡失效了"的第一层蒙版
-                                      // （第二层是整个内容降透明度，见下面的 Opacity）
+                                      // 实心卡（老板 2026-12-21：卡片要有实物感、不再
+                                      // 空心）——淡蓝底与弹窗粉底分层，不用白底（白底
+                                      // 是老板默认的"可输入"暗示）；边框保留但改淡，
+                                      // 不再靠一圈黑框撑形。已撤销用淡灰底表"失效"
+                                      // （第二层是整个内容降透明度，见下面的 Opacity）。
                                       color: revoked
-                                          ? Colors.black.withValues(alpha: 0.04)
-                                          : null,
+                                          ? Colors.grey.shade100
+                                          : scheme.tertiaryContainer,
+                                      border: Border.all(
+                                          color: scheme.outlineVariant
+                                              .withValues(alpha: 0.6)),
                                     ),
                                     // Stack：内容照常流式排布，角标**固定**在卡片右上角
                                     // （老板 2026-09-26：绿勾原先紧贴名称，位置随名字长短跑）
@@ -4737,10 +4767,10 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                                               crossAxisAlignment:
                                                   CrossAxisAlignment.start,
                                               children: [
-                                                // 第一行：名称。**本机卡 = 名字 +
-                                                // 编辑图标组成的可点击胶囊**（老板
-                                                // 2026-10-14：图标跟在名字后，不再
-                                                // 固定卡片最右；点整颗胶囊进改名）。
+                                                // 第一行：平台图标 + 名称。**本机卡
+                                                // = 名字 + 编辑图标组成的可点击胶囊**
+                                                // （老板 2026-10-14：图标跟在名字后，
+                                                // 不再固定卡片最右；点整颗胶囊进改名）。
                                                 // 已撤销卡的角标位由右上角预留
                                                 // （阻止图标仍固定右上角）
                                                 Padding(
@@ -4748,8 +4778,24 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                                                       right: hasCornerBadge
                                                           ? 18
                                                           : 0),
-                                                  child: isLocal
-                                                      ? Material(
+                                                  // 平台用图标表达，不显示文字
+                                                  // （老板 2026-12-21）：未知/未上报
+                                                  // 落到 device_unknown 特殊图标。
+                                                  child: Row(
+                                                    mainAxisSize:
+                                                        MainAxisSize.min,
+                                                    children: [
+                                                      Icon(
+                                                        _platformIcon(
+                                                            entrancePlatformCode(
+                                                                d)),
+                                                        size: 14,
+                                                        color: scheme.outline,
+                                                      ),
+                                                      const SizedBox(width: 6),
+                                                      Flexible(
+                                                        child: isLocal
+                                                          ? Material(
                                                             // 胶囊底：淡灰圆角
                                                             // （同卡片蒙版/占位那一档
                                                             // 灰），悬浮/点击有反馈
@@ -4827,7 +4873,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                                                               ),
                                                             ),
                                                           )
-                                                      : Padding(
+                                                          : Padding(
                                                           // 纯名字卡补上与本机
                                                           // 胶囊相同的纵向
                                                           // 3px：否则本机卡
@@ -4855,6 +4901,9 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                                                                             .w500),
                                                           ),
                                                         ),
+                                                      ),
+                                                    ],
+                                                  ),
                                                 ),
                                                 const SizedBox(height: 4),
                                                 // 第二行：状态红绿灯 + 时间
@@ -6292,9 +6341,10 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
   }
 
   /// 上报本通道客户端信息（POST /entrances/client，幂等）：client='app' + 本机
-  /// 版本号（`yymm.ddhh.mm`，读不到就不带）。每次进聊天页调一次——升级后下次
-  /// 启动自动跟上，「我的设备通道」卡片据此显示各设备跑的版本。纯展示字段，
-  /// 离线/老服务端静默降级（同 _registerInstallUid）。
+  /// 版本号（`yymm.ddhh.mm`，读不到就不带）+ 平台码（[_currentPlatformCode]）。
+  /// 每次进聊天页调一次——升级后下次启动自动跟上，「我的设备通道」卡片据此
+  /// 显示各设备跑的版本与平台图标。纯展示字段，离线/老服务端静默降级
+  /// （同 _registerInstallUid）。
   ///
   /// 读到的版本顺带存进 [_myAppVersion]（本机卡片的版本段用）——**只在这里读
   /// 一次**，弹层里直接用字段，不现读平台调用（见字段注释）。
@@ -6304,7 +6354,8 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
       final version = await appVersionString();
       _myAppVersion = version;
       await _withAuth((t) => (widget.api ?? ApiClient(effectiveServer))
-          .reportClientInfo('app', t, appVersion: version));
+          .reportClientInfo('app', t,
+              appVersion: version, platform: _currentPlatformCode));
     } catch (_) {
       // 忽略
     }
