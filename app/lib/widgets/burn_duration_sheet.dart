@@ -6,6 +6,7 @@ import '../l10n/app_localizations.dart';
 import 'full_width_track_shape.dart';
 import 'labeled_checkbox.dart';
 import 'sheet_close_button.dart';
+import 'sheet_metrics.dart';
 
 /// 阅后即焚时长的下限/上限（老板 2026-10-24：10 秒 ~ 50 天；此前为 1 分钟~
 /// 60 天）。对数轴上最右的时长刻度要离「关闭」顶点足够远，拖/点稍偏不至于
@@ -41,10 +42,8 @@ Future<({int seconds, bool scopeAll})?> showBurnDurationSheet({
   required int current,
   String? scopeAllLabel,
 }) {
-  return showModalBottomSheet<({int seconds, bool scopeAll})>(
+  return showEinzBottomSheet<({int seconds, bool scopeAll})>(
     context: context,
-    // 允许用满窗高（与其它选项弹层同口径，老板 2026-10-02）
-    isScrollControlled: true,
     builder: (_) => BurnDurationSheet(current: current, scopeAllLabel: scopeAllLabel),
   );
 }

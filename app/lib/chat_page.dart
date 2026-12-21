@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'widgets/menu_metrics.dart';
+import 'widgets/sheet_metrics.dart';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
@@ -1893,10 +1894,8 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
   /// 行式样仿「高级安全」弹层（ListTile + pop 值），尾部带当前值。
   Future<void> _showMoreSettingsSheet() async {
     final l10n = AppLocalizations.of(context)!;
-    final picked = await showModalBottomSheet<String>(
+    final picked = await showEinzBottomSheet<String>(
       context: context,
-      // 允许用满窗高（与「高级安全」「我的设备通道」等弹层同口径）
-      isScrollControlled: true,
       builder: (ctx) {
         final scheme = Theme.of(ctx).colorScheme;
         final valueStyle = TextStyle(fontSize: 12, color: scheme.outline);
@@ -2975,10 +2974,8 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
           : purpose == 'invite'
               ? l10n.chatPageInviteDialogHintInvite
               : l10n.chatPageInviteDialogHintAttachSelf;
-      await showModalBottomSheet<void>(
+      await showEinzBottomSheet<void>(
         context: context,
-        // 允许用满窗高（与「我的通道」「更多设置」等弹层同口径，老板 2026-10-02）
-        isScrollControlled: true,
         builder: (ctx) => StatefulBuilder(
           builder: (ctx, setLocal) {
             final scheme = Theme.of(ctx).colorScheme;
@@ -3676,10 +3673,11 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
     }));
   }
 
-  /// 对话页的通知：锚在**状态胶囊下方**（`kNoticeExtraTopBelowStatusBar`）。
+  /// 对话页的通知：卡在**胶囊底与弹层顶之间**（`kNoticeExtraTopBelowStatusBar`）。
   ///
-  /// 胶囊里现在有可点对象（对方芯片 / 我方头像 / 未加入时的「邀请链接」），通知别再盖它
-  /// （老板 2026-10-05 改版式；此前 2026-09-10 是"故意盖住状态条"以躲开标题栏的汉堡菜单）。
+  /// 老板 2026-12-21 定：胶囊上推 8、弹层顶压到 V+116，单行通知顶 V+92 两头各压一点
+  /// （胶囊底 6 + 弹层顶空白 5）。只轻压胶囊最下缘、不盖住可点对象（对方芯片 / 头像 /
+  /// 邀请链接在胶囊上半部）；主要落在消息列表顶部那一带。
   /// 其它页面（向导 / 锁屏 / 重置）没有这条胶囊，继续用默认位置（AppBar 正下方）。
   void _notice(BuildContext context, String message,
           {Duration duration = const Duration(seconds: 4)}) =>
@@ -3883,9 +3881,8 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
         .toList()
       ..sort((a, b) => a.value.compareTo(b.value));
 
-    await showModalBottomSheet<void>(
+    await showEinzBottomSheet<void>(
       context: context,
-      isScrollControlled: true, // 与「我的通道」等弹层同口径（老板 2026-10-02）
       builder: (ctx) {
         return SheetFrame(child: SafeArea(
           child: Padding(
@@ -4226,9 +4223,8 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
     // （有图 → 全屏 / 没图 → 无动作），内层传 openFullscreenOnTap:false 让出
     // 点击——与「我的资料」弹层同手法（老板 2026-10-17）。
     final avatarKey = GlobalKey<_MessageAvatarState>();
-    await showModalBottomSheet<void>(
+    await showEinzBottomSheet<void>(
       context: context,
-      isScrollControlled: true, // 与「我的通道」等弹层同口径（老板 2026-10-02）
       // 桌面端限宽（与「我的资料」同口径，老板 2026-10-17）：不限宽时整张
       // 身份卡随窗口拉长，头像和名字之间会隔出一大片空白。
       constraints: const BoxConstraints(maxWidth: kMyProfileSheetMaxWidth),
@@ -4560,13 +4556,8 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
 
     await load();
     if (!mounted) return;
-    showModalBottomSheet<void>(
+    showEinzBottomSheet<void>(
       context: context,
-      // 允许弹层用到满窗高：默认上限是 9/16 屏，窗口矮时标题/备注/「新建通道」
-      // 这些固定项之和就可能超过它，Flexible 缩到 0 也不够 → 底部黑黄条纹
-      // "Bottom overflowed"（老板 2026-10-02 mac 实测）。开起来后只有窗口矮到
-      // 固定项本身装不下（<约 180px）才会溢出，正常窗口都由中间卡片区内部滚动吸收。
-      isScrollControlled: true,
       // StatefulBuilder：「刷新」按钮要就地重建卡片（老板 2026-09-26）——关掉弹层
       // 再开一次会有"收起+展开"两段动画，看着像卡了一下
       builder: (_) => StatefulBuilder(
@@ -4989,10 +4980,8 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
   /// 分隔线横穿（2026-09-19 实测），换弹层最省事。
   Future<void> _showAdvancedSheet() async {
     final l10n = AppLocalizations.of(context)!;
-    final picked = await showModalBottomSheet<String>(
+    final picked = await showEinzBottomSheet<String>(
       context: context,
-      // 允许用满窗高（与「我的通道」等弹层同口径，老板 2026-10-02）
-      isScrollControlled: true,
       builder: (ctx) {
         final red = Theme.of(ctx).colorScheme.error;
         return SheetFrame(child: SafeArea(
@@ -5716,9 +5705,8 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
     // 头像组件句柄：外层方形热区（头像 + 编辑角标）通过它触发头像自己的点按
     // 决策（有图 → 全屏 / 没图 → 选图），避免外层另存一份图去猜（老板 2026-10-17）
     final avatarKey = GlobalKey<_MessageAvatarState>();
-    await showModalBottomSheet<void>(
+    await showEinzBottomSheet<void>(
       context: context,
-      isScrollControlled: true, // 与「我的通道」等弹层同口径（老板 2026-10-02）
       // 桌面端限宽（老板 2026-10-17）：不限宽时整张身份卡随窗口拉长，头像和
       // 名字之间会隔出一大片空白。maxWidth 之外手机端不受影响（本就比它窄）。
       constraints: const BoxConstraints(maxWidth: kMyProfileSheetMaxWidth),
@@ -8314,10 +8302,9 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
     // 由 transcribeFile 的 cancelled 检查跳过不跑（别白占 isolate）。
     // Apply 也会走到这里置位，但那时转写早已跑完，无副作用。
     var sheetDismissed = false;
-    await showModalBottomSheet<void>(
+    await showEinzBottomSheet<void>(
       context: context,
       // 长转写文本可撑高：弹层限高内部滚动（见 _PreviewTranscribeSheet）
-      isScrollControlled: true,
       builder: (_) => _PreviewTranscribeSheet(
         transcribe: _transcribePreviewAudio,
         path: path,
@@ -8950,10 +8937,8 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
 
   Future<void> _showAttachmentSheet() async {
     final l10n = AppLocalizations.of(context)!;
-    final kind = await showModalBottomSheet<_AttachmentKind>(
+    final kind = await showEinzBottomSheet<_AttachmentKind>(
       context: context,
-      // 允许用满窗高（与「我的通道」等弹层同口径，老板 2026-10-02）
-      isScrollControlled: true,
       builder: (ctx) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(16),
@@ -11343,6 +11328,10 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
             key: const ValueKey('chatPageStatusBar'),
             width: double.infinity,
             margin: const EdgeInsets.fromLTRB(12, 4, 12, 6),
+            // 胶囊视觉上移 8（老板 2026-12-21）：只动视觉、不动布局占高，
+            // 拉开它与下方聊天区的间距，给通知条卡在中间留位置。transform 不改
+            // 布局盒，下方 Expanded 消息列表仍在原处。
+            transform: Matrix4.translationValues(0, -kStatusCapsuleRise, 0),
             decoration: BoxDecoration(
               color: Colors.white.withValues(alpha: 0.85),
               borderRadius: BorderRadius.circular(24),
@@ -15802,7 +15791,7 @@ class _VoiceModelBannerState extends State<_VoiceModelBanner>
   @override
   Widget build(BuildContext context) {
     return Positioned(
-      // 与顶部通知条同一竖位：状态胶囊下方（kToolbarHeight + 4 + 46）。
+      // 与顶部通知条同一竖位：胶囊底与弹层顶之间（kToolbarHeight + 4 + 32）。
       top: MediaQuery.paddingOf(context).top +
           kToolbarHeight +
           4 +

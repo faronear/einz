@@ -7,16 +7,17 @@ import 'clickable.dart';
 OverlayEntry? _currentEntry;
 Timer? _dismissTimer;
 
-/// 对话页用的「状态条下方」额外偏移：状态胶囊高 `kStatusAvatarSize`(40) + 下 margin 6。
+/// 对话页顶部通知的额外下移量（叠在 `padding.top + kToolbarHeight + 4` 之上）。
 ///
-/// **为什么不用测量**：状态胶囊的高度由头像决定（`kStatusAvatarSize = 40`，左块没有纵向
-/// 内边距），加 `margin 4 / 6` 就是常量。`kStatusAvatarSize` 定义在 chat_page.dart，
-/// 而 chat_page import 了本文件——**不能反向 import**（会成环），所以这里写死 46 并注明来源。
+/// 数值来源：状态胶囊底边原本在 V+106（kToolbarHeight 56 + 胶囊 40 + margin 上下 4/6）。
+/// 老板 2026-12-21 把胶囊视觉上推 8（sheet_metrics.dart 的 [kStatusCapsuleRise]），
+/// 并把弹层顶边压到 V+116；单行通知（29 高）要**卡在胶囊底与弹层顶之间**、两头各压一点，
+/// 故把它从 46 上调到 32 → 通知顶 V+92、底 V+121：压住胶囊底 6、探进弹层顶空白 5。
 ///
-/// 背景（老板 2026-10-05）：通知原先**故意**盖住状态条（2026-09-10 为躲开标题栏里的
-/// 汉堡菜单），但现在状态胶囊里也有可点对象了（对方芯片 / 头像 / 邀请链接）→ 改为落在
-/// 它**下方**（消息列表顶部，那一带没有可点对象）。
-const double kNoticeExtraTopBelowStatusBar = 46;
+/// **为什么不用测量**：这些高度都是常量（头像 40 定胶囊高、margin 固定），不随内容变。
+/// 相关常量定义在 chat_page.dart / sheet_metrics.dart，而那些文件 import 了本文件——
+/// **不能反向 import**（会成环），所以这里写死数值并注明来源。
+const double kNoticeExtraTopBelowStatusBar = 32;
 
 /// 通知条正文样式（深底浅字，老板 2026-10-05 定）。[ellipsizeToNoticeLine] 的实测
 /// 截断与 [_TopNoticeBanner] 共用这一份——"量得的宽度"必须等于"画出来的宽度"。

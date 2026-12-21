@@ -1,0 +1,22 @@
+{
+  "utc": "20261221T060630.020Z",
+  "time": "2026-12-21 14:06+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "弹层封顶口径细化（老板验收反馈）",
+      "detail": "老板反馈：弹层顶与双方状态胶囊之间空 64px 能塞下一个聊天气泡，太多；要让单行通知卡在胶囊与弹层之间、两头各压一点；并把状态胶囊本身往上推一点，拉开它与聊天区的间距。实测纠正了上一版 Plan agent 的错误假设——胶囊底其实是 V+106（不是 V+162），上一版 kSheetMaxHeight 多减了一条 kToolbarHeight，这才是 64px 空白的根因。用临时 probe 实测：胶囊 rect 顶 V+56 底 V+106，单行通知 29 高。"
+    },
+    {
+      "brief": "三处改动",
+      "detail": "① sheet_metrics.dart：kSheetTopReserved 由 2×kToolbarHeight+胶囊+8(=170) 改为 kToolbarHeight+胶囊−上推12+18(=112)，弹层顶 V+112；新增 kStatusCapsuleRise=12。② chat_page.dart 胶囊 Container 加 transform: Matrix4.translationValues(0,-kStatusCapsuleRise,0)——只动视觉不动布局占高，下方聊天区留在原处、间距变大（getRect 报的是布局盒，看不到 transform 位移，probe 已确认 matrix 生效）。③ top_notice.dart：kNoticeExtraTopBelowStatusBar 46→28，通知顶 V+88、底 V+117，压住胶囊底(视觉 V+94)6px、探进弹层顶空白(V+112)5px；同步两处旧注释（_notice 文档、_buildOfflineHint 的 top 公式）。"
+    },
+    {
+      "brief": "验证",
+      "detail": "flutter analyze 无问题；npm run testAll 全部通过（含 459 项 flutter test）。macOS 模拟器 pid 225 在跑，已 LEVEL=1 热重载。临时 probe 测试已删除。"
+    }
+  ]
+}

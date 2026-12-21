@@ -15,6 +15,7 @@ import '../setup_page.dart';
 import 'pin_prompt.dart';
 import 'scrollable_card_area.dart';
 import 'sheet_close_button.dart';
+import 'sheet_metrics.dart';
 
 /// 空间选择结果：选中某个空间，或"去新建/加入一个空间"。
 class SpacePick {
@@ -83,12 +84,8 @@ Future<SpacePick?> showSpacePicker(
   // 代价只是开弹层前多一次本地 key-value 读（亚毫秒级），比让卡片飞一次划算。
   final order = await AppLockService(database).loadSpaceOrder();
   if (!context.mounted) return null;
-  return showModalBottomSheet<SpacePick>(
+  return showEinzBottomSheet<SpacePick>(
     context: context,
-    // 允许弹层用到满窗高（与「我的通道」弹层同口径，老板 2026-10-02）：
-    // 默认上限 9/16 屏时窗口一开始缩小弹层就跟着缩；开了之后弹层高度保持
-    // 到窗口压到其上边沿才一起往下压，矮窗由卡片区内滚吸收。
-    isScrollControlled: true,
     builder: (_) => _SpacePickerSheet(
       db: database,
       api: api,

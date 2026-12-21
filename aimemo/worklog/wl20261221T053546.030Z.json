@@ -1,0 +1,22 @@
+{
+  "utc": "20261221T053546.030Z",
+  "time": "2026-12-21 13:35+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "弹层高度封顶方案移植（对齐 dawn，老板 2026-12-21）",
+      "detail": "老板要求所有底部弹层最高只盖住聊天窗口、留出顶栏标题栏与双方状态胶囊。新建 widgets/sheet_metrics.dart 作单一源：kSheetMaxHeight = 屏高 − 状态栏 − 2×kToolbarHeight − 胶囊(50) − 8；统一入口 showEinzBottomSheet 用 ConstrainedBox 在 builder 内按当前 MediaQuery 实时算 maxHeight（resize 跟随），copyWith 保留调用方 maxWidth。关键差异：ez-in gradient 风格 Scaffold 改 padding.top 含工具栏、不改 viewPadding.top，故顶部安全区用 MediaQuery.viewPaddingOf(context).top（dawn 用 paddingOf，照抄会重复减）；胶囊比 AppBar 多下推一条 kToolbarHeight，故减两条 toolbar。13 处调用改走统一入口：chat_page.dart 9 处 + space_switcher/option_picker_sheet/burn_duration_sheet/about_sheet 各 1 处；4229/5719 的 maxWidth 限宽保留。showDialog 类（voice_call/version_gate/dialog_keyboard）与全屏预览（showGeneralDialog）不改。"
+    },
+    {
+      "brief": "测试口径调整",
+      "detail": "option_picker_sheet_test.dart 上限注释改为「留顶栏与状态胶囊」（测试环境 maxHeight≈430，>400 且 <=600 断言不变）。invite_dialog_layout_test.dart 矮窗口 320→400：封顶后 320 窗口只剩 150px，连邀请弹层固定标题/备注/按钮（~162px）都装不下；400 仍触发封顶与内滚，断言 <320→<400。"
+    },
+    {
+      "brief": "验证",
+      "detail": "flutter analyze 无问题；flutter test 459 项全绿；npm run testAll 全部通过。macOS 模拟器 pid 225 在跑，已发 LEVEL=1 热重载。"
+    }
+  ]
+}

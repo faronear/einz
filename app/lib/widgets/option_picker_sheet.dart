@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'labeled_checkbox.dart';
 import 'sheet_close_button.dart';
+import 'sheet_metrics.dart';
 
 /// 打开选项弹层（界面语言 / 阅后即焚 / 附件存储共用的入口）。
 ///
@@ -13,9 +14,8 @@ Future<T?> showOptionPickerSheet<T>({
   required BuildContext context,
   required WidgetBuilder builder,
 }) {
-  return showModalBottomSheet<T>(
+  return showEinzBottomSheet<T>(
     context: context,
-    isScrollControlled: true,
     builder: builder,
   );
 }

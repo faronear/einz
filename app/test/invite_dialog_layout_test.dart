@@ -196,9 +196,11 @@ void main() {
     await tester.pump(const Duration(milliseconds: 350));
     await tester.pumpAndSettle();
 
-    // 弹层开着呢，把窗口压矮（默认高度装得下全部内容，320 才复现"底部溢出
-    // 且无法滚动"——原 Column 直接 overflow）
-    tester.view.physicalSize = const Size(420, 320);
+    // 弹层开着呢，把窗口压矮（默认高度装得下全部内容，400 才复现"底部溢出
+    // 且无法滚动"——原 Column 直接 overflow）。2026-12-21 起弹层封顶在
+    // kSheetMaxHeight（顶部留出顶栏 + 双方状态胶囊，约 170px），320 窗口只剩
+    // 150px 给弹层、连固定的标题/备注/按钮都装不下，故用 400（仍触发封顶与内滚）。
+    tester.view.physicalSize = const Size(420, 400);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
     await tester.pumpAndSettle();
@@ -233,7 +235,7 @@ void main() {
     // 「重新生成」固定在底部：不随中部滚走，一直在视口内
     final regenerate =
         find.widgetWithText(TextButton, _zh.chatPageInviteRegenerate);
-    expect(tester.getCenter(regenerate).dy, lessThan(320),
+    expect(tester.getCenter(regenerate).dy, lessThan(400),
         reason: '重新生成应固定在弹层底部，矮窗口也看得见');
     expect(tester.takeException(), isNull);
   });

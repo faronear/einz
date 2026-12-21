@@ -9,6 +9,7 @@ import '../data/server_config.dart';
 import '../l10n/app_localizations.dart';
 import 'clickable.dart';
 import 'sheet_close_button.dart';
+import 'sheet_metrics.dart';
 import 'version_gate.dart';
 
 /// 链接色：品牌深蓝 #2271F7（与 LinkifiedText / 「邀请加入」链接同源）。
@@ -38,14 +39,11 @@ class AboutSheet extends StatefulWidget {
   /// 探测函数（测试注入 fake；生产用 [probeServer]，自带 DoH 兜底）。
   final Future<ServerHealth> Function(String server)? probe;
 
-  /// 各处菜单/入口统一从这个静态方法打开（ showModalBottomSheet）。
+  /// 各处菜单/入口统一从这个静态方法打开（走统一弹层入口 showEinzBottomSheet）。
   static Future<void> show(BuildContext context,
       {Future<ServerHealth> Function(String server)? probe}) {
-    return showModalBottomSheet<void>(
+    return showEinzBottomSheet<void>(
       context: context,
-      // 允许用满窗高（与「我的通道」等弹层同口径，老板 2026-10-02）：
-      // 窗口缩小先保持弹层高度，压到上边沿才一起往下压。
-      isScrollControlled: true,
       builder: (_) => AboutSheet(probe: probe),
     );
   }

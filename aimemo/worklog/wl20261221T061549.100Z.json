@@ -1,0 +1,18 @@
+{
+  "utc": "20261221T061549.100Z",
+  "time": "2026-12-21 14:15+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "胶囊上推 12→8，弹层/通知条同步（老板微调）",
+      "detail": "老板验收觉得上推 12 有点多，改 8。保持三者相对关系：胶囊视觉底 V+94→V+98；kSheetTopReserved 公式依赖 kStatusCapsuleRise 自动从 112→116（弹层顶 V+116）；kNoticeExtraTopBelowStatusBar 28→32（通知顶 V+88→V+92、底 V+121），仍压胶囊底 6、探弹层顶空白 5。同步 chat_page.dart 胶囊 transform 注释、_notice 文档、_buildOfflineHint top 公式注释、sheet_metrics.dart 与 top_notice.dart 文档数字。"
+    },
+    {
+      "brief": "验证",
+      "detail": "flutter analyze 无问题；npm run testAll 全部通过。macOS 模拟器 pid 225 已 LEVEL=1 热重载。未 commit。"
+    }
+  ]
+}
