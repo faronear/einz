@@ -6429,6 +6429,13 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
     }
     _initialLoaded = true; // 允许 _refreshLocal 工作（此后 _lastLoadedSequence 有意义）
 
+    // 2a) 缺口补拉（2026-12-21）：把"锚点已越过、但本机从没落库"的消息补回
+    //     （如 t1/t2 测试空间 seq33 恒缺导致未读角标恒亮）。best-effort：
+    //     失败忽略、幂等，下次开空间再试；删除水位以下、墓碑、已存在的行都不碰。
+    try {
+      await _repo.refillGapsBelowAnchor();
+    } catch (_) {}
+
     // 2) 同步全量 → 清理到期 → 用最新本地历史覆盖
     try {
       await _repo.sync();

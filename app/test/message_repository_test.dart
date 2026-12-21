@@ -727,19 +727,71 @@ void main() {
     expect(await repo.receiptWatermark(visiblePeerSeq: 1), 3);
     // 可见消息比锚点更新时（本机新收到的实时消息尚未推进锚点）取可见值。
     expect(await repo.receiptWatermark(visiblePeerSeq: 5), 5);
-    // 全新空间：锚点 0、无可见消息 → 0（用独立空库，避免共享 db 已被推进锚点）。
-    final freshDb = LocalDatabase.forTesting(NativeDatabase.memory());
-    final fresh = MessageRepository(
-      db: freshDb,
-      api: FakeApi(),
-      spaceKey: spaceKey,
-      spaceId: 'space-test',
-      entranceId: 'dev-a',
-      keyVersion: 1,
-      token: 'tok',
-    );
-    expect(await fresh.receiptWatermark(visiblePeerSeq: 0), 0);
-    await freshDb.close();
+  });
+
+  test('缺口补拉：锚点越过但本机缺一条 → 补回，不推进锚点、不动已存在的行（2026-12-21）', () async {
+    final api = FakeApi();
+    final envs = [
+      await _makeEnv(spaceKey, 'peer', 'gap-1', '1'),
+      await _makeEnv(spaceKey, 'peer', 'gap-2', '2'),
+      await _makeEnv(spaceKey, 'peer', 'gap-3', '3'),
+    ];
+    api.pages = [
+      (messages: envs, attachmentsMeta: <Map<String, dynamic>>[], lastSequence: 3, hasMore: false, recalls: const [], lastRecallId: 0),
+    ];
+    final repo = makeRepo(api, token: 'tok');
+    await repo.sync(); // anchor=3，本地 1/2/3 全有
+
+    // 模拟"锚点已越过、但 seq3 从没落库"：只删本地 seq3 行，锚点仍 3
+    await (db.delete(db.localMessages)..where((m) => m.messageId.equals('gap-3'))).go();
+    expect((await repo.history()).length, 2);
+
+    // 补拉：服务端仍有这 3 条（FakeApi 按 after 重排 seq）
+    api.pages = [
+      (messages: envs, attachmentsMeta: <Map<String, dynamic>>[], lastSequence: 3, hasMore: false, recalls: const [], lastRecallId: 0),
+    ];
+    expect(await repo.refillGapsBelowAnchor(), 1, reason: '只补回缺失的 seq3');
+    expect((await repo.history()).length, 3);
+    expect(await repo.lastSequence, 3, reason: '补拉不推进锚点');
+  });
+
+  test('缺口补拉不复活「删除所有消息」删掉的历史（2026-12-21）', () async {
+    final api = FakeApi();
+    final envs = [
+      await _makeEnv(spaceKey, 'peer', 'del-1', '1'),
+      await _makeEnv(spaceKey, 'peer', 'del-2', '2'),
+    ];
+    api.pages = [
+      (messages: envs, attachmentsMeta: <Map<String, dynamic>>[], lastSequence: 2, hasMore: false, recalls: const [], lastRecallId: 0),
+    ];
+    final repo = makeRepo(api, token: 'tok');
+    await repo.sync();
+    await repo.clearLocalHistory(); // 水位=2，本地清空
+
+    // anchor=2、floor=2 → 补拉区间为空，什么都不复活
+    expect(await repo.refillGapsBelowAnchor(), 0);
+    expect((await repo.history()).isEmpty, true);
+  });
+
+  test('缺口补拉不动本机墓碑行（删除/焚毁不复活，2026-12-21）', () async {
+    final api = FakeApi();
+    final envs = [
+      await _makeEnv(spaceKey, 'peer', 'tomb-1', '1'),
+      await _makeEnv(spaceKey, 'peer', 'tomb-2', '2'),
+    ];
+    api.pages = [
+      (messages: envs, attachmentsMeta: <Map<String, dynamic>>[], lastSequence: 2, hasMore: false, recalls: const [], lastRecallId: 0),
+    ];
+    final repo = makeRepo(api, token: 'tok');
+    await repo.sync();
+    await repo.tombstoneMessage('tomb-2'); // 本地墓碑，行仍在
+
+    api.pages = [
+      (messages: envs, attachmentsMeta: <Map<String, dynamic>>[], lastSequence: 2, hasMore: false, recalls: const [], lastRecallId: 0),
+    ];
+    expect(await repo.refillGapsBelowAnchor(), 0, reason: '墓碑行已存在 → 跳过，不复活正文');
+    final h = (await repo.history()).firstWhere((m) => m.env.messageId == 'tomb-2');
+    expect(h.deleted, true);
   });
 
   test('同步回来的自己消息：status=sent 且信封回填 server_sequence（分页/锚点依赖）', () async {

@@ -281,6 +281,91 @@ class MessageRepository {
     return row?.lastServerSequence ?? 0;
   }
 
+  /// 缺口补拉回看窗口：每次开空间时，从锚点往回看这么多条，把
+  /// "锚点已越过、但本机没落库"的消息补回来（长期自愈，2026-12-21）。
+  /// 有限窗口是成本权衡：新缺口总在锚点附近，超过窗口的极老缺口不补。
+  static const int _gapRefillLookback = 100;
+
+  /// 本地删除水位键：「删除所有消息」时记下当时的锚点。缺口补拉只补
+  /// seq 大于它的消息，否则会把用户主动删光的历史整批复活。
+  String get _localDeleteFloorKey => 'space.$spaceId.local_delete_floor';
+
+  Future<int> _localDeleteFloor() async {
+    try {
+      final row = await (db.select(db.appState)
+            ..where((s) => s.key.equals(_localDeleteFloorKey)))
+          .getSingleOrNull();
+      return row == null ? 0 : (int.tryParse(row.value) ?? 0);
+    } catch (_) {
+      return 0;
+    }
+  }
+
+  Future<void> _writeLocalDeleteFloor(int seq) async {
+    try {
+      await db.into(db.appState).insertOnConflictUpdate(
+            AppStateCompanion.insert(key: _localDeleteFloorKey, value: '$seq'),
+          );
+    } catch (_) {
+      // 落盘失败不影响本次删除；下次删除会重写
+    }
+  }
+
+  /// 缺口补拉：把"服务端有、本机锚点已越过、但本地从未落库"的消息补回来。
+  ///
+  /// 场景（2026-12-21 线上实测）：t1/t2 测试空间 seq33 已发到服务端，t2 的
+  /// 锚点却在 seq32 就停住、之后再没拉到 33 → 聊天里永远缺这条，服务端未读
+  /// 角标也因它恒亮。旧的「序号回收补洞」只针对 recalls 候选 seq，本空间无
+  /// 撤回、用不上；这里改成通用的"低于锚点的空洞"回看补拉，长期挂在开空间
+  /// 流程里自愈。
+  ///
+  /// 只补本地**完全没有该 messageId** 的行：墓碑（删除/焚毁，本地有行）自动
+  /// 跳过，不复活已删内容；「删除所有消息」记下的水位以下整段不碰。
+  /// 不推进锚点：补回的旧 seq 由随后的正常 sync 幂等覆盖并顺带推进。
+  /// 失败上抛由调用方（_loadInitial）忽略，下次开空间再试。
+  Future<int> refillGapsBelowAnchor() async {
+    final anchor = await lastSequence;
+    if (anchor <= 0) return 0; // 新装/从没同步过：正常 sync 从头发，无缺口
+    final floor = await _localDeleteFloor();
+    final lookbackStart = anchor - _gapRefillLookback > 0 ? anchor - _gapRefillLookback : 0;
+    final start = floor > lookbackStart ? floor : lookbackStart;
+    if (start >= anchor) return 0;
+
+    var cursor = start;
+    var refilled = 0;
+    final recallCursor = await lastRecallId; // 不给补拉带 recalls，省带宽
+    while (cursor < anchor) {
+      final page = await _withAutoAuth((tok) => api.sync(
+            tok,
+            after: cursor,
+            limit: _gapRefillLookback,
+            afterRecall: recallCursor,
+          ));
+      if (page.messages.isEmpty) break;
+      for (final env in page.messages) {
+        final seq = env.serverSequence;
+        if (seq == null || seq <= floor || seq > anchor) continue;
+        final existing = await (db.select(db.localMessages)
+              ..where((m) => m.messageId.equals(env.messageId)))
+            .getSingleOrNull();
+        if (existing != null) continue; // 已有（含墓碑）→ 不碰
+        final bs = await _burnState();
+        await _insertLocal(
+          env,
+          status: env.senderEntranceId == entranceId ? 'sent' : 'delivered',
+          burnAfterSeconds: bs.burn,
+          expiresAt: bs.expiresAt,
+        );
+        refilled++;
+      }
+      final next = page.lastSequence;
+      if (next <= cursor) break; // 防死循环：服务端没推进
+      cursor = next;
+      if (!page.hasMore) break;
+    }
+    return refilled;
+  }
+
   /// 上报回执用的高水位：可见的对方消息最大 seq 与**本机同步锚点**取较大者。
   ///
   /// 锚点 = 已同步到的最新序号。若某条对方消息因本地缺口/墓碑/归属误判没能进入
@@ -323,6 +408,10 @@ class MessageRepository {
   /// 新消息继续从锚点之后增量同步（清零会让下次 sync 整表重拉服务端历史，
   /// 恰好违背"本机删除"的意图）。
   Future<void> clearLocalHistory() async {
+    // 记下删除水位：缺口补拉只补 seq 大于它的消息，否则会把这次删光的历史整批
+    // 复活（删除所有消息后消息行全无，补拉会误判成"缺口"）。
+    final anchor = await lastSequence;
+    await _writeLocalDeleteFloor(anchor);
     await (db.delete(db.localAttachments)..where((a) => a.spaceId.equals(spaceId))).go();
     await (db.delete(db.localMessages)..where((m) => m.spaceId.equals(spaceId))).go();
   }
