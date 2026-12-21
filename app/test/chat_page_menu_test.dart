@@ -546,7 +546,7 @@ void main() {
     expect(await AppLockService(db).isSetup, false);
   });
 
-  testWidgets('有 PIN 时改码：不填/填错旧码都报错不动锁；相同新码也不设置', (WidgetTester tester) async {
+  testWidgets('有 PIN 时改码：不填/填错旧码报错不动锁；无变化提交也成功关闭', (WidgetTester tester) async {
     final db = LocalDatabase.forTesting(NativeDatabase.memory());
     addTearDown(db.close);
     final spaceKey = await generateSpaceKey();
@@ -604,24 +604,64 @@ void main() {
     expect(find.text('当前锁屏码错误'), findsOneWidget);
     expect(await AppLockService(db).isSetup, true);
 
-    // 3) 旧码正确、新码与旧码相同 → 红字提示，不真去设置
-    await tester.enterText(fields.at(0), '123456');
-    await tester.enterText(fields.at(1), '123456');
-    await tester.tap(_lockActionButton());
-    await tester.pumpAndSettle();
-    expect(find.text(_zh.chatPageSetLockSameAsOld), findsOneWidget);
-    expect(await AppLockService(db).isSetup, true);
-
-    // 4) 新码清空 + 提交 → 不清 PIN（2026-10-18 方案二：新码空=不改 PIN，只调时长）。
-    //    本用例没动时长，所以是"没做任何修改"→ 留在弹窗内红字，锁不动；
-    //    真要停用 PIN 走时长轴最右「停用」顶点（见删除用例）。
+    // 3) 新码清空 + 提交 → 不清 PIN（2026-10-18 方案二：新码空=不改 PIN，只调时长）。
+    //    本用例没动时长 → 无变化也按成功提交（老板 2026-12-21）：不写盘、弹窗关闭，
+    //    但顶部提示「未做修改」（不是红字、也不是"已设置"）；真要停用 PIN 走时长轴
+    //    最右「停用」顶点（见删除用例）。
     await tester.enterText(fields.at(1), '');
     await tester.tap(_lockActionButton());
     await tester.pumpAndSettle();
     expect(find.text(_zh.chatPageSetLockNothingChanged), findsOneWidget,
-        reason: '新码空且时长未动：红字提示没有做任何修改');
-    expect(find.byType(AlertDialog), findsOneWidget, reason: '弹窗保持打开');
+        reason: '无变化提示未做修改');
+    expect(find.byType(AlertDialog), findsNothing, reason: '按成功提交，弹窗关闭');
     expect(await AppLockService(db).isSetup, true, reason: '新码空提交不清锁');
+  });
+
+  testWidgets('有 PIN 时新码与旧码相同：也成功提交，提示未做修改（老板 2026-12-21）', (WidgetTester tester) async {
+    final db = LocalDatabase.forTesting(NativeDatabase.memory());
+    addTearDown(db.close);
+    final spaceKey = await generateSpaceKey();
+    final api = _FakeApi();
+    await AppLockService(db).setPin('123456',
+        payload: AppLockPayload(
+          spaceKeyB64: base64Encode(spaceKey),
+          spaceId: 'space-demo',
+          entranceId: 'dev-a',
+          token: 'tok',
+        ));
+    await tester.pumpWidget(MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      locale: const Locale('zh'),
+      home: ChatPage(
+        spaceId: 'space-demo',
+        entranceId: 'dev-a',
+        spaceKey: spaceKey,
+        keyVersion: 1,
+        token: 'tok',
+        db: db,
+        api: api,
+        enableWs: false,
+      ),
+    ));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.byIcon(Icons.menu));
+    await tester.pumpAndSettle();
+    await tapDeferred(tester, find.text(_zh.chatPagePinLabel));
+    final fields =
+        find.descendant(of: find.byType(AlertDialog), matching: find.byType(TextField));
+    await tester.tap(fields.at(1)); // 新 PIN 框初始只读：先点解锁
+    await tester.pumpAndSettle();
+    await tester.enterText(fields.at(0), '123456'); // 旧码（验过才走到比较）
+    await tester.enterText(fields.at(1), '123456'); // 新码与旧码相同
+    await tester.tap(_lockActionButton());
+    await tester.pumpAndSettle();
+    expect(find.text(_zh.chatPageSetLockSameAsOld), findsNothing,
+        reason: '新码同旧码不再红字拦住');
+    expect(find.text(_zh.chatPageSetLockNothingChanged), findsOneWidget,
+        reason: '无变化提示未做修改');
+    expect(find.byType(AlertDialog), findsNothing, reason: '成功提交，弹窗关闭');
+    expect(await AppLockService(db).isSetup, true, reason: '锁仍保持设置');
   });
 
   testWidgets('有 PIN 时删除锁屏码：菜单项立即刷新（不再显示「已设置」）', (WidgetTester tester) async {
@@ -801,8 +841,8 @@ void main() {
     expect(await AppLockService(db).loadLockSeconds(), 240);
   });
 
-  testWidgets('更改弹窗：PIN 和时长都没动就点「更改」→ 红字报没有做任何修改', (WidgetTester tester) async {
-    // 2026-10-19：不再静默返回（无通知无红字）——红字明示，用户知道该动点什么
+  testWidgets('更改弹窗：PIN 和时长都没动就点「更改」→ 按成功提交，不再红字拦住', (WidgetTester tester) async {
+    // 2026-12-21：无变化也按成功提交（弹窗关闭），后台忽略不写盘——不再红字拦住用户
     final db = LocalDatabase.forTesting(NativeDatabase.memory());
     addTearDown(db.close);
     const oldPin = '123456';
@@ -841,10 +881,10 @@ void main() {
     await tester.enterText(fields.first, oldPin); // 什么都不改（时长轴也没动）
     await tester.tap(_lockActionButton());
     await tester.pumpAndSettle();
+    // 无变化也按成功提交（老板 2026-12-21）：弹窗关闭，顶部提示「未做修改」。
     expect(find.text(_zh.chatPageSetLockNothingChanged), findsOneWidget,
-        reason: '无修改应红字明示，不静默返回');
-    // 标签与主按钮现在都叫「更改」，不能再靠文案断言；直接看弹窗是否还在。
-    expect(find.byType(AlertDialog), findsOneWidget, reason: '弹窗应保持打开');
+        reason: '无变化提示未做修改');
+    expect(find.byType(AlertDialog), findsNothing, reason: '成功提交，弹窗关闭');
   });
 
   testWidgets('改名对话框保存后无红屏（controller 延迟 dispose）', (WidgetTester tester) async {
@@ -1142,9 +1182,12 @@ void main() {
       ),
     ));
     await tester.pumpAndSettle();
-    // 顶部条应恢复两个人的名字（loadProfile 补名）
+    // 顶部条应恢复本人名字（loadProfile 补名）
     expect(find.text('Lukas'), findsOneWidget, reason: '本人名字应从 profile 恢复（顶部条右侧）');
-    expect(find.text('Alice'), findsOneWidget, reason: '对方名字应从 profile 恢复（顶部条左侧）');
+    // 对方未加入（_FakeApi 的 /space 只有我一人）：新设计下名字位显示「待加入」，
+    // profile 里的「Alice」不再显示（老板 2026-12-21：待加入占名字行、灯落到下方）。
+    expect(find.text(_zh.memberPending), findsOneWidget,
+        reason: '对方未加入时名字位显示「待加入」');
   });
 
   testWidgets('修改口令：提交即执行，不再弹第二个确认弹窗', (WidgetTester tester) async {

@@ -237,9 +237,9 @@
   "@chatPageSetLockPinRequired": {
     "description": "Inline error when submit is tapped with both PIN fields empty and no PIN set"
   },
-  "chatPageSetLockNothingChanged": "You haven't changed anything",
+  "chatPageSetLockNothingChanged": "You haven't changed PIN settings",
   "@chatPageSetLockNothingChanged": {
-    "description": "Inline error when the update-PIN dialog is submitted with neither the PIN nor the auto-lock delay modified"
+    "description": "Top notice shown when the update-PIN dialog is submitted with neither the PIN nor the auto-lock delay modified — the submit succeeds without blocking the user and reports that nothing was changed"
   },
   "chatPageSetLockDone": "PIN set. Einz will lock itself everytime after inactivity of {duration}.",
   "@chatPageSetLockDone": {

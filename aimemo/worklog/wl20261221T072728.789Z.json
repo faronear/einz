@@ -1,0 +1,30 @@
+{
+  "utc": "20261221T072728.789Z",
+  "time": "2026-12-21 15:27+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "邀请链接字体加大：12 常规 → 13 + w600",
+      "detail": "老板 2026-12-21：invite 是这一页最主要的用户操作，要比状态行 11 显眼。statusLink 字号 12→13、加 w600，颜色仍是品牌蓝 #2271F7。邀请/重新邀请共用 statusLink，故两者一起变显眼（已在交付时说明）。"
+    },
+    {
+      "brief": "PIN 更改弹窗：无变化与新旧码相同都不再红字拦住",
+      "detail": "老板 2026-12-21 要求 UI 不因 nothing changed 阻拦一次。_submit 加 unchanged 判据：新 PIN 同旧码且时长没动、或新 PIN 空且时长没动，都算无变化。无变化也成功提交、弹窗关闭；新旧码相同因旧码已验过，后台原样重写一次（老板给的'重新写入'选项）；新 PIN 空且时长没动则后台不写盘。提示统一用 chatPageSetLockNothingChanged（不再谎报'已设置'），有真变化才用 chatPageSetLockDone。删掉 chatPageSetLockSameAsOld 红字分支。"
+    },
+    {
+      "brief": "文案（老板自己改的，一并提交）",
+      "detail": "chatPageSetLockNothingChanged：中文「你没有做任何修改」→「你没有修改锁屏码设置」，英文 \"You haven't changed anything\" → \"You haven't changed PIN settings\"。改了 app_zh.arb / app_en.arb / app_localizations.dart / app_localizations_zh.dart / app_localizations_en.dart 五个文件。注意 arb 的 description 仍写'Inline error...红字提示'，现已是顶部通知，但本次未改（不在老板改动范围内）。"
+    },
+    {
+      "brief": "测试调整与一处回归修复",
+      "detail": "chat_page_menu_test.dart：无变化两处断言改为 findsOneWidget(chatPageSetLockNothingChanged) + 弹窗关闭；新增独立测试覆盖'新旧 PIN 相同也成功提交、提示未做修改'（原连续用例会因此关闭弹窗，故拆出）；另修一处前面状态胶囊改动的回归——'解锁重进从 profile 恢复名字'用例里 _FakeApi 的 /space 只有我一人，对方未加入时名字位显示待加入而非 profile 里的 Alice，断言已对齐。"
+    },
+    {
+      "brief": "验证",
+      "detail": "flutter analyze No issues found；flutter test chat_page_menu_test.dart 49 条全过；此前全量 flutter test 459 条也全过（含状态胶囊改动）；LEVEL=1 npm run app-mac-reload 已发。未推送。"
+    }
+  ]
+}

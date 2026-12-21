@@ -223,9 +223,9 @@
   "@chatPageSetLockPinRequired": {
     "description": "未设锁屏码时两框全空点「启用」的红字提示"
   },
-  "chatPageSetLockNothingChanged": "你没有做任何修改",
+  "chatPageSetLockNothingChanged": "你没有修改锁屏码设置",
   "@chatPageSetLockNothingChanged": {
-    "description": "已设锁屏码的更改弹窗里，PIN 和自动锁屏时长都没动就点「更改」的红字提示"
+    "description": "已设锁屏码的更改弹窗里，PIN 和自动锁屏时长都没动就点「更改」时弹出的顶部提示：按成功提交、不拦住用户，告知未做修改"
   },
   "chatPageSetLockDone": "锁屏码已设置，每次离开 {duration} 后自动锁屏。",
   "@chatPageSetLockDone": {
