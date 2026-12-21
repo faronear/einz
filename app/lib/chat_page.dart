@@ -2185,9 +2185,9 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
   ///
   /// [sinceMs] 缺失（还没问到 / 服务端没给）就只留灯：宁可少显示，也不摆一个假的
   /// 00:00。格式复用 [_timeStampLabel]——当天 `HH:MM`、当年 `mm-dd HH:MM`、跨年带年份。
-  /// [label] 用于"既不在线也不是普通离线"的状态（当前只有**对方尚未加入**）：
-  /// 灯变灰、右侧显示这个短标签而不是时间（老板 2026-09-26：未加入时时间没有意义，
-  /// 摆一个"上次离线时间"反而误导）。
+  /// [greyOnly] 灰灯且**不带时刻**：对方尚未加入时用（老板 2026-12-21，「待加入」
+  /// 文字已提到名字行，下方只留这颗灯）——时间对未加入的人没有意义，摆个"上次离线
+  /// 时间"反而误导（2026-09-26）。
   /// [connecting] 黄灯 = 正在连接（老板 2026-10-08：与 TUI「我的灯」统一四态思维
   /// 模型——灰=未连接服务 / 黄=连接中 / 绿=已连接 / 红=断线重连）；「我的」灯传
   /// WsStatus 得到，对方灯无此态。
@@ -2196,25 +2196,16 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
     Color offlineColor = Colors.red,
     bool connecting = false,
     int? sinceMs,
-    String? label,
+    bool greyOnly = false,
   }) {
-    final dotColor = label != null
+    final dotColor = greyOnly
         ? Colors.grey
         : (online ? Colors.green : (connecting ? Colors.amber : offlineColor));
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         Icon(Icons.circle, size: 8, color: dotColor),
-        if (label != null) ...[
-          const SizedBox(width: 4),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 11,
-              color: Colors.black.withValues(alpha: 0.55),
-            ),
-          ),
-        ] else if (sinceMs != null && sinceMs > 0) ...[
+        if (!greyOnly && sinceMs != null && sinceMs > 0) ...[
           const SizedBox(width: 4),
           Text(
             _timeStampLabel(sinceMs),
@@ -2624,6 +2615,9 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
     // 对方的**身份**是否存在（duo）：决定尾块挂「邀请」还是「重新邀请」（见
     // [_duoPeerMemberId]）。身份在、通道全撤销 = 只能重邀回原身份。
     final String? duoPeerId = _duoPeerMemberId;
+    // 对方明确尚未加入（身份还没有）：此时「待加入」占**名字行**（上方），
+    // 状态灯落到下方，与加入后（名字在上、灯+时刻在下）结构对齐（老板 2026-12-21）。
+    final peerPending = _peerJoined == false && duoPeerId == null;
     final pad = _peerJoined == false
         ? const EdgeInsets.fromLTRB(0, 0, 10, 0)
         : const EdgeInsets.fromLTRB(0, 0, 6, 0);
@@ -2695,32 +2689,43 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                           mainAxisSize: MainAxisSize.min,
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            if (_peerName.isNotEmpty)
+                            // 未加入时「待加入」占**名字行**（上方），灯落到下方——
+                            // 与加入后（名字在上、灯+时刻在下）结构对齐（老板 2026-12-21）。
+                            // 名字行用 15 号 w500（同加入后的名字行）；状态行字号 11，
+                            // 两行主次分明（老板 2026-09-26）。
+                            if (peerPending)
+                              Text(
+                                l10n.memberPending,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                // 灰字沿用原状态行口径（老板 2026-12-21：未加入 =
+                                // 灰灯 + 灰字）。字号 11 **小于右侧「邀请」链接的 12**
+                                // ——老板 2026-12-21：待加入不能比 invite 显眼。
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: Colors.black.withValues(alpha: 0.55),
+                                ),
+                              )
+                            else if (_peerName.isNotEmpty)
                               Flexible(
                                 child: Text(_peerName,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    // 15 号：要**明显大于**下面的状态行（11）但不喧宾夺主
-                                    // ——名字是这一格的主信息，原来 13 与 11 几乎看不出主次
-                                    // （老板 2026-09-26）
                                     style: const TextStyle(
                                         fontSize: 15,
                                         fontWeight: FontWeight.w500)),
                               ),
                             const SizedBox(height: 1),
-                            // 绿灯旁是上线时间、红灯旁是下线时间（老板 2026-09-26 设计）；
-                            // **对方尚未加入**时灯变灰、右侧显示「待加入 / Waiting」——时间
-                            // 对未加入的人没有意义，摆个"上次离线时间"反而误导（2026-09-26）
-                            // 判据是"身份还没有"（duoPeerId == null），不是"没有在用通道"：
-                            // 对方加入过、设备后来被撤销时身份还在（名字都显示出来了），
-                            // 这时显示下线时间 + 右侧「重新邀请」才符合事实（2026-12-12）。
+                            // 绿灯旁是上线时间、红灯旁是下线时间（老板 2026-09-26 设计）。
+                            // 未加入时灯变灰、下方**只留这颗灯**：时间对未加入的人没有意义，
+                            // 摆个"上次离线时间"反而误导（2026-09-26）。判据是"身份还没有"
+                            // （peerPending），不是"没有在用通道"：对方加入过、设备后来被
+                            // 撤销时身份还在（名字都显示出来了），那时照常显示下线时刻。
                             _statusLine(
                               online: _peerOnline,
                               offlineColor: Colors.red,
                               sinceMs: _peerSinceMs,
-                              label: _peerJoined == false && duoPeerId == null
-                                  ? l10n.memberPending
-                                  : null,
+                              greyOnly: peerPending,
                             ),
                           ],
                         ),

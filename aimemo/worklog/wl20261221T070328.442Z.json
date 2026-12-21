@@ -1,0 +1,26 @@
+{
+  "utc": "20261221T070328.442Z",
+  "time": "2026-12-21 15:03+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "对方未加入状态胶囊：待加入上、灰灯下，与加入后同构",
+      "detail": "老板 2026-12-21 要求：顶栏状态胶囊里对方尚未加入时，把「待加入 / Waiting」放到上方、红绿灯放到下方，'和加入后的一样'。chat_page.dart _buildPeerStatus 里加 peerPending = _peerJoined==false && duoPeerId==null 判据；名字行位置在 peerPending 时改显示 memberPending，下方 _statusLine 只留一颗灯。加入后仍是名字在上、灯+时刻在下，两行结构对齐。"
+    },
+    {
+      "brief": "灯与字都保持灰，字号 11 小于 invite 的 12",
+      "detail": "老板连着两条追加：① 灯就是灰灯（未加入不是离线），Waiting/待加入也要灰、和原来一样 → 文字色 Colors.black.withValues(alpha: 0.55)，沿用原状态行口径；② 待加入要小、不能大于 invite → 字号从 15 改回 11，并去掉先前为匹配名字行加的 w500（statusLink 的邀请链接是 12 号 #2271F7）。_statusLine 的 label 参数换成 greyOnly：未加入时下方只留灰灯、不带时刻（时间对未加入的人没意义）。"
+    },
+    {
+      "brief": "测试断言从占位名改成 l10n 键，并澄清旧代码两行并存",
+      "detail": "chat_profile_refresh_test.dart:180 原断言 find.text('占位名') findsOneWidget：测试在 154 行手动 saveProfile(peerName:'占位名')，旧代码未加入时同时显示两行——名字行「占位名」+ 状态行「● 待加入」，断言找的是上面那行，所以 testAll 一直不报错。老板误以为一直是待加入、质疑测试失效。新改动把待加入提到名字行、替换掉占位名，测试才挂。按反馈改成断言 _zh.memberPending（绑 l10n 键，不绑字面文案），并在文件顶部加 lookupAppLocalizations(const Locale('zh'))。"
+    },
+    {
+      "brief": "验证",
+      "detail": "flutter analyze No issues found；flutter test 指定两文件共 7 条全过（chat_profile_refresh_test + duo_peer_revoked_invite_test）；LEVEL=1 npm run app-mac-reload 已发。未推送。"
+    }
+  ]
+}

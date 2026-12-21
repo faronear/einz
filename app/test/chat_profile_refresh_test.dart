@@ -13,6 +13,8 @@ import 'package:einz/data/local_database.dart';
 import 'package:einz/l10n/app_localizations.dart';
 import 'package:einz_shared/einz_shared.dart';
 
+final AppLocalizations _zh = lookupAppLocalizations(const Locale('zh'));
+
 /// fake ApiClient：不发网络，返回编排的 /space 名称表（服务端为准的新名字）。
 class _FakeSpaceApi extends ApiClient {
   _FakeSpaceApi() : super('http://fake');
@@ -175,9 +177,10 @@ void main() {
       ),
     ));
     await tester.pump(const Duration(milliseconds: 300));
-    // 占位名故意不叫「待加入」：状态行自己也有一行「待加入/等待」
-    // （memberPending，2026-09-26 加的），同名会撞成 2 个
-    expect(find.text('占位名'), findsOneWidget, reason: '对方未加入时先用 profile 里的占位名');
+    // 未加入时名字行显示「待加入」、灯落到下方（老板 2026-12-21，与加入后同构）：
+    // profile 里的「占位名」是入网时的临时占位，不再显示。断言走 l10n 键，不绑字面文案。
+    expect(find.text(_zh.memberPending), findsOneWidget,
+        reason: '对方未加入时名字行显示「待加入」');
 
     // 对方加入并上线（WS 关闭 → 靠 30s 对端在线轮询发现）
     api.peerJoined = true;
