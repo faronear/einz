@@ -41,36 +41,25 @@ List<AppLockPayload> orderedSpaces(
     });
 }
 
-/// 卡片间距（横竖同值）+ 每行张数。
+/// 卡片间距（横竖同值）。
 const double _kCardSpacing = 12;
-const int _kCardsPerRow = 3;
 
-/// 弹层**内容区**的最大宽度：modal bottom sheet 在 M3 下把内容限在 640，窗口再宽也不再长
-/// （实测 800 / 1600 宽的视口，内容区都是 640、居中）。
-const double _kSheetMaxWidth = 640;
+/// 卡片目标宽度：可用宽度放得下就多塞一张，避免大屏弹层变宽时卡片被拉得过大。
+/// 取 100 是为了在最小窗口 360px 上（弹层左右各 16 内边距 → 可用 328）仍能
+/// 放下 3 列：(328+12)/(100+12)=3（老板 2026-12-21，dawnWallet 同款方案）。
+const double _kCardTargetWidth = 100;
 
-/// 弹层内容区左右的内边距（下面 Padding 的 16）。
-const double _kSheetHPadding = 16;
+/// 手机固定 3 卡一行（老板 2026-12-21：3 卡够了，2 卡太占地方）。
+const int _kMobileColumns = 3;
 
-/// 卡片边长上限 = **弹层最大宽度**下"一行 3 张"的边长：608 − 两条 12 的间距，再均分
-/// 3 份 = 194.67（`_cardSizeFor` 向下取整到 194，右边最多余 2px）。
-///
-/// 老板 2026-09-26：桌面窗口拉宽到弹层不再增长之后，卡片也不能先停止增长——原来上限
-/// 硬写 160，宽窗口下三张卡只铺到 504，右边空一大截。手机上可用宽度够不到它，
-/// 不影响"一行正好 3 张"。
-/// 「更多通道」弹层有一份同口径的 `_entranceCardMaxSize`（chat_page.dart），改一处要改两处。
-const double _kCardMaxSize = (_kSheetMaxWidth -
-        _kSheetHPadding * 2 -
-        _kCardSpacing * (_kCardsPerRow - 1)) /
-    _kCardsPerRow;
-
-/// 一张卡片的边长：由弹层**可用宽度反算**，保证一行正好放下 [_kCardsPerRow] 张
-/// （老板 2026-09-24：iPhone 16 上固定 120 时，2 张空太多、3 张放不下）。
-/// 向下取整，避免浮点误差把最后一张挤到下一行。
-double _cardSizeFor(double availableWidth) {
+/// 一张卡片的边长：由弹层可用宽度与当前列数反算，刚好铺满一行。
+/// 向下取整，避免浮点误差把最后一张挤到下一行；下限 64 是群组卡头像网格
+/// 能正常排布的最小尺寸（极小窗口下网格会溢出，测试钉住），不影响 360px
+/// 窗口下 3 列（每卡约 101px）。
+double _cardSizeFor(double availableWidth, int columns) {
   final raw =
-      (availableWidth - _kCardSpacing * (_kCardsPerRow - 1)) / _kCardsPerRow;
-  return raw.floorToDouble().clamp(64.0, _kCardMaxSize).toDouble();
+      (availableWidth - _kCardSpacing * (columns - 1)) / columns;
+  return raw.floorToDouble().clamp(64.0, double.infinity).toDouble();
 }
 
 
@@ -445,9 +434,8 @@ class _SpacePickerSheetState extends State<_SpacePickerSheet> {
               )
             else
               ScrollableCardArea(
-                // 卡片**边长按可用宽度反算**，保证一行正好 3 张（老板 2026-09-24：
-                // iPhone 16 上固定 120 时，2 张空太多、3 张放不下）。
-                // 不满 3 张的行由 Wrap 默认的 `WrapAlignment.start` 靠左。
+                // 卡片边长由可用宽度与列数反算：手机固定 3 张，桌面按宽度
+                // 自适应（老板 2026-12-21，dawnWallet 同款列数方案）。
                 // MouseRegion 只能包在 ScrollableCardArea **内部**：它外面套东西
                 // 会隔断内部 Flexible 与弹层 Column 的 ParentData 链（测试炸出）。
                 // 拖拽排序进行中，整个卡片区（含卡片之间的空隙）都换抓手；
@@ -458,10 +446,21 @@ class _SpacePickerSheetState extends State<_SpacePickerSheet> {
                       : MouseCursor.defer,
                   child: LayoutBuilder(
                   builder: (context, constraints) {
-                    final size = _cardSizeFor(constraints.maxWidth);
+                    // 列数自适应：手机固定 3 卡；桌面按弹层宽度算，最少 1 列、
+                    // 不设上限（与 dawnWallet 钱包卡同款方案，老板 2026-12-21）
+                    final platform = Theme.of(context).platform;
+                    final isMobile = platform == TargetPlatform.iOS ||
+                        platform == TargetPlatform.android;
+                    final rawColumns =
+                        (constraints.maxWidth + _kCardSpacing) ~/
+                            (_kCardTargetWidth + _kCardSpacing);
+                    final columns = isMobile
+                        ? _kMobileColumns
+                        : (rawColumns < 1 ? 1 : rawColumns);
+                    final size = _cardSizeFor(constraints.maxWidth, columns);
                     // Stack（不再 Wrap）："一路补位"的 AnimatedPositioned 需要
                     // 卡片按**视觉槽位**绝对定位，回流/补位才有平滑动画。
-                    final rows = ((spaces.length - 1) ~/ _kCardsPerRow) + 1;
+                    final rows = ((spaces.length - 1) ~/ columns) + 1;
                     return SizedBox(
                       width: constraints.maxWidth,
                       height: rows * size + (rows - 1) * _kCardSpacing,
@@ -470,7 +469,7 @@ class _SpacePickerSheetState extends State<_SpacePickerSheet> {
                           // 拖拽排序（老板 2026-12-08）：长按拖拽、悬停让位、
                           // 松手提交（见 _dragCard）。
                           for (var i = 0; i < spaces.length; i++)
-                            _dragCard(spaces, i, size),
+                            _dragCard(spaces, i, size, columns),
                         ],
                       ),
                     );
@@ -556,15 +555,20 @@ class _SpacePickerSheetState extends State<_SpacePickerSheet> {
   /// 第 i 张卡的拖拽包装（老板 2026-12-08"一路补位"，参照 dawnWallet 8e9f486a）：
   /// 卡片用 AnimatedPositioned 摆在**视觉槽位**（[_displayedSlot]）上，拖拽期间
   /// spaces 数据不动，悬停只更新目标槽位，其他卡平滑滑动让位；松手才提交顺序。
-  Widget _dragCard(List<AppLockPayload> spaces, int i, double size) {
+  Widget _dragCard(
+    List<AppLockPayload> spaces,
+    int i,
+    double size,
+    int columns,
+  ) {
     final space = spaces[i];
     final slot = _displayedSlot(i);
     return AnimatedPositioned(
       key: ValueKey(space.spaceId),
       duration: const Duration(milliseconds: 200),
       curve: Curves.easeOut,
-      left: (slot % _kCardsPerRow) * (size + _kCardSpacing),
-      top: (slot ~/ _kCardsPerRow) * (size + _kCardSpacing),
+      left: (slot % columns) * (size + _kCardSpacing),
+      top: (slot ~/ columns) * (size + _kCardSpacing),
       width: size,
       height: size,
       child: DragTarget<String>(

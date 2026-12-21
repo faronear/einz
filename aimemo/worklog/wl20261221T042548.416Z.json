@@ -1,0 +1,18 @@
+{
+  "utc": "20261221T042548.416Z",
+  "time": "2026-12-21 12:25+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "My spaces 卡片列数改为自适应（对齐 dawnWallet 方案）",
+      "detail": "老板要求把 dawnWallet 钱包卡列数自适应同款方案用到「我的秘境/My spaces」卡片列表。space_switcher.dart 改动：删除固定 _kCardsPerRow=3 与 _kCardMaxSize/_kSheetMaxWidth/_kSheetHPadding 上限体系；新增 _kCardTargetWidth=100（360px 最小窗口、弹层内边距各 16 → 可用 328，(328+12)/(100+12)=3 仍放 3 列）、_kMobileColumns=3。LayoutBuilder 内按 Theme.of(context).platform 判 iOS/Android → 固定 3 列；桌面 rawColumns=(maxWidth+spacing)/(targetWidth+spacing)，最少 1 列、不设上限。_cardSizeFor(availableWidth, columns) 按当前列数反算边长，保留 64 下限（群组卡头像网格需要，窄窗口测试钉住）。_dragCard 增 columns 参数，left/top 用 slot%columns / slot~/columns 定位。"
+    },
+    {
+      "brief": "验证",
+      "detail": "flutter analyze 无问题；flutter test 全量 459 项通过；npm run testAll 全部通过。无 einz 模拟器 pid，未发热重载。"
+    }
+  ]
+}
