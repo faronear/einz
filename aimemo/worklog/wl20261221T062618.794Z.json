@@ -1,0 +1,22 @@
+{
+  "utc": "20261221T062618.794Z",
+  "time": "2026-12-21 14:26+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "提交弹层高度封顶 + 胶囊/通知条竖位",
+      "detail": "老板要求先提交。commit 725bd999（12 files，未推送）：sheet_metrics.dart 统一入口 + 13 处弹层调用 + 胶囊上推8 + 通知条 extraTop32 + 3 份 worklog。只提交我改的文件，未碰老板正在改的 l10n。"
+    },
+    {
+      "brief": "消息列表顶部渐隐（对齐 dawn 资产页）",
+      "detail": "老板要求：参考 dawn 资产列表向上滚动时顶栏盖住处有磨砂玻璃效果（柔和淡出而非硬切），给 ez-in 消息列表同样做。dawn 实现在 asset_page.dart:1537 用 ShaderMask + LinearGradient(transparent→white, Rect 顶 12px) + BlendMode.dstIn。ez-in 在 chat_page.dart 消息 ListView.builder 外、ExcludeFocus 外再包一层 ShaderMask（shaderCallback 同款、顶 12px）。列表 reverse:true、顶部 padding all(12) 与渐隐区等高——静止时第一条历史消息完整清晰，往上滚才淡出。LinearGradient 在 rect 之外按 clamp 延伸白色，y>12 全不透明，故只淡顶部 12px。"
+    },
+    {
+      "brief": "验证",
+      "detail": "flutter analyze 无问题；npm run testAll 全部通过；macOS 模拟器 pid 225 已 LEVEL=1 热重载。未 commit（UI 改动先请老板验收）。"
+    }
+  ]
+}

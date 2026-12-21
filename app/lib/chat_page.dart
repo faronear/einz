@@ -11589,7 +11589,18 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                 // 传入倒序数据（index 0 = 最新）与反向排布相抵，屏幕上的
                 // 时间顺序（旧上/新下）与改前逐像素等价。
                 final reversed = displayMessages.reversed.toList();
-                return ExcludeFocus(
+                return ShaderMask(
+                  // 顶部渐隐（老板 2026-12-21，对齐 dawn 资产页）：消息列表往上滚时，
+                  // 顶栏标题栏盖住的内容柔和淡出而非硬切。ShaderMask 不随列表滚动，
+                  // 渐变固定在列表视觉顶部 12px；列表 reverse:true、顶部 padding 12
+                  // 与渐隐区等高——静止时第一条历史消息完整清晰，滚动后才淡出。
+                  shaderCallback: (bounds) => LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: const [Colors.transparent, Colors.white],
+                  ).createShader(Rect.fromLTWH(0, 0, bounds.width, 12)),
+                  blendMode: BlendMode.dstIn,
+                  child: ExcludeFocus(
                   child: ListView.builder(
                   reverse: true,
                   controller: _scrollController,
@@ -12058,7 +12069,8 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                 );
               },
             ),
-            );
+            ),
+          );
               },
             ),
           ),
