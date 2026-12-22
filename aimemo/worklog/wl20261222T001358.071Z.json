@@ -14,7 +14,8 @@
         "无新依赖：Material Icons 没有 Windows/Tux glyph，pub 缓存也无 font_awesome/simple_icons，网络下载不稳，故用 CustomPainter 本地画，不引包。",
         "终端图标从 Linux 挪到 TUI：卡片第二行客户端段，client=='tui' 时显示 Icons.terminal（12px）而非文字 'TUI'；App 仍显示版本文本；本机卡恒为 app，不受影响。",
         "测试：app entrance_list_sheet_test 改断言——iPad→Icons.apple、Terminal→Semantics(label='Linux') 的企鹅 + 第二行 Icons.terminal、旧Mac→Icons.device_unknown，并断言 TUI 文字不再出现。flutter test 全量 464 通过、flutter analyze 通过。",
-        "踩坑：find.bySemanticsLabel('Linux') 在 widget test 里找不到（semantics tree 未启用），改用 find.byWidgetPredicate((w) => w is Semantics && w.properties.label == 'Linux') 直接查 widget 树。"
+        "踩坑：find.bySemanticsLabel('Linux') 在 widget test 里找不到（semantics tree 未启用），改用 find.byWidgetPredicate((w) => w is Semantics && w.properties.label == 'Linux') 直接查 widget 树。",
+        "老板要看图标效果：临时写了个 _icon_preview_test.dart 用 dart:ui 的 PictureRecorder/Canvas 直接调 painter.paint() 渲染大图（widget 测试里 RepaintBoundary.toImage() 会挂死，改走纯 dart:ui canvas）。看后把 Windows 四格从等大改为左大右小并下沉（经典透视），更贴近商标；预览图 /tmp/einz_platform_icons.png，临时测试文件已删。"
       ]
     }
   ]

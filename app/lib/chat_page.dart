@@ -181,14 +181,19 @@ class _WindowsMarkPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()..color = color;
-    final gap = size.width * 0.09;
-    final paneW = (size.width - gap) / 2;
-    final paneH = (size.height - gap) / 2;
-    for (final dx in [0.0, paneW + gap]) {
-      for (final dy in [0.0, paneH + gap]) {
-        canvas.drawRect(Rect.fromLTWH(dx, dy, paneW, paneH), paint);
-      }
-    }
+    final gap = size.width * 0.06;
+    // 透视：左两格大、右两格小且稍微下沉，像 Windows 徽标的立体四格。
+    final leftW = size.width * 0.55;
+    final rightW = size.width - leftW - gap;
+    final leftH = (size.height - gap) / 2;
+    final rightH = leftH * 0.82;
+    final rightTop = size.height * 0.07;
+    canvas
+      ..drawRect(Rect.fromLTWH(0, 0, leftW, leftH), paint)
+      ..drawRect(Rect.fromLTWH(0, leftH + gap, leftW, leftH), paint)
+      ..drawRect(Rect.fromLTWH(leftW + gap, rightTop, rightW, rightH), paint)
+      ..drawRect(Rect.fromLTWH(leftW + gap, rightTop + rightH + gap, rightW, rightH),
+          paint);
   }
 
   @override
