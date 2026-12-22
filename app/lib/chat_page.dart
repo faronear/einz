@@ -423,6 +423,9 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
   late final SpaceSession _session;
   final _input = TextEditingController();
   final _inputFocusNode = FocusNode(); // 回车发送后重新聚焦（与图标发送一致保持焦点）
+  /// 草稿落库防抖：打字不每次都写库，停 400ms 再写；切空间 dispose 时强制 flush。
+  Timer? _draftSaveTimer;
+  bool _restoringDraft = false; // 回填草稿时屏蔽"输入变化→存草稿"，避免覆盖刚恢复的值
   // —— 锁屏 ——
   // 闲置计时/后台重锁已于 2026-12-07（方案 A）上收到根部 AppLockEnforcer：
   // 被向导/弹窗/弹层盖着时 ChatPage 的计时器永远"重排不硬锁"，成了安全洞。
@@ -1201,6 +1204,13 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
     // 前台无操作锁屏：输入框持焦时打字（软键盘，onPointerDown 抓不到）也算交互，
     // 监听控制器文本变化刷新最近交互时刻。
     _input.addListener(_onInputInteraction);
+    _input.addListener(_onDraftChanged);
+    // 恢复本空间草稿（2026-12-21）：内存镜像同步回填（切空间无竞态），冷启动
+    // 则从库 hydrate 后再回填。光标置于末尾。
+    _restoreDraft();
+    unawaited(_repo.hydrateDraft().then((_) {
+      if (mounted) _restoreDraft();
+    }));
     _loadBurnLabel();
     _loadTombstoneDisplay(); // 墓碑消息显示模式（更多设置里可改）
     _loadVoiceTranscriptSettings(); // 语音转写设置（方式+自动，方案 D'，更多设置里可改）
@@ -6434,6 +6444,11 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
     _peerTicker?.cancel();
     _notifyTicker?.cancel(); // 邮件通知"待确认"期间的那一路轮询
     _recordTimer?.cancel();
+    // 草稿：取消防抖、把当前输入强制落库（内存镜像已同步，这里只补 DB 冷启动用）。
+    // pushReplacement 切空间会走到这里——新页从内存镜像读到的是最新值，无竞态。
+    _draftSaveTimer?.cancel();
+    unawaited(_repo.persistDraft(_input.text));
+    _input.removeListener(_onDraftChanged);
     _input.removeListener(_onInputInteraction);
     AppLockEnforcer.instance.configRevision.removeListener(_onLockConfigChanged);
     _highlightTimer?.cancel(); // 跳转高亮定时清除（防 dispose 后 setState）
@@ -7068,11 +7083,36 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
     };
   }
 
+  /// 把本空间草稿回填输入框，光标置末尾。 [_restoringDraft] 屏蔽回填触发的
+  /// 存草稿监听——否则清空/恢复瞬间会把刚读到的值又写回去（值相同，本无副作用，
+  /// 但会与正在进行的 hydrate 竞态，屏蔽更干净）。
+  void _restoreDraft() {
+    final draft = _repo.peekDraft();
+    if (draft.isEmpty || _input.text == draft) return;
+    _restoringDraft = true;
+    _input.value = TextEditingValue(
+      text: draft,
+      selection: TextSelection.collapsed(offset: draft.length),
+    );
+    _restoringDraft = false;
+  }
+
+  /// 输入内容变化 → 同步记内存 + 防抖落库。
+  void _onDraftChanged() {
+    if (_restoringDraft) return;
+    _repo.rememberDraft(_input.text);
+    _draftSaveTimer?.cancel();
+    _draftSaveTimer = Timer(const Duration(milliseconds: 400), () {
+      unawaited(_repo.persistDraft(_input.text));
+    });
+  }
+
   Future<void> _send() async {
     final text = _input.text.trim();
     if (text.isEmpty) return;
     final quote = _takeQuoteSnapshot();
     _input.clear();
+    unawaited(_repo.clearDraft()); // 发送成功即清草稿（内存+库）
     try {
       await _repo.send(
         text,

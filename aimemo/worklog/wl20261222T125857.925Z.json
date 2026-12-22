@@ -1,0 +1,28 @@
+{
+  "utc": "20261222T125857.925Z",
+  "time": "2026-12-22 20:58+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "修复：左右滑切空间再切回，输入框内容丢失 → 按空间保存草稿",
+      "detail": [
+        "根因：切空间走 pushReplacement（space_switcher.switchToSpace），整页连同 _input TextEditingController 一起销毁、新页重建，输入文本凭空消失。schema 里早有 drafts 表（messageId/spaceId/content/updatedAt）但从未被读写——本就是为此准备的。",
+        "方案：会话内用静态内存镜像（spaceId→text，同步、无竞态）+ DB 持久化（冷启动恢复）。纯 DB 读写有竞态——旧页 dispose 的异步 flush 与新页 init 的 hydrate 谁先落地不定，新页可能读到旧值；内存镜像每次输入同步更新，切空间新页同步读到的一定是最新值。",
+        "MessageRepository 新增：peekDraft（同步读内存）、rememberDraft（同步记内存）、hydrateDraft（冷启动从库回填，会话内已有值则不覆盖）、persistDraft（库 upsert，空串删行）、clearDraft（内存+库清）、forgetDraft（静态，移除空间时清镜像）。",
+        "chat_page 挂接：initState 给 _input 加 _onDraftChanged 监听（防抖 400ms 落库）+ 恢复草稿（_restoreDraft 内存同步回填、hydrate 后再回填一次，光标置末尾）；_send 成功即 clearDraft；dispose 取消防抖并强制 flush 当前输入到库。回填时用 _restoringDraft 屏蔽监听，避免与 hydrate 竞态。",
+        "app_lock._deleteSpaceData 删库草稿行时一并调 MessageRepository.forgetDraft 清会话镜像（重进同 id 空间不留旧草稿）。"
+      ]
+    },
+    {
+      "brief": "验证与状态",
+      "detail": [
+        "新增 2 条用例：草稿内存同步读写 + 落库冷启动 hydrate 恢复 + 发送清草稿；不同空间草稿互不串。",
+        "flutter test 全量 466 passed / 1 skipped（原 464）；flutter analyze 0 issue。",
+        "未推送、未热重载（无 booted 模拟器）。真机验证：A 空间打半句、滑到 B、滑回 A，文字应还在；杀进程重启后应恢复（冷启动落库）。"
+      ]
+    }
+  ]
+}

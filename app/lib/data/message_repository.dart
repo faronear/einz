@@ -378,6 +378,64 @@ class MessageRepository {
     return visiblePeerSeq > anchor ? visiblePeerSeq : anchor;
   }
 
+  // ==================== 输入框草稿（按空间）====================
+  //
+  // 切空间走 pushReplacement——整页连同 _input controller 一起销毁、新页重建。
+  // 旧页 dispose 与新页 init 交错，纯靠 DB 异步写/读有竞态（新页可能读到旧值），
+  // 故内存镜像是会话内权威（同步、无 await），DB 只负责冷启动持久化。
+
+  /// 会话内草稿镜像：spaceId → 未发送的输入文本。
+  static final Map<String, String> _draftMemory = {};
+
+  /// 同步读草稿（进空间第一帧回填输入框用）。
+  String peekDraft() => _draftMemory[spaceId] ?? '';
+
+  /// 输入变化时同步记内存（不触库）。
+  void rememberDraft(String text) => _draftMemory[spaceId] = text;
+
+  /// 空间被移除时清掉会话内镜像（配合 app_lock 删库里的草稿行）。
+  static void forgetDraft(String spaceId) => _draftMemory.remove(spaceId);
+
+  /// 冷启动从库回填内存。会话内已有值（含空串）时不覆盖——避免把刚输入、还没落库
+  /// 的内容读回旧值。
+  Future<void> hydrateDraft() async {
+    if (_draftMemory.containsKey(spaceId)) return;
+    try {
+      final rows = await (db.select(db.drafts)
+            ..where((d) => d.spaceId.equals(spaceId)))
+          .get();
+      _draftMemory[spaceId] = rows.isEmpty ? '' : rows.first.content;
+    } catch (_) {
+      _draftMemory[spaceId] = '';
+    }
+  }
+
+  /// 草稿落库（去重 upsert；空串=删行）。内存镜像由 [rememberDraft] 维护，这里只写库。
+  Future<void> persistDraft(String text) async {
+    try {
+      if (text.isEmpty) {
+        await (db.delete(db.drafts)..where((d) => d.spaceId.equals(spaceId))).go();
+        return;
+      }
+      await db.into(db.drafts).insertOnConflictUpdate(
+            DraftsCompanion.insert(
+              messageId: 'draft:$spaceId', // 稳定键：每空间一条
+              spaceId: spaceId,
+              content: text,
+              updatedAt: DateTime.now().millisecondsSinceEpoch,
+            ),
+          );
+    } catch (_) {
+      // 草稿非关键数据：读写失败静默，不打断输入。
+    }
+  }
+
+  /// 发送后清草稿（内存 + 库）。
+  Future<void> clearDraft() async {
+    _draftMemory[spaceId] = '';
+    await persistDraft('');
+  }
+
   /// 撤回标记水位（已应用到的服务端 recalls.id 高水位；2026-11-07 第二期）。
   Future<int> get lastRecallId async {
     final row = await (db.select(db.syncState)

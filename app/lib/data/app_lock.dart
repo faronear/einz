@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import 'local_database.dart';
+import 'message_repository.dart'; // 移除空间时清会话内草稿镜像
 import 'lock_timer.dart';
 import 'vault_session.dart';
 import 'attachment_store.dart';
@@ -286,6 +287,7 @@ class AppLockService {
     await (db.delete(db.peerReceipts)..where((p) => p.spaceId.equals(spaceId))).go();
     await (db.delete(db.syncState)..where((s) => s.spaceId.equals(spaceId))).go();
     await (db.delete(db.drafts)..where((d) => d.spaceId.equals(spaceId))).go();
+    MessageRepository.forgetDraft(spaceId); // 会话内镜像一并清（重进同 id 空间不留旧草稿）
     await (db.delete(db.spaces)..where((s) => s.spaceId.equals(spaceId))).go();
     await _delete(_profileKey(spaceId));
     await (db.delete(db.appState)..where((a) => a.key.like('space.$spaceId.%'))).go();
