@@ -146,17 +146,88 @@ String? get _currentPlatformCode {
   return null;
 }
 
-/// 平台码 → 设备卡片上的平台图标。未识别/未上报（或服务端给了陌生码）→
-/// 特殊图标 `device_unknown`，不退化成"随便一个电脑图标"。
-IconData _platformIcon(String? platform) => switch (platform) {
-      'macos' => Icons.laptop_mac,
-      'windows' => Icons.laptop_windows,
-      'linux' => Icons.terminal,
-      'ios' => Icons.phone_iphone,
-      'android' => Icons.phone_android,
-      'web' => Icons.language,
-      _ => Icons.device_unknown,
-    };
+/// 平台码 → 设备卡片上的平台图标，**用各平台自己的商标形象**（老板
+/// 2026-12-22）：Apple 用 Material 的 apple glyph；Windows 视窗四格与 Linux
+/// 企鹅（Tux）Material Icons 没有，用 CustomPainter 画简笔（无新依赖）；
+/// Android 用机器人、Web 用地球；未识别/未上报 → `device_unknown` 特殊图标。
+Widget _platformIcon(String? platform,
+    {required Color color, double size = 16}) {
+  return switch (platform) {
+    'macos' || 'ios' => Icon(Icons.apple, size: size, color: color),
+    'windows' => Semantics(
+        label: 'Windows',
+        child: SizedBox(
+            width: size,
+            height: size,
+            child: CustomPaint(painter: _WindowsMarkPainter(color)))),
+    'linux' => Semantics(
+        label: 'Linux',
+        child: SizedBox(
+            width: size,
+            height: size,
+            child: CustomPaint(painter: _TuxMarkPainter(color)))),
+    'android' => Icon(Icons.android, size: size, color: color),
+    'web' => Icon(Icons.language, size: size, color: color),
+    _ => Icon(Icons.device_unknown, size: size, color: color),
+  };
+}
+
+/// Windows 视窗标：四格窗格（Material Icons 无品牌 glyph，纯手写）。
+class _WindowsMarkPainter extends CustomPainter {
+  const _WindowsMarkPainter(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()..color = color;
+    final gap = size.width * 0.09;
+    final paneW = (size.width - gap) / 2;
+    final paneH = (size.height - gap) / 2;
+    for (final dx in [0.0, paneW + gap]) {
+      for (final dy in [0.0, paneH + gap]) {
+        canvas.drawRect(Rect.fromLTWH(dx, dy, paneW, paneH), paint);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _WindowsMarkPainter old) => old.color != color;
+}
+
+/// Linux 企鹅（Tux）：黑身白头 + 白肚皮 + 橙嘴/脚的简笔（Material Icons 无 Tux）。
+class _TuxMarkPainter extends CustomPainter {
+  const _TuxMarkPainter(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final side = size.width;
+    final dark = Paint()..color = color;
+    final light = Paint()..color = Colors.white;
+    final orange = Paint()..color = const Color(0xFFFFA726);
+    // 身体 + 头
+    canvas.drawOval(
+        Rect.fromLTWH(side * 0.16, side * 0.32, side * 0.68, side * 0.60), dark);
+    canvas.drawCircle(Offset(side * 0.5, side * 0.29), side * 0.27, dark);
+    // 白肚皮 + 眼睛
+    canvas.drawOval(
+        Rect.fromLTWH(side * 0.30, side * 0.40, side * 0.40, side * 0.48), light);
+    canvas.drawCircle(Offset(side * 0.41, side * 0.25), side * 0.055, light);
+    canvas.drawCircle(Offset(side * 0.59, side * 0.25), side * 0.055, light);
+    // 嘴 + 脚
+    canvas.drawOval(
+        Rect.fromLTWH(side * 0.455, side * 0.30, side * 0.09, side * 0.11), orange);
+    canvas.drawOval(
+        Rect.fromLTWH(side * 0.26, side * 0.88, side * 0.19, side * 0.10), orange);
+    canvas.drawOval(
+        Rect.fromLTWH(side * 0.55, side * 0.88, side * 0.19, side * 0.10), orange);
+  }
+
+  @override
+  bool shouldRepaint(covariant _TuxMarkPainter old) => old.color != color;
+}
 
 /// 拖入文件的类型归类（扩展名 → 附件类型）。桌面拖放与相册/文件对话框各入口
 /// 共用同一个发送收口（`_ChatPageState._sendAttachmentOptimistic`）。
@@ -4727,6 +4798,9 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                                 // （不是空串——空串在部分平台量出 0 高），否则这张卡
                                 // 会比别的矮一截（老板 2026-09-26 实测）。
                                 final clientLabel = entranceClientLabel(d);
+                                // TUI 用终端图标表达（老板 2026-12-22）：终端形象
+                                // 属于"跑的是 TUI"，不是某个 OS（Linux 用企鹅）。
+                                final isTui = d['client'] == 'tui';
                                 final timeText =
                                     stamp > 0 ? _timeStampLabel(stamp) : ' ';
                                 // 右上角固定角标：已撤销 = 阻止图标（本机的编辑
@@ -4785,11 +4859,8 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                                                     mainAxisSize:
                                                         MainAxisSize.min,
                                                     children: [
-                                                      Icon(
-                                                        _platformIcon(
-                                                            entrancePlatformCode(
-                                                                d)),
-                                                        size: 14,
+                                                      _platformIcon(
+                                                        entrancePlatformCode(d),
                                                         color: scheme.outline,
                                                       ),
                                                       const SizedBox(width: 6),
@@ -4938,10 +5009,17 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                                                               color:
                                                                   scheme.outline)),
                                                     ),
-                                                    // 客户端段靠右：没有可显示的值
-                                                    // （存量行/旧客户端/读不到版本）
-                                                    // 时整段不占位
-                                                    if (clientLabel != null) ...[
+                                                    // 客户端段靠右：TUI 显示终端
+                                                    // 图标（不是文字），App 显示版本
+                                                    // 文本；都没有时不占位（存量行/
+                                                    // 旧客户端/读不到版本）。
+                                                    if (isTui) ...[
+                                                      const SizedBox(width: 6),
+                                                      Icon(Icons.terminal,
+                                                          size: 12,
+                                                          color: scheme.outline),
+                                                    ] else if (clientLabel !=
+                                                        null) ...[
                                                       const SizedBox(width: 6),
                                                       Text(
                                                           clientLabel,

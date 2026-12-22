@@ -1,0 +1,21 @@
+{
+  "utc": "20261222T001358.071Z",
+  "time": "2026-12-22 08:13+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "平台图标改用各平台商标形象；终端图标归 TUI",
+      "detail": [
+        "老板纠正：macOS/Windows/Linux 应显示各自的商标形象（视窗、企鹅），不是笔记本/终端这类通用图标；并明确『TUI 才应该用终端图标』。",
+        "app/lib/chat_page.dart：_platformIcon 由返回 IconData 改为返回 Widget——macOS/iOS 用 Material 的 Icons.apple（真实 Apple glyph）；Windows 用 _WindowsMarkPainter（纯 CustomPaint 画四格视窗）；Linux 用 _TuxMarkPainter（黑身白肚 + 橙嘴/脚的企鹅）；Android 保留 Icons.android、Web 用 Icons.language、未知用 Icons.device_unknown。两个自绘 mark 包 Semantics label 便于无障碍与测试定位。",
+        "无新依赖：Material Icons 没有 Windows/Tux glyph，pub 缓存也无 font_awesome/simple_icons，网络下载不稳，故用 CustomPainter 本地画，不引包。",
+        "终端图标从 Linux 挪到 TUI：卡片第二行客户端段，client=='tui' 时显示 Icons.terminal（12px）而非文字 'TUI'；App 仍显示版本文本；本机卡恒为 app，不受影响。",
+        "测试：app entrance_list_sheet_test 改断言——iPad→Icons.apple、Terminal→Semantics(label='Linux') 的企鹅 + 第二行 Icons.terminal、旧Mac→Icons.device_unknown，并断言 TUI 文字不再出现。flutter test 全量 464 通过、flutter analyze 通过。",
+        "踩坑：find.bySemanticsLabel('Linux') 在 widget test 里找不到（semantics tree 未启用），改用 find.byWidgetPredicate((w) => w is Semantics && w.properties.label == 'Linux') 直接查 widget 树。"
+      ]
+    }
+  ]
+}

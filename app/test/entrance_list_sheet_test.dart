@@ -378,12 +378,17 @@ void main() {
             matching: find.textContaining('v2610.1409.00')),
         findsOneWidget,
         reason: 'App 设备的卡片应显示版本段');
-    // Terminal：TUI 类型段
+    // Terminal：TUI 用**终端图标**表达（老板 2026-12-22：终端形象属于 TUI，
+    // 不是 OS），不再是文字段
+    expect(
+        find.descendant(
+            of: cardFinder('Terminal'), matching: find.byIcon(Icons.terminal)),
+        findsOneWidget,
+        reason: 'TUI 设备的卡片应显示终端图标');
     expect(
         find.descendant(
             of: cardFinder('Terminal'), matching: find.textContaining('TUI')),
-        findsOneWidget,
-        reason: 'TUI 设备的卡片应显示类型段（拿不到版本）');
+        findsNothing);
     // 旧Mac：存量行，两字段都没有 → 不显示客户端段
     expect(
         find.descendant(
@@ -394,18 +399,20 @@ void main() {
             of: cardFinder('旧Mac'), matching: find.textContaining('v2610')),
         findsNothing);
 
-    // 平台用图标表达、不显示文字（老板 2026-12-21）：iPad=iOS 图标、
-    // Terminal=Linux 图标；存量行没上报平台 → 特殊图标 device_unknown。
+    // 平台用各自的商标形象表达（老板 2026-12-22）：iPad=Apple、Terminal=
+    // Linux 企鹅（Tux，语义标签 "Linux"）；存量行没上报平台 → 特殊图标。
     expect(
         find.descendant(
-            of: cardFinder('iPad'), matching: find.byIcon(Icons.phone_iphone)),
+            of: cardFinder('iPad'), matching: find.byIcon(Icons.apple)),
         findsOneWidget,
-        reason: 'iOS 设备应显示手机图标');
+        reason: 'iOS 设备应显示 Apple 图标');
     expect(
         find.descendant(
-            of: cardFinder('Terminal'), matching: find.byIcon(Icons.terminal)),
+            of: cardFinder('Terminal'),
+            matching: find.byWidgetPredicate(
+                (w) => w is Semantics && w.properties.label == 'Linux')),
         findsOneWidget,
-        reason: 'Linux 设备应显示终端图标');
+        reason: 'Linux 设备应显示企鹅图标');
     expect(
         find.descendant(
             of: cardFinder('旧Mac'),
