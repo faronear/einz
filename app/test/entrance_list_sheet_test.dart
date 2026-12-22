@@ -532,12 +532,20 @@ void main() {
     // 不再固定卡片最右：图标右缘离卡片右缘远大于角标位的 6px
     expect(phoneCard.right - editRect.right, greaterThan(20),
         reason: '编辑图标不该再固定在卡片最右角');
-    // 已撤销卡的阻止图标仍在右上角
+    // 已撤销卡的阻止图标挪到第一行最右、平台图标左侧（老板 2026-12-22：
+    // 让平台图标贴右边缘，与下面第二行版本号对齐）
     final markRect = tester.getRect(sheetRevokedMark());
     final oldCard = cardOf(tester, '旧手机');
-    expect(oldCard.right - markRect.right, closeTo(6, 1),
-        reason: '阻止图标应固定在已撤销卡右上角');
-    expect(markRect.top - oldCard.top, closeTo(6, 1));
+    final oldCardFinder = find.ancestor(
+        of: sheetText('旧手机'), matching: find.byType(Container)).first;
+    final unknownRect = tester.getRect(find.descendant(
+        of: oldCardFinder, matching: find.byIcon(Icons.device_unknown)));
+    expect(markRect.right, lessThan(unknownRect.left),
+        reason: '阻止图标应在平台图标左边');
+    expect((markRect.center.dy - unknownRect.center.dy).abs(), lessThan(4),
+        reason: '阻止图标与平台图标同一行');
+    expect(oldCard.right - unknownRect.right, closeTo(8, 2),
+        reason: '平台图标应贴卡片右内边距，与版本号右缘对齐');
     // 对方通道不出现
     expect(sheetText('Alice的iPad'), findsNothing);
     // 「新建通道」按钮（图标+文字居中、有背景）：点击后通道列表弹层收起，

@@ -1,0 +1,19 @@
+{
+  "utc": "20261222T005549.066Z",
+  "time": "2026-12-22 08:55+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "平台图标移到第一行最右，与第二行版本号右对齐",
+      "detail": [
+        "老板要求：图标放第一行最右边，右对齐下面第二行的版本号。",
+        "app/lib/chat_page.dart：第一行由『平台图标 + 名称』改为『Expanded(名称/本机编辑胶囊) + 平台图标』，Row 占满宽度，平台图标贴右内边距（8px），与第二行版本号右缘同一垂线。",
+        "已撤销卡的阻止图标原是 Stack 里 Positioned(top:6,right:6) 的固定角标，会与右移后的平台图标重叠 → 改为第一行内嵌在平台图标左侧（SizedBox(6) 间隔），删掉 hasCornerBadge 变量与 Positioned 块。仍在 Opacity(0.55) 内，随撤销卡一起淡化。",
+        "测试 app/test/entrance_list_sheet_test.dart：阻止图标断言从『右上角 6px』改为『在平台图标左边、同一行』；新增『平台图标贴右内边距 8px』断言（与版本号右缘口径一致）。flutter test 全量 464 通过、flutter analyze 通过。"
+      ]
+    }
+  ]
+}

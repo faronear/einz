@@ -4808,10 +4808,8 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                                 final isTui = d['client'] == 'tui';
                                 final timeText =
                                     stamp > 0 ? _timeStampLabel(stamp) : ' ';
-                                // 右上角固定角标：已撤销 = 阻止图标（本机的编辑
-                                // 入口不在角标位——见下面第一行的可点击胶囊）
-                                // 撤销卡的名称行让出角标宽度，长名字不会钻到图标底下
-                                final hasCornerBadge = revoked;
+                                // 已撤销的阻止图标与平台图标同排在最右
+                                // （见下面第一行），不再单独占右上角。
                                 return SizedBox(
                                   // 一卡占满整行（老板 2026-10-11）；高度仍由
                                   // 内容（名称 + 状态行）自然撑出
@@ -4846,31 +4844,16 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                                               crossAxisAlignment:
                                                   CrossAxisAlignment.start,
                                               children: [
-                                                // 第一行：平台图标 + 名称。**本机卡
-                                                // = 名字 + 编辑图标组成的可点击胶囊**
-                                                // （老板 2026-10-14：图标跟在名字后，
-                                                // 不再固定卡片最右；点整颗胶囊进改名）。
-                                                // 已撤销卡的角标位由右上角预留
-                                                // （阻止图标仍固定右上角）
-                                                Padding(
-                                                  padding: EdgeInsets.only(
-                                                      right: hasCornerBadge
-                                                          ? 18
-                                                          : 0),
-                                                  // 平台用图标表达，不显示文字
-                                                  // （老板 2026-12-21）：未知/未上报
-                                                  // 落到 device_unknown 特殊图标。
-                                                  child: Row(
-                                                    mainAxisSize:
-                                                        MainAxisSize.min,
-                                                    children: [
-                                                      _platformIcon(
-                                                        entrancePlatformCode(d),
-                                                        color: scheme.outline,
-                                                      ),
-                                                      const SizedBox(width: 6),
-                                                      Flexible(
-                                                        child: isLocal
+                                                // 第一行：名称 + **最右侧平台图标**
+                                                // （老板 2026-12-22：图标右对齐第二行
+                                                // 版本号）。本机卡名字仍是带编辑图标的
+                                                // 可点击胶囊；已撤销卡的阻止图标挪到
+                                                // 平台图标左侧同排，让平台图标始终贴
+                                                // 右边缘、与下面的版本对齐。
+                                                Row(
+                                                  children: [
+                                                    Expanded(
+                                                      child: isLocal
                                                           ? Material(
                                                             // 胶囊底：淡灰圆角
                                                             // （同卡片蒙版/占位那一档
@@ -4978,9 +4961,21 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                                                           ),
                                                         ),
                                                       ),
+                                                      if (revoked) ...[
+                                                        const SizedBox(width: 6),
+                                                        Icon(Icons.block,
+                                                            size: 14,
+                                                            color: Colors.black
+                                                                .withValues(
+                                                                    alpha: 0.45)),
+                                                      ],
+                                                      const SizedBox(width: 6),
+                                                      _platformIcon(
+                                                        entrancePlatformCode(d),
+                                                        color: scheme.outline,
+                                                      ),
                                                     ],
                                                   ),
-                                                ),
                                                 const SizedBox(height: 4),
                                                 // 第二行：状态红绿灯 + 时间
                                                 // （绿在线/红离线/灰已撤销）。
@@ -5042,20 +5037,6 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                                             ),
                                           ),
                                         ),
-                                        if (hasCornerBadge)
-                                          Positioned(
-                                            top: 6,
-                                            right: 6,
-                                            // 已撤销 = 阻止图标（本机的编辑入口
-                                            // 2026-10-14 起搬到第一行名字后面的
-                                            // 可点击胶囊，不再占角标位）
-                                            child: Icon(
-                                              Icons.block,
-                                              size: 14,
-                                              color: Colors.black
-                                                  .withValues(alpha: 0.45),
-                                            ),
-                                          ),
                                       ],
                                     ),
                                   ),
