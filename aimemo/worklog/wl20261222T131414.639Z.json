@@ -1,0 +1,29 @@
+{
+  "utc": "20261222T131414.639Z",
+  "time": "2026-12-22 21:14+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "草稿扩展：保留引用条 + 待发录音预览（切空间不丢）",
+      "detail": [
+        "老板确认「附件」= 输入栏唯一暂存的东西：录音预览（图片/文件选完即发，无暂存态）；选的是「引用条+待发录音预览，冷启动临时文件没了就丢弃」。",
+        "DraftState 结构化：text + quotedMessageId + voicePath/voiceSamples/voiceSeconds。JSON 存 drafts.content（v:2），hydrate 时 jsonDecode；旧版纯文本草稿解码失败→空草稿（不兼容但产品未上线，可接受）。",
+        "引用条只存 messageId——恢复时 historyByMessageIds([id]) 取回整条 HistoryMessage，图片/语音/文件的缩略图/波形/文件名自动跟着恢复（都是该消息的一部分）。录音预览存临时文件路径+波形采样+秒数，恢复时查 File.exists()&&length>0 才回填 preview 态。",
+        "chat_page：_currentDraft() 汇总当前输入区全状态；_syncDraft() 同步记内存+防抖落库；_setQuote 统一收口引用设置/清除并同步；_restoreDraft async 回填正文/引用/录音。dispose 同步写全状态到内存镜像+落库（pushReplacement 先 dispose 旧页再 init 新页，新页读到最新值）。",
+        "同步点：正文走 _input 监听；引用 set/clear 走 _setQuote；录音 停录进预览/发送/取消/转写Apply 各 setState 后补 _syncDraft。草稿发送时用 clearDraft 清空。",
+        "内存镜像静态 Map 是会话权威（同步无竞态），DB 仅冷启动持久化；_deleteSpaceData 移除空间时 forgetDraft 清镜像。"
+      ]
+    },
+    {
+      "brief": "验证与状态",
+      "detail": [
+        "更新 2 条草稿用例为 DraftState：正文+引用id+录音预览的落库/冷启动恢复/清除、不同空间互不串。",
+        "flutter test 全量 466 passed / 1 skipped；flutter analyze 0 issue。",
+        "未推送、未热重载（无 booted 模拟器）。真机验证：A 空间引用一条图片消息+录段音→滑到 B→滑回 A，引用条(带缩略图)和录音预览都应恢复；杀进程重启后若临时文件还在则恢复、被清掉则只剩引用+文字。"
+      ]
+    }
+  ]
+}

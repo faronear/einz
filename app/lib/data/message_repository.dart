@@ -37,6 +37,53 @@ typedef HistoryMessage = ({
   Map<String, dynamic>? meta,
 });
 
+/// 输入草稿（按空间）：正文 + 引用条指向的消息 id + 待发录音预览。
+///
+/// 引用条只存 messageId——恢复时从本地历史按 id 取回整条 HistoryMessage，这样
+/// 图片/语音/文件引用的缩略图/波形/文件名都跟着恢复（它们都是该消息的一部分）。
+/// 录音预览存临时文件路径 + 波形采样 + 秒数；冷启动时临时文件若被系统清掉，
+/// 恢复方检查文件不存在即丢弃这段预览。
+class DraftState {
+  const DraftState({
+    this.text = '',
+    this.quotedMessageId,
+    this.voicePath,
+    this.voiceSamples = const [],
+    this.voiceSeconds = 0,
+  });
+
+  final String text;
+  final String? quotedMessageId;
+  final String? voicePath;
+  final List<double> voiceSamples;
+  final int voiceSeconds;
+
+  bool get isEmpty =>
+      text.isEmpty && quotedMessageId == null && voicePath == null;
+
+  Map<String, dynamic> toJson() => {
+        'v': 2,
+        'text': text,
+        if (quotedMessageId != null) 'quote': quotedMessageId,
+        if (voicePath != null) ...{
+          'voicePath': voicePath,
+          'voiceSamples': voiceSamples,
+          'voiceSeconds': voiceSeconds,
+        },
+      };
+
+  factory DraftState.fromJson(Map<String, dynamic> json) => DraftState(
+        text: (json['text'] as String?) ?? '',
+        quotedMessageId: json['quote'] as String?,
+        voicePath: json['voicePath'] as String?,
+        voiceSamples: (json['voiceSamples'] as List<dynamic>?)
+                ?.map((e) => (e as num).toDouble())
+                .toList() ??
+            const [],
+        voiceSeconds: (json['voiceSeconds'] as int?) ?? 0,
+      );
+}
+
 /// 客户端消息仓库：把 drift 本地库（DATABASE.md §3）与 shared 核心包
 /// （加密/解密、ApiClient、同步语义）接起来。
 ///
@@ -384,36 +431,44 @@ class MessageRepository {
   // 旧页 dispose 与新页 init 交错，纯靠 DB 异步写/读有竞态（新页可能读到旧值），
   // 故内存镜像是会话内权威（同步、无 await），DB 只负责冷启动持久化。
 
-  /// 会话内草稿镜像：spaceId → 未发送的输入文本。
-  static final Map<String, String> _draftMemory = {};
+  /// 会话内草稿镜像：spaceId → 一条草稿（正文 + 引用 id + 录音预览）。
+  static final Map<String, DraftState> _draftMemory = {};
 
   /// 同步读草稿（进空间第一帧回填输入框用）。
-  String peekDraft() => _draftMemory[spaceId] ?? '';
+  DraftState peekDraft() => _draftMemory[spaceId] ?? const DraftState();
 
-  /// 输入变化时同步记内存（不触库）。
-  void rememberDraft(String text) => _draftMemory[spaceId] = text;
+  /// 输入/引用/录音变化时同步记内存（不触库）。
+  void rememberDraft(DraftState draft) => _draftMemory[spaceId] = draft;
 
   /// 空间被移除时清掉会话内镜像（配合 app_lock 删库里的草稿行）。
   static void forgetDraft(String spaceId) => _draftMemory.remove(spaceId);
 
-  /// 冷启动从库回填内存。会话内已有值（含空串）时不覆盖——避免把刚输入、还没落库
-  /// 的内容读回旧值。
+  /// 冷启动从库回填内存。会话内已有值（含空草稿）时不覆盖——避免把刚输入、
+  /// 还没落库的内容读回旧值。
   Future<void> hydrateDraft() async {
     if (_draftMemory.containsKey(spaceId)) return;
+    DraftState loaded = const DraftState();
     try {
       final rows = await (db.select(db.drafts)
             ..where((d) => d.spaceId.equals(spaceId)))
           .get();
-      _draftMemory[spaceId] = rows.isEmpty ? '' : rows.first.content;
+      if (rows.isNotEmpty) {
+        final decoded = jsonDecode(rows.first.content);
+        if (decoded is Map<String, dynamic>) {
+          loaded = DraftState.fromJson(decoded);
+        }
+      }
     } catch (_) {
-      _draftMemory[spaceId] = '';
+      // 坏数据（含旧版纯文本草稿）：当作空草稿，不打断进空间。
     }
+    _draftMemory[spaceId] = loaded;
   }
 
-  /// 草稿落库（去重 upsert；空串=删行）。内存镜像由 [rememberDraft] 维护，这里只写库。
-  Future<void> persistDraft(String text) async {
+  /// 草稿落库（去重 upsert；空草稿=删行）。content 存 JSON，兼容旧版纯文本
+  /// 草稿（hydrate 时 jsonDecode 失败 → 空草稿）。内存镜像由 [rememberDraft] 维护。
+  Future<void> persistDraft(DraftState draft) async {
     try {
-      if (text.isEmpty) {
+      if (draft.isEmpty) {
         await (db.delete(db.drafts)..where((d) => d.spaceId.equals(spaceId))).go();
         return;
       }
@@ -421,7 +476,7 @@ class MessageRepository {
             DraftsCompanion.insert(
               messageId: 'draft:$spaceId', // 稳定键：每空间一条
               spaceId: spaceId,
-              content: text,
+              content: jsonEncode(draft.toJson()),
               updatedAt: DateTime.now().millisecondsSinceEpoch,
             ),
           );
@@ -432,8 +487,8 @@ class MessageRepository {
 
   /// 发送后清草稿（内存 + 库）。
   Future<void> clearDraft() async {
-    _draftMemory[spaceId] = '';
-    await persistDraft('');
+    _draftMemory[spaceId] = const DraftState();
+    await persistDraft(const DraftState());
   }
 
   /// 撤回标记水位（已应用到的服务端 recalls.id 高水位；2026-11-07 第二期）。

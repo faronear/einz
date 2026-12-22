@@ -1205,11 +1205,11 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
     // 监听控制器文本变化刷新最近交互时刻。
     _input.addListener(_onInputInteraction);
     _input.addListener(_onDraftChanged);
-    // 恢复本空间草稿（2026-12-21）：内存镜像同步回填（切空间无竞态），冷启动
-    // 则从库 hydrate 后再回填。光标置于末尾。
-    _restoreDraft();
+    // 恢复本空间草稿（2026-12-21，含引用条+录音预览）：先按内存镜像回填
+    // （切空间无竞态），冷启动再从库 hydrate 后回填一次。
+    unawaited(_restoreDraft());
     unawaited(_repo.hydrateDraft().then((_) {
-      if (mounted) _restoreDraft();
+      if (mounted) unawaited(_restoreDraft());
     }));
     _loadBurnLabel();
     _loadTombstoneDisplay(); // 墓碑消息显示模式（更多设置里可改）
@@ -5203,6 +5203,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
           _videoCache.clear();
           _videoThumbCache.clear();
         });
+        _syncDraft(); // 引用条被撤掉 → 草稿同步
         await _refreshLocal();
         if (mounted) _notice(context, l10n.clearMessagesDone);
       } catch (e) {
@@ -6444,10 +6445,14 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
     _peerTicker?.cancel();
     _notifyTicker?.cancel(); // 邮件通知"待确认"期间的那一路轮询
     _recordTimer?.cancel();
-    // 草稿：取消防抖、把当前输入强制落库（内存镜像已同步，这里只补 DB 冷启动用）。
-    // pushReplacement 切空间会走到这里——新页从内存镜像读到的是最新值，无竞态。
+    // 草稿：取消防抖，**同步**把当前输入区全状态写入内存镜像 + 异步落库。
+    // pushReplacement 切空间先 dispose 旧页、再 init 新页——新页从内存镜像读到的
+    // 一定是最新的正文/引用/录音预览，无竞态（正文/引用平时也已随变更落到镜像，
+    // 这里兜底录音等未走 _syncDraft 的状态变更）。
     _draftSaveTimer?.cancel();
-    unawaited(_repo.persistDraft(_input.text));
+    final leavingDraft = _currentDraft();
+    _repo.rememberDraft(leavingDraft);
+    unawaited(_repo.persistDraft(leavingDraft));
     _input.removeListener(_onDraftChanged);
     _input.removeListener(_onInputInteraction);
     AppLockEnforcer.instance.configRevision.removeListener(_onLockConfigChanged);
@@ -7083,28 +7088,82 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
     };
   }
 
-  /// 把本空间草稿回填输入框，光标置末尾。 [_restoringDraft] 屏蔽回填触发的
-  /// 存草稿监听——否则清空/恢复瞬间会把刚读到的值又写回去（值相同，本无副作用，
-  /// 但会与正在进行的 hydrate 竞态，屏蔽更干净）。
-  void _restoreDraft() {
-    final draft = _repo.peekDraft();
-    if (draft.isEmpty || _input.text == draft) return;
-    _restoringDraft = true;
-    _input.value = TextEditingValue(
-      text: draft,
-      selection: TextSelection.collapsed(offset: draft.length),
+  /// 当前输入区状态 → 草稿（正文 + 引用 id + 待发录音预览）。
+  /// 录音只在「非录音中」（预览态 / 文字态保留的录音）才作为可恢复草稿。
+  DraftState _currentDraft() {
+    final hasVoice = _recordingPath != null && _inputMode != _InputMode.recording;
+    return DraftState(
+      text: _input.text,
+      quotedMessageId: _quoteTarget?.env.messageId,
+      voicePath: hasVoice ? _recordingPath : null,
+      voiceSamples: hasVoice ? List<double>.from(_voiceSamples) : const [],
+      voiceSeconds: hasVoice ? _recordSeconds : 0,
     );
-    _restoringDraft = false;
   }
 
-  /// 输入内容变化 → 同步记内存 + 防抖落库。
-  void _onDraftChanged() {
+  /// 输入/引用/录音任一变化 → 同步记内存（切空间无竞态）+ 防抖落库。
+  void _syncDraft() {
     if (_restoringDraft) return;
-    _repo.rememberDraft(_input.text);
+    _repo.rememberDraft(_currentDraft());
     _draftSaveTimer?.cancel();
     _draftSaveTimer = Timer(const Duration(milliseconds: 400), () {
-      unawaited(_repo.persistDraft(_input.text));
+      unawaited(_repo.persistDraft(_currentDraft()));
     });
+  }
+
+  /// 输入文字变化（只这一路走控制器监听；引用/录音在各自设置处手动 _syncDraft）。
+  void _onDraftChanged() => _syncDraft();
+
+  /// 设置/清除引用条并同步草稿（统一收口，避免漏 hook 某个设置点）。
+  void _setQuote(HistoryMessage? m) {
+    if (_quoteTarget?.env.messageId == m?.env.messageId) return;
+    setState(() => _quoteTarget = m);
+    _syncDraft();
+  }
+
+  /// 把本空间草稿回填输入区：正文（光标置末尾）、引用条（按 id 从本地历史取回，
+  /// 图片/语音/文件的缩略图/波形/文件名随之恢复）、待发录音预览（临时文件还在才恢复）。
+  /// [_restoringDraft] 屏蔽回填触发的监听，避免与 hydrate 竞态把刚读到的值写回去。
+  Future<void> _restoreDraft() async {
+    final draft = _repo.peekDraft();
+    if (draft.isEmpty) return;
+    _restoringDraft = true;
+    try {
+      if (draft.text.isNotEmpty && _input.text != draft.text) {
+        _input.value = TextEditingValue(
+          text: draft.text,
+          selection: TextSelection.collapsed(offset: draft.text.length),
+        );
+      }
+      final quoteId = draft.quotedMessageId;
+      if (quoteId != null && _quoteTarget?.env.messageId != quoteId) {
+        final found = await _repo.historyByMessageIds([quoteId]);
+        if (found.isNotEmpty && mounted) {
+          setState(() => _quoteTarget = found.first);
+        }
+      }
+      final voicePath = draft.voicePath;
+      if (voicePath != null && _recordingPath == null) {
+        try {
+          final f = File(voicePath);
+          if (await f.exists() && await f.length() > 0) {
+            if (!mounted) return;
+            setState(() {
+              _recordingPath = voicePath;
+              _voiceSamples
+                ..clear()
+                ..addAll(draft.voiceSamples);
+              _recordSeconds = draft.voiceSeconds;
+              _inputMode = _InputMode.preview;
+            });
+          }
+        } catch (_) {
+          // 临时文件访问失败：丢弃这段录音预览
+        }
+      }
+    } finally {
+      _restoringDraft = false;
+    }
   }
 
   Future<void> _send() async {
@@ -7309,7 +7368,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
     } else if (action == 'recall') {
       await _recallMessage(m);
     } else if (action == 'quote') {
-      setState(() => _quoteTarget = m);
+      _setQuote(m);
       _inputFocusNode.requestFocus();
     } else if (action == 'copy') {
       final copied = m.plaintext.trim();
@@ -7961,7 +8020,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
               ),
             ),
           InkWell(mouseCursor: SystemMouseCursors.click,
-            onTap: () => setState(() => _quoteTarget = null),
+            onTap: () => _setQuote(null),
             child: const Padding(
               padding: EdgeInsets.all(4),
               child: Icon(Icons.close, size: 16, color: Colors.grey),
@@ -8284,6 +8343,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
             : _InputMode.text;
         if (!ok) _recordingPath = null;
       });
+      _syncDraft(); // 停录进预览/文字态 → 草稿同步（录音预览或清空）
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -8384,6 +8444,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
           _recordingPath = null;
           _voiceSamples.clear();
         });
+        _syncDraft(); // 录音预览作废 → 草稿同步
         return;
       }
       await _sendAttachmentOptimistic(
@@ -8405,6 +8466,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
         _recordingPath = null;
         _voiceSamples.clear();
       });
+      _syncDraft(); // 语音已发 → 草稿同步
     } on ApiException catch (e) {
       if (!mounted) return;
       final l10n = AppLocalizations.of(context)!;
@@ -8429,6 +8491,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
       _recordSeconds = 0; // 提示态是干净的起点，不该留着上一次的秒数
       _voiceSamples.clear();
     });
+    _syncDraft(); // 录音取消 → 草稿同步
     if (path != null) {
       final f = File(path);
       if (await f.exists()) await f.delete().catchError((_) => f);
@@ -8565,6 +8628,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
       _recordSeconds = 0;
       _voiceSamples.clear();
     });
+    _syncDraft(); // 转写 Apply：文字已并入、录音已清 → 草稿同步
     if (path != null) {
       final f = File(path);
       if (await f.exists()) await f.delete().catchError((_) => f);
@@ -11999,7 +12063,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                                               icon: Icons.format_quote,
                                               label: l10n.chatPageActionQuote,
                                               onTap: () {
-                                                setState(() => _quoteTarget = m);
+                                                _setQuote(m);
                                                 _inputFocusNode.requestFocus();
                                               },
                                             ),

@@ -809,24 +809,37 @@ void main() {
     final repo = buildRepo();
 
     // 内存镜像：同步写、同步读，不触库
-    expect(repo.peekDraft(), '');
-    repo.rememberDraft('未发的一半文字');
-    expect(repo.peekDraft(), '未发的一半文字');
+    expect(repo.peekDraft().text, '');
+    const withQuote = DraftState(
+      text: '未发的一半文字',
+      quotedMessageId: 'quoted-msg-1',
+      voicePath: '/tmp/voice.wav',
+      voiceSamples: [0.1, 0.5, 0.9],
+      voiceSeconds: 3,
+    );
+    repo.rememberDraft(withQuote);
+    expect(repo.peekDraft().text, '未发的一半文字');
+    expect(repo.peekDraft().quotedMessageId, 'quoted-msg-1');
+    expect(repo.peekDraft().voiceSamples, [0.1, 0.5, 0.9]);
     await repo.hydrateDraft();
-    expect(repo.peekDraft(), '未发的一半文字', reason: '会话内已有值 → hydrate 不覆盖');
+    expect(repo.peekDraft().text, '未发的一半文字', reason: '会话内已有值 → hydrate 不覆盖');
 
-    // 落库 → 新仓库实例（模拟冷启动）hydrate 恢复
-    await repo.persistDraft('未发的一半文字');
+    // 落库 → 新仓库实例（模拟冷启动）hydrate 恢复：正文 + 引用 id + 录音预览全在
+    await repo.persistDraft(withQuote);
     final cold = buildRepo();
     await cold.hydrateDraft();
-    expect(cold.peekDraft(), '未发的一半文字');
+    expect(cold.peekDraft().text, '未发的一半文字');
+    expect(cold.peekDraft().quotedMessageId, 'quoted-msg-1');
+    expect(cold.peekDraft().voicePath, '/tmp/voice.wav');
+    expect(cold.peekDraft().voiceSamples, [0.1, 0.5, 0.9]);
+    expect(cold.peekDraft().voiceSeconds, 3);
 
     // 发送后清草稿：内存 + 库都清
     await cold.clearDraft();
-    expect(cold.peekDraft(), '');
+    expect(cold.peekDraft().isEmpty, true);
     final cold2 = buildRepo();
     await cold2.hydrateDraft();
-    expect(cold2.peekDraft(), '', reason: '库里的草稿行也应删掉');
+    expect(cold2.peekDraft().isEmpty, true, reason: '库里的草稿行也应删掉');
   });
 
   test('草稿：不同空间互不串（2026-12-21）', () async {
@@ -841,15 +854,18 @@ void main() {
         );
     final a = repoFor('draft-space-A');
     final b = repoFor('draft-space-B');
-    a.rememberDraft('A 的草稿');
-    b.rememberDraft('B 的草稿');
-    await a.persistDraft('A 的草稿');
-    await b.persistDraft('B 的草稿');
-    expect(a.peekDraft(), 'A 的草稿');
-    expect(b.peekDraft(), 'B 的草稿');
+    const draftA = DraftState(text: 'A 的草稿', quotedMessageId: 'q-a');
+    const draftB = DraftState(text: 'B 的草稿');
+    a.rememberDraft(draftA);
+    b.rememberDraft(draftB);
+    await a.persistDraft(draftA);
+    await b.persistDraft(draftB);
+    expect(a.peekDraft().text, 'A 的草稿');
+    expect(a.peekDraft().quotedMessageId, 'q-a');
+    expect(b.peekDraft().text, 'B 的草稿');
     await a.clearDraft();
-    expect(a.peekDraft(), '');
-    expect(b.peekDraft(), 'B 的草稿', reason: '清 A 不影响 B');
+    expect(a.peekDraft().isEmpty, true);
+    expect(b.peekDraft().text, 'B 的草稿', reason: '清 A 不影响 B');
   });
 
   test('同步回来的自己消息：status=sent 且信封回填 server_sequence（分页/锚点依赖）', () async {
