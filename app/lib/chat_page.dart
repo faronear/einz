@@ -4863,8 +4863,14 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                                                 Row(
                                                   children: [
                                                     Expanded(
-                                                      child: isLocal
-                                                          ? Material(
+                                                      // Align 把 Expanded 的紧宽度约束放松：
+                                                      // 本机编辑胶囊只包住名字+编辑图标，不会
+                                                      // 被拉到最右平台图标旁（老板 2026-12-22）
+                                                      child: Align(
+                                                        alignment:
+                                                            Alignment.centerLeft,
+                                                        child: isLocal
+                                                            ? Material(
                                                             // 胶囊底：淡灰圆角
                                                             // （同卡片蒙版/占位那一档
                                                             // 灰），悬浮/点击有反馈
@@ -4971,19 +4977,20 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                                                           ),
                                                         ),
                                                       ),
-                                                      if (revoked) ...[
-                                                        const SizedBox(width: 6),
-                                                        Icon(Icons.block,
-                                                            size: 14,
-                                                            color: Colors.black
-                                                                .withValues(
-                                                                    alpha: 0.45)),
-                                                      ],
+                                                    ),
+                                                    if (revoked) ...[
                                                       const SizedBox(width: 6),
-                                                      _platformIcon(
-                                                        entrancePlatformCode(d),
-                                                        color: scheme.outline,
-                                                      ),
+                                                      Icon(Icons.block,
+                                                          size: 14,
+                                                          color: Colors.black
+                                                              .withValues(
+                                                                  alpha: 0.45)),
+                                                    ],
+                                                    const SizedBox(width: 6),
+                                                    _platformIcon(
+                                                      entrancePlatformCode(d),
+                                                      color: scheme.outline,
+                                                    ),
                                                     ],
                                                   ),
                                                 const SizedBox(height: 4),

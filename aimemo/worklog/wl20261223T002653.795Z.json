@@ -1,0 +1,19 @@
+{
+  "utc": "20261223T002653.795Z",
+  "time": "2026-12-23 08:26+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "本机编辑胶囊不再被 Expanded 拉满到平台图标旁",
+      "detail": [
+        "老板反馈：设备名+编辑按钮悬停时的底色/阴影一直延伸到最右平台图标旁，太多。",
+        "根因：上一轮把第一行改成 Row(Expanded(名称胶囊), 平台图标) 后，Expanded 给子节点紧宽度约束，本机 Material 胶囊被拉满整行，悬停反馈面积过大。",
+        "修法：Expanded 内套 Align(alignment: Alignment.centerLeft)，Align 放松宽度约束，Material 只包住名字+编辑图标；平台图标仍贴右内边距与第二行版本号对齐。",
+        "测试：app/test/entrance_list_sheet_test.dart 增加断言——胶囊右缘距编辑图标 < 12px（不再延伸），并清理过时的『阻止图标固定右上角』注释。flutter analyze 通过、flutter test 全量 466 通过。"
+      ]
+    }
+  ]
+}

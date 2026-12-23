@@ -520,7 +520,7 @@ void main() {
     expect(dimmedCardOf('旧手机'), findsOneWidget, reason: '已撤销卡应有蒙版（整卡降透明度）');
     expect(dimmedCardOf('iPad'), findsNothing, reason: '正常卡不该蒙版');
     // 本机卡的编辑入口 = 名字后面的**可点击胶囊**（老板 2026-10-14：图标跟在
-    // 名字后，不再固定卡片最右）；已撤销卡的阻止图标仍固定右上角（Positioned 6,6）。
+    // 名字后，不再固定卡片最右）；已撤销卡的阻止图标在最右平台图标左侧。
     final editRect = tester.getRect(sheetLocalCheck());
     final nameRect = tester.getRect(sheetText('iPhone'));
     final phoneCard = cardOf(tester, 'iPhone');
@@ -532,6 +532,12 @@ void main() {
     // 不再固定卡片最右：图标右缘离卡片右缘远大于角标位的 6px
     expect(phoneCard.right - editRect.right, greaterThan(20),
         reason: '编辑图标不该再固定在卡片最右角');
+    // 悬停/胶囊底色只包住名字+编辑图标，不 stretch 到最右平台图标旁
+    // （老板 2026-12-22：Expanded 会把 Material 拉满，需 Align 放松约束）
+    final pillRect = tester.getRect(find.ancestor(
+        of: sheetText('iPhone'), matching: find.byType(Material)).first);
+    expect(pillRect.right - editRect.right, lessThan(12),
+        reason: '编辑胶囊不该延伸到平台图标旁');
     // 已撤销卡的阻止图标挪到第一行最右、平台图标左侧（老板 2026-12-22：
     // 让平台图标贴右边缘，与下面第二行版本号对齐）
     final markRect = tester.getRect(sheetRevokedMark());
