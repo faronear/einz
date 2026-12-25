@@ -1,0 +1,33 @@
+{
+  "utc": "20261225T114727.284Z",
+  "time": "2026-12-25 19:47+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "正式版 mac 状态胶囊上沿被盖 4px：plain 风格不透明 AppBar 与 kStatusCapsuleRise 叠加",
+      "detail": [
+        "老板反馈：正式版 macOS 双方状态条里两方名字胶囊上边沿被覆盖 2～5px 一条，debug 最新版无此现象。",
+        "取证：正式版 2612.2511.02 与本地 debug 同为 HEAD 3ea05868、Flutter 3.47.2；差别在持久化 ui_style——正式版容器 cc.tic.einz 为 plain，debug 容器 cc.tic.einz.dev 为 gradient。",
+        "根因：状态胶囊 margin top 4 + transform -kStatusCapsuleRise(8) 使视觉顶边比 AppBar 底边高 4px。gradient 的 AppBar 透明所以不显；plain 下 extendBodyBehindAppBar=false、AppBar 是不透明 #FFF5FA 且画在 body 之上，正好盖掉这 4px，左右两个贴满高度的 Material 名字胶囊一起被切。"
+      ]
+    },
+    {
+      "brief": "修法：两风格统一透明 AppBar + body 延伸",
+      "detail": [
+        "chat_page.dart：extendBodyBehindAppBar 恒 true、AppBar.backgroundColor 恒 Colors.transparent、body Padding top 恒 padding.top + kToolbarHeight。",
+        "AppBarTheme.backgroundColor 与 scaffoldBackgroundColor 同为 #FFF5FA，所以 plain 外观像素不变；只是去掉覆盖层，kStatusCapsuleRise / 通知条 / 弹层封顶的竖位常量全部继续有效。",
+        "ui_style_switch_test.dart 更新 plain 风格的两条断言（extendBodyBehindAppBar=true、AppBar 透明）并注明原因。"
+      ]
+    },
+    {
+      "brief": "验证与交付",
+      "detail": [
+        "flutter analyze 0 issue；ui_style_switch_test.dart 5 passed；LEVEL=1 npm run app-mac-reload 已发。",
+        "老板验收通过，提交本条；未推送，正式版需出新 CI 包带此修复。"
+      ]
+    }
+  ]
+}

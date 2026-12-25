@@ -11181,12 +11181,15 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
     // 非 final：桌面端下面还要按需套 CallbackShortcuts（粘贴快捷键）/DropTarget
     // （拖放），见方法末尾两处包裹
     Widget page = Scaffold(
-      // gradient 风格：body 延伸到 AppBar 之后，AppBar 透明浮在渐变上（同向导全屏
-      // 渐变做法）；plain 风格保持原有布局（AppBar 浅粉底，body 从其下方开始）
-      extendBodyBehindAppBar: _uiStyle == 'gradient',
+      // 两风格都让 body 延伸到 AppBar 之后、AppBar 透明：
+      // plain 下 AppBar 底色与 scaffoldBackgroundColor 同为 #FFF5FA，视觉不变，
+      // 但去掉了画在 body 之上的不透明 AppBar 层——否则状态胶囊上推 8px
+      // （kStatusCapsuleRise）越过 4px margin 的那 4px 会被 AppBar 盖掉一条
+      // （老板 2026-12-25 正式版 mac 实测，debug 的 gradient 风格无此现象）。
+      extendBodyBehindAppBar: true,
       appBar: AppBar(
-        backgroundColor: _uiStyle == 'gradient' ? Colors.transparent : null,
-        // 渐变风格下消息从顶栏底下滚过，M3 默认的 scrolledUnder 表面色会叠一层
+        backgroundColor: Colors.transparent,
+        // 透明顶栏下消息从顶栏底下滚过，M3 默认的 scrolledUnder 表面色会叠一层
         // 淡灰——透明顶栏设计不要它（老板 2026-12-07）
         surfaceTintColor: Colors.transparent,
         // titleSpacing 8 + 内边距 8 = 原来的 16：logo 位置不变，
@@ -11553,13 +11556,11 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                 decoration: BoxDecoration(gradient: kBrandGradient),
               ),
             ),
-          // gradient 风格：body 延伸到 AppBar 之后——内容从工具栏高度下方开始
+          // body 延伸到 AppBar 之后——内容从工具栏高度下方开始
           // （避免与浮动 AppBar 重叠；同向导 SizedBox(kToolbarHeight) 做法）
           Padding(
             padding: EdgeInsets.only(
-              top: _uiStyle == 'gradient'
-                  ? MediaQuery.paddingOf(context).top + kToolbarHeight
-                  : 0,
+              top: MediaQuery.paddingOf(context).top + kToolbarHeight,
             ),
             child: Column(
               children: [

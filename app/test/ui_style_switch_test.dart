@@ -158,7 +158,13 @@ void main() {
     expect(find.text(_zh.chatPageMenuStyleLabel), findsNothing, reason: '点选后弹窗应立即关闭');
     expect(gradientBackground, findsNothing, reason: '切回纯色后渐变背景应移除');
     final scaffoldAfter = tester.widget<Scaffold>(find.byType(Scaffold));
-    expect(scaffoldAfter.extendBodyBehindAppBar, isFalse, reason: '切回纯色后恢复原有布局（body 不从 AppBar 后延伸）');
+    // 两风格都让 body 延伸、AppBar 透明（2026-12-25）：plain 下不透明 AppBar 会
+    // 盖掉状态胶囊上推 8px 越出的 4px 顶边；底色与 scaffold 相同，视觉不变。
+    expect(scaffoldAfter.extendBodyBehindAppBar, isTrue,
+        reason: '纯色风格下 body 也应延伸，避免不透明 AppBar 盖住状态胶囊上沿');
+    final appBarAfter = tester.widget<AppBar>(find.byType(AppBar));
+    expect(appBarAfter.backgroundColor, Colors.transparent,
+        reason: '纯色风格下 AppBar 也应透明（底色由 scaffoldBackgroundColor 提供）');
     expect(barDecoration(tester, inputBar), isNull, reason: '切回纯色后输入栏恢复全宽透明');
     expect(barDecoration(tester, statusBar)?.borderRadius, BorderRadius.circular(24),
         reason: '切回纯色后状态条仍为悬浮圆角（两风格统一）');
